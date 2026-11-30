@@ -265,7 +265,7 @@ DREAMzs <- function(bayesianSetup,
         }else{ # Make proposal using snooker update
           selectSnooker <-  sample((1:M),replace = FALSE, 3)
           
-          z <- Z[selectSnooker[1],]
+          z <- Z[selectSnooker[3],] # reference point must differ from the difference points
           x_z <- X[i,] - z  
           D2 <- max(sum(x_z*x_z), 1.0e-300)
           projdiff <- sum((Z[selectSnooker[1],] -Z[selectSnooker[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z
@@ -335,7 +335,7 @@ DREAMzs <- function(bayesianSetup,
       }else{ # Make proposal using snooker update
         selectSnooker <-  sample((1:M),replace = FALSE, 3)
         
-        z <- Z[selectSnooker[1],]
+        z <- Z[selectSnooker[3],] # reference point must differ from the difference points
         x_z <- X[i,] - z  
         D2 <- max(sum(x_z*x_z), 1.0e-300)
         projdiff <- sum((Z[selectSnooker[1],] -Z[selectSnooker[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z

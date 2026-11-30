@@ -54,22 +54,19 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       if(catchDuplicates == TRUE){
         # Check for the rows that are not duplicated
         wn <- which(!duplicated(x))
-        if(length(wn) <2) {
-          return(parallelLikelihood(x, ...)) }
-        else {
         # Define a output vector 
         out1 <- rep(0,length=nrow(x))
        
         # Run the likelihood function for unique values
         if (parallel == "external"){ 
-          out1[wn]<-likelihood(x[wn,], ...)
+          out1[wn]<-likelihood(x[wn, , drop = FALSE], ...)
           }
         else{
           if (parallel == T){ 
-            out1[wn]<-parallelLikelihood(x[wn,], ...)
+            out1[wn]<-parallelLikelihood(x[wn, , drop = FALSE], ...)
           }
             else{
-              out1[wn]<-apply(x[wn,], 1, likelihood, ...)   
+              out1[wn]<-apply(x[wn, , drop = FALSE], 1, catchingLikelihood, ...)   
             }
         }
         # Copy the values for the duplicates
@@ -87,13 +84,13 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
         }
       
         return(out1)
-        }}
+        }
       
       else{
       if (parallel == "external") return(likelihood(x, ...))
       else if (parallel == T){
       return(parallelLikelihood(x, ...))}
-      else return(apply(x, 1, likelihood, ...))   
+      else return(apply(x, 1, catchingLikelihood, ...))   
  
       }
     }
