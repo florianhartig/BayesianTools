@@ -17,7 +17,7 @@ AdaptpCR(CR, delta, lCR, settings, Npop, pCR)
 
 \item{Npop}{number of chains.}
 
-\item{pCR}{current crossover probabilities, returned unchanged if no chain has moved yet}
+\item{pCR}{current crossover probabilities, returned unchanged until every crossover value has produced a jump}
 }
 \value{
 list with the new pCR and lCR

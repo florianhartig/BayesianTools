@@ -61,8 +61,15 @@ Relevant statements:
     divides by the sd of the wrong parameters (unless there is one parameter). Now `rep(sdX, each = Npop)`;
     parameters with sd 0 contribute 0.
 
-Observations, not changed: once Delta_m is 0 at an update, p_m becomes 0 and stays 0, because Delta and L are summed
-over the whole run (as in the V09 formula). With 3 chains (DREAMzs default) the rule Omega < Q1 - 2 IQR can never flag
+Found in the final review: with the V09 formula, a value whose Delta_m is still 0 at an update gets p_m = 0; as it is
+then never drawn again (finding 10), it stays 0 for the rest of the run (pcrCollapse.R: some p_m = 0 at the end in 18 of
+40 DREAMzs and 1 of 40 DREAM runs with pCRupdate = TRUE, 3-D normal, 6000 iterations). pCR is therefore adapted only
+once every crossover value has produced a jump (all Delta_m > 0); from then on no p_m can become 0. PyDREAM uses the same rule (`np.all(delta_ms != 0)` in
+`estimate_crossover_probabilities`, https://github.com/LoLab-MSM/PyDREAM/blob/master/pydream/Dream.py, read 2026-12-01);
+the MATLAB toolbox was not checked. Until then pCR stays uniform (as with pCRupdate = FALSE); with nCR = 10 and
+updateInterval = 1 this took 72-543 crossover draws in a 3-D test.
+
+Observation, not changed: with 3 chains (DREAMzs default) the rule Omega < Q1 - 2 IQR can never flag
 a chain (with type-7 quartiles of 3 values, Q1 - 2 IQR is below the minimum), so outlier replacement only acts with
 more chains.
 
@@ -75,7 +82,7 @@ more chains.
   trajectory no longer depends on the burn-in (#193).
 - Z is updated every ZupdateFrequency generations, counted in generations (also during burn-in, as in TBV08).
 - Crossover values: drawn from pCR from the first generation; one column per generation; Delta uses that column;
-  L_m is counted at every pCR update (before, only when some Delta > 0). pCR is unchanged while no chain has moved.
+  L_m is counted at every pCR update (before, only when some Delta > 0). pCR is unchanged until every crossover value has produced a jump.
   Non-finite standardized jumps (sd 0) count as 0.
 - adaptation is converted to generations, as burnin.
 - Jump rate and randomisation follow V09: gamma = f / sqrt(2 DEpairs d'), new setting f = 2.38 (f / 2.38 = beta0 of
@@ -110,7 +117,8 @@ cor(1,3) is 0.785-0.806 in all cases. #193 (last 100 samples identical with burn
 DREAMzs FALSE / TRUE. #205, #235, #299: errors before, run after.
 
 pCRupdate default (`pcr20.R`, 20-D normal with sd 0.5-5, 150000 iterations, seeds 1-3, after the fix): ESS
-1153 / 1129 / 1140 with FALSE and 1132 / 1152 / 1142 with TRUE; sd ratio 0.97-1.04 in all runs. In the 3-D case above
+1153 / 1129 / 1140 with FALSE and 1132 / 1136 / 1142 with TRUE; sd ratio 0.96-1.04 in all runs (rerun after the
+change to the pCR update below; the 3-D validation above gave identical numbers after that change). In the 3-D case above
 TRUE gave a higher ESS (8014 vs 6708, one seed), in 20-D no gain. As the gain is not consistent, the DREAMzs default
 stays pCRupdate = FALSE (backward compatibility); DREAM keeps TRUE.
 

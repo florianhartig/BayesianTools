@@ -113,7 +113,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   currentChain  = settings$currentChain
   
   FUN = setup$posterior$density
-  if(!is.null(settings$gamma)) warning("setting gamma is not used by DREAM; use f to scale the jump rate (#192)")
+  if(!is.null(settings$gamma)) warning("setting gamma is not used by DREAM; use f to scale the jump rate")
   
   pCRupdate <- settings$pCRupdate
   nCR <- settings$nCR

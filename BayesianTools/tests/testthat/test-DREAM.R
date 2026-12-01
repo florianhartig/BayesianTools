@@ -23,6 +23,8 @@ test_that("pCR adaptation does not fail when no chain has moved (#235)", {
   s <- applySettingsDefault(list(), "DREAMzs")
   pCR <- c(0.2, 0.3, 0.5)
   expect_equal(BayesianTools:::AdaptpCR(matrix(1/3, 3, 10), rep(0, 3), rep(0, 3), s, 3, pCR)$pCR, pCR)
+  # a crossover value without a jump yet must not get probability 0 for the rest of the run
+  expect_equal(BayesianTools:::AdaptpCR(matrix(rep((1:3)/3, 10), 3, 10), c(1, 0, 2), rep(0, 3), s, 3, pCR)$pCR, pCR)
   # all chains start at the same point and never move: sd of the states is 0
   stuck <- createBayesianSetup(function(x) if (all(abs(x) < 1e-3)) 0 else -Inf, lower = rep(-1, 2), upper = rep(1, 2))
   for (sampler in c("DREAM", "DREAMzs")) {

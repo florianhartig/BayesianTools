@@ -18,7 +18,7 @@ generateCRvalues <- function(pCR,settings, Npop){
 #' @param lCR number of times each crossover value was used so far
 #' @param settings list of settings
 #' @param Npop number of chains.
-#' @param pCR current crossover probabilities, returned unchanged if no chain has moved yet
+#' @param pCR current crossover probabilities, returned unchanged until every crossover value has produced a jump
 #' @return list with the new pCR and lCR
 #' @keywords internal
 AdaptpCR <- function(CR, delta ,lCR, settings, Npop, pCR){
@@ -26,13 +26,13 @@ AdaptpCR <- function(CR, delta ,lCR, settings, Npop, pCR){
   ##  how many times a CR value is used. This is used to weight delta
   for (k in 1:settings$nCR) lCR[k] <- lCR[k] + sum(c(CR) == k/settings$nCR)
   
-  if(any(delta > 0)){  ## Adaptions can only be made if there are changes in X (fixes #235)
-    
-    ## Adapt pCR 
+  # adapt only once every crossover value has produced a jump: avoids an error when no chain
+  # has moved (fixes #235) and a value getting probability 0 for the rest of the run
+  if(all(delta > 0)){
+
+    ## Adapt pCR
     pCR <- Npop * (delta / lCR) / sum(delta)
-    
-    pCR[which(is.nan(pCR))] <- 1/settings$nCR # catch possible error if delta and lCR = 0
-    
+
     ## Normalize values
     pCR <- pCR/sum(pCR)
     
