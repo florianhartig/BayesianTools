@@ -1,19 +1,6 @@
 url: https://florianhartig.github.io/BayesianTools/
-navbar:
-  title: BayesianTools
-  type: default
-  left:
-  - icon: fa-home fa-lg
-    href: index.html
-  - text: Get Started
-    href: articles/BayesianTools.html
-  - text: Interfacing a model
-    href: articles/InterfacingAModel.html
-  - text: Reference
-    href: reference/index.html
-  right:
-  - icon: fa-github fa-lg
-    href: https://github.com/florianhartig/BayesianTools
+template:
+  bootstrap: 5
 
 reference:
 - title: All functions
