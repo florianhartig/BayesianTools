@@ -14,12 +14,12 @@ Base: master 8fa5af8. Scripts in this folder: `reprex-298.R` (#298), `sbc-check.
 
 Question: what should a correct simulation-based calibration (SBC) test compute, and does the interface need to change?
 
-Three independent proposals (agents without my preference) agreed on:
-- the rank of each prior draw within its own posterior (Talts et al. 2018, arXiv:1804.06788), randomised as u = (r + U (1 + t)) / (L + 1) (r = draws below, t = ties, L = number of draws), which is exactly U(0,1) under calibration for any L and handles ties;
+Three independently drafted proposals agreed on:
+- the rank of each prior draw within its own posterior (Talts et al. 2018, arXiv:1804.06788), additionally randomised (not part of Talts et al.) as u = (r + U (1 + t)) / (L + 1) (r = draws below, t = ties, L = number of draws), which is exactly U(0,1) under calibration for any L and handles ties;
 - keeping the signature `calibrationTest(posteriorList, priorDraws, ...)` and an htest-like result with per-parameter p-values;
 - documenting that autocorrelated posteriors must be thinned (via `...` to `getSample`).
 
-They differed on the uniformity test (numbers as reported by the proposal agents from their own simulations; those scripts were not kept and the numbers were not re-run):
+They differed on the uniformity test (numbers as reported with the proposals from their own simulations; those scripts were not kept and the numbers were not re-run):
 - KS on u (two proposals): no tuning; in their simulations the rejection rate was 3.7-7.7 % when calibrated, about 83 % for posterior sd x 0.5, and 20-22 % for sd x 1.5 (N = 50, L = 100).
 - Chi-square on binned u (one proposal): more power (95-97 % for sd x 0.5, 47-52 % for sd x 1.5), but needs a bin number; type-I errors went wrong when the bins do not divide L + 1 (22 % in one setting), and it is unreliable for small N.
 
