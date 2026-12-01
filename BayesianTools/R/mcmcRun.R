@@ -57,6 +57,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
       setup <- previousMcmcSampler$setup
       sampler <- previousMcmcSampler$settings$sampler
       previousSettings <- previousMcmcSampler$settings
+      if(is.null(previousMcmcSampler$info$runtime)) previousMcmcSampler$info$runtime <- previousSettings$runtime # objects of older versions (#152)
     } else{ 
       if(is.null(settings)) settings <- previousMcmcSampler[[1]]$settings
       settings$nrChains <- length(previousMcmcSampler)
@@ -72,6 +73,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     for(name in names(settings)) if(!is.null(settings[[name]])) previousSettings[[name]] <- settings[[name]]
     
     settings <- previousSettings
+    settings$runtime <- settings$sessionInfo <- NULL # moved to info (#152)
     if(sampler == "Twalk" && !burninGiven) settings$burnin <- 0 # fixes #291 (no second burn-in when continuing a run)
     
     # Check if previous settings will be new default
@@ -250,9 +252,12 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
       mcmcSampler$settings = settings
     }
 
-    mcmcSampler$settings$runtime = mcmcSampler$settings$runtime + proc.time() - ptm
+    # runtime and sessionInfo belong to the run, not to the settings (#152)
+    previousRuntime <- if(restart && !is.null(previousMcmcSampler$info$runtime)) previousMcmcSampler$info$runtime else 0
+    mcmcSampler$info$runtime = previousRuntime + proc.time() - ptm
+    mcmcSampler$info$sessionInfo = utils::sessionInfo()
     if(is.null(settings$message) || settings$message == TRUE){
-      message("runMCMC terminated after ", mcmcSampler$settings$runtime[3], "seconds")
+      message("runMCMC terminated after ", mcmcSampler$info$runtime[3], "seconds")
     }
     return(mcmcSampler)
   }
@@ -441,8 +446,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   }
   
   defaultSettings$nrChains = 1
-  defaultSettings$runtime = 0
-  defaultSettings$sessionInfo = utils::sessionInfo()
+  settings$runtime <- settings$sessionInfo <- NULL # moved to the sampler's info (#152)
   
   nam = names(defaultSettings)
   

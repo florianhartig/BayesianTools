@@ -140,7 +140,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   psf <- FALSE
   
   mcmcsampler <- sampler$settings$sampler
-  runtime <- sampler$settings$runtime[3]
+  runtime <- c(sampler$info$runtime, sampler$settings$runtime)[3] # settings: objects of older versions (#152)
 
   chain <- getSample(sampler, parametersOnly = T, coda = T, ...)
   # chain <- getSample(sampler, parametersOnly = T, coda = T)
