@@ -47,7 +47,7 @@
 #'  to be updated, in the order of the sorted group numbers. By default all groups have the same probability.
 #'  Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are
 #'  updated together) and "groupIntervall" the number of generations after which the groups are recomputed
-#'  (relevant for "correlation" and "random"). A generation is one update of all internal chains, i.e. the number
+#'  (relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number
 #'  of iterations divided by the number of internal chains (3 by default). The groups to be updated are drawn
 #'  anew for every proposal (with parallel computing, once per generation for all internal chains).
 #'  For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a
@@ -160,7 +160,7 @@ DEzs <- function(bayesianSetup,
     blocks = TRUE
     ## Initialize BlockStart
     BlockStart = FALSE
-    Bcount = 0
+    nextGroupUpdate = groupStart
     }
   }else{
     blockUpdateType <- "none"
@@ -241,10 +241,10 @@ DEzs <- function(bayesianSetup,
       # fixes #209: correlation groups are postponed until 3 samples (after the burn-in) are recorded;
       # after a burn-in, row 1 (start values) is not part of the sample
       first <- if(burnin > 0 && counter > 1) 2 else 1
-      if(iter >= groupStart + Bcount*groupIntervall && (blockUpdateType != "correlation" || counter - first >= 2)){
+      if(iter >= nextGroupUpdate && (blockUpdateType != "correlation" || counter - first >= 2)){
         blockSettings <- updateGroups(chain = pChain[first:counter,, , drop = FALSE], blockUpdate)
         BlockStart <- TRUE
-        Bcount <- floor((iter - groupStart)/groupIntervall) + 1
+        nextGroupUpdate <- if(groupIntervall > 0) groupStart + (floor((iter - groupStart)/groupIntervall) + 1)*groupIntervall else Inf # groupIntervall = 0: groups are computed once
       }
     }
     

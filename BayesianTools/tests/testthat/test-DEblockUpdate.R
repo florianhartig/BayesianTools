@@ -22,6 +22,17 @@ test_that("getBlock() handles group numbers with gaps", {
   for (i in 1:50) expect_gt(length(BayesianTools:::getBlock(list(cT = c(1, 1, 3), pSel = 1))), 0)
 })
 
+test_that("block settings: groupIntervall = 0 and invalid groups", {
+  ll <- function(p) sum(dnorm(p, log = TRUE))
+  setup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+  for (sampler in c("DE", "DEzs")) {
+    run <- function(b) runMCMC(setup, sampler, settings = list(iterations = 900, message = FALSE, blockUpdate = b))
+    expect_error(run(list("random", groupStart = 10, groupIntervall = 0)), NA)
+    expect_error(run(list("user", groups = c(1, 2), groupStart = 10)), "groups")
+    expect_error(run(list("random", k = 4, groupStart = 10)), "k must not be larger")
+  }
+})
+
 test_that("DEzs with blocks and snooker updates samples the exact posterior (#283)", {
   skip_on_cran()
   # target: 3-D normal, sd = 1, cor(1,3) = 0.8
@@ -61,13 +72,17 @@ test_that("DREAMzs with snooker updates samples the exact posterior", {
   skip_on_cran()
   S <- diag(3); S[1, 3] <- S[3, 1] <- 0.8
   Si <- solve(S)
-  setup <- createBayesianSetup(function(p) -0.5 * sum(p * (Si %*% p)), lower = rep(-10, 3), upper = rep(10, 3))
-  set.seed(1)
-  out <- runMCMC(setup, "DREAMzs", settings = list(iterations = 90000, burnin = 9000, message = FALSE, pSnooker = 1))
-  x <- getSample(out)
-  # before the fix: sd about 0.83 - 0.89
-  expect_equal(unname(apply(x, 2, sd)), rep(1, 3), tolerance = 0.08)
-  expect_equal(cor(x[, 1], x[, 3]), 0.8, tolerance = 0.04)
+  ll <- function(p) -0.5 * sum(p * (Si %*% p))
+  for (par in c(FALSE, TRUE)) { # serial and parallel proposal code
+    setup <- createBayesianSetup(if (par) function(x) apply(x, 1, ll) else ll, lower = rep(-10, 3), upper = rep(10, 3),
+                                 parallel = if (par) "external" else FALSE)
+    set.seed(1)
+    out <- runMCMC(setup, "DREAMzs", settings = list(iterations = 90000, burnin = 9000, message = FALSE, pSnooker = 1))
+    x <- getSample(out)
+    # before the fix: sd about 0.83 - 0.89
+    expect_equal(unname(apply(x, 2, sd)), rep(1, 3), tolerance = 0.08)
+    expect_equal(cor(x[, 1], x[, 3]), 0.8, tolerance = 0.04)
+  }
 })
 
 test_that("posterior keeps matrix input when only one proposal is inside the prior", {

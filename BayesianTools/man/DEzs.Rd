@@ -75,7 +75,7 @@ The same principle is used in pGroup. Here, the user can influence the probabili
 to be updated, in the order of the sorted group numbers. By default all groups have the same probability.
 Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are
 updated together) and "groupIntervall" the number of generations after which the groups are recomputed
-(relevant for "correlation" and "random"). A generation is one update of all internal chains, i.e. the number
+(relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number
 of iterations divided by the number of internal chains (3 by default). The groups to be updated are drawn
 anew for every proposal (with parallel computing, once per generation for all internal chains).
 For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a
