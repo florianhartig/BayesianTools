@@ -127,9 +127,9 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' @author Florian Hartig
 #' @param predicted vector of predicted values
 #' @param observed vector of observed values
-#' @param sd standard deviation of the iid normal likelihood
+#' @param sd standard deviation of the innovations (the iid normal white noise E), not of the residuals themselves. The marginal (stationary) standard deviation of the residuals is sd / sqrt(1 - a^2).
 #' @param a temporal correlation in the AR1 model
-#' @note The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr e = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+#' @note The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
 #' @export
 likelihoodAR1 <- function(predicted, observed, sd, a){
   if (any(is.na(observed))) stop("AR1 likelihood cannot work with NAs included, split up the likelihood")
