@@ -1,6 +1,6 @@
 # Design notes: DEzs / DREAMzs fixes (#209, #283, #274)
 
-Numbers: `validateDEzsFixes.R`, seed 1, R 4.6.2, devtools 2.5.2, 150 000 iterations with 15 000 burn-in per case. "Before" = master ffa631c, "after" = branch dezs-fixes.
+Numbers: `validateDEzsFixes.R`, seed 1, R 4.6.2, devtools 2.5.2, 150 000 iterations with 15 000 burn-in per case. "Before" = master ffa631c, "after" = branch dezs-fixes, merged into master as 0985006 (PR #286).
 
 ## #274 and the parallel part of #283: one cause
 

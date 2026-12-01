@@ -11,7 +11,7 @@
 # Output: Development/dezs-fixes/output/results-<label>.rds and the printed log.
 #
 # Recorded runs: R 4.6.2, devtools 2.5.2, BayesianTools 0.1.9 source,
-# master ffa631c ("before") and branch dezs-fixes ("after"). Seed 1 for every case.
+# master ffa631c ("before") and branch dezs-fixes ("after"; merged as 0985006, PR #286). Seed 1 for every case.
 
 args <- commandArgs(trailingOnly = TRUE)
 label <- if (length(args)) args[1] else "run"
