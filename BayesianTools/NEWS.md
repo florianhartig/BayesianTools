@@ -1,6 +1,19 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/BayesianTools/releases
 
 
+# BayesianTools 0.1.9.9000 (development version, target 0.2.0)
+
+Bugfixes
+
+- VSEMcreateLikelihood(): the returned likelihood failed for every parameter value because the inner function had no `sum` argument.
+- Fixed a typo (`False`) in the parallel example of createBayesianSetup().
+- DEzs: with parallel = TRUE or "external", the snooker correction of all internal chains except the last was lost, which gave a too narrow posterior (#274, #283)
+- DEzs: block updates combined with snooker updates gave a wrong posterior; snooker moves are now restricted to the block (#283)
+- DE, DEzs: block updates with "correlation" or "random" groups no longer crash when the groups are first computed during the burn-in (#209)
+- DE, DEzs: block updates have defaults for k / h; "random" no longer fails when k is less than half the number of parameters and now uses pSel; user groups may have gaps in their numbers (e.g. c(1,1,3)); pGroup without pSel no longer fails; user groups are checked for length and NAs (#209)
+- DREAMzs: the snooker update used one of the two difference points as reference point, which gave a too narrow posterior when pSnooker > 0
+- posterior density with a matrix of parameters: if only one row was inside the prior, a likelihood that only accepts matrices (parallel = "external") failed and the proposal was rejected; with catchDuplicates = TRUE, matrices with fewer than 2 unique rows failed; row-wise evaluation of a matrix without parallelization now turns likelihood errors into -Inf, as for a single parameter vector
+
 # BayesianTools 0.1.9
 
 This is a maintenance release to make BT compatible with new CRAN policies
@@ -8,12 +21,6 @@ This is a maintenance release to make BT compatible with new CRAN policies
 Bugfixes
 
 - fixes lost braces issue https://github.com/florianhartig/BayesianTools/issues/278 
-- DEzs: with parallel = TRUE or "external", the snooker correction of all internal chains except the last was lost, which gave a too narrow posterior (#274, #283)
-- DEzs: block updates combined with snooker updates gave a wrong posterior; snooker moves are now restricted to the block (#283)
-- DE, DEzs: block updates with "correlation" or "random" groups no longer crash when the groups are first computed during the burn-in (#209)
-- DE, DEzs: block updates have defaults for k / h; "random" no longer fails when k is less than half the number of parameters and now uses pSel; user groups may have gaps in their numbers (e.g. c(1,1,3)); pGroup without pSel no longer fails; user groups are checked for length and NAs (#209)
-- DREAMzs: the snooker update used one of the two difference points as reference point, which gave a too narrow posterior when pSnooker > 0
-- posterior density with a matrix of parameters: if only one row was inside the prior, a likelihood that only accepts matrices (parallel = "external") failed and the proposal was rejected; with catchDuplicates = TRUE, matrices with fewer than 2 unique rows failed; row-wise evaluation of a matrix without parallelization now turns likelihood errors into -Inf, as for a single parameter vector
 
 Minor changes
 
