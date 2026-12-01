@@ -241,24 +241,12 @@ DREAM <- function(bayesianSetup,   settings = list(
     
     if(iter <= settings$adaptation){
       
-      if(pCRupdate){  ## Calculate delta, this is (unlike the update) done every iteration
-        ## Standardized squared jump distance of each chain
-        sdX <- apply(X[,1:Npar,drop=FALSE],2,sd)
-        jumps <- ((xOld-X[,1:Npar,drop=FALSE])/rep(sdX, each = Npop))^2
-        jumps[!is.finite(jumps)] <- 0 # fixes #235 (parameters with sd 0 across chains)
-        delta_Norm <- rowSums(jumps)
-        
-        ## Add to delta of the CR value that each chain used in this generation
-        for (k in 1:settings$nCR){
-          ind <- which(abs(CR[,counter_update]-(k/nCR)) < 1e-5) # fixes #205 (column of the current generation)
-          delta[k] <- delta[k]+sum(delta_Norm[ind])
-        } 
-      }
+      ## Calculate delta, this is (unlike the update) done every iteration
+      if(pCRupdate) delta <- updateDelta(delta, xOld, X[,1:Npar,drop=FALSE], CR[,counter_update], settings$nCR)
       
       if(counter_update == settings$updateInterval){
         
         if(pCRupdate){
-          # Update CR values
           tmp <- AdaptpCR(CR, delta, lCR, settings, Npop, pCR)
           pCR <- tmp$pCR
           lCR <- tmp$lCR

@@ -41,6 +41,21 @@ AdaptpCR <- function(CR, delta ,lCR, settings, Npop, pCR){
 } ##AdaptpCR
 
 
+#' Adds the standardized squared jump distances of one generation to delta
+#' @param delta summed jump distances per crossover value
+#' @param xOld,X states before and after the generation (chains x parameters)
+#' @param CR crossover values the chains used in this generation (fixes #205)
+#' @param nCR number of crossover values
+#' @noRd
+updateDelta <- function(delta, xOld, X, CR, nCR){
+  jumps <- ((xOld - X)/rep(apply(X, 2, sd), each = nrow(X)))^2
+  jumps[!is.finite(jumps)] <- 0 # fixes #235 (parameters with sd 0 across chains)
+  jumps <- rowSums(jumps)
+  for (k in 1:nCR) delta[k] <- delta[k] + sum(jumps[abs(CR - k/nCR) < 1e-5])
+  return(delta)
+}
+
+
 #' Replaces outlier chains in DREAM and DREAMzs
 #' @param X current states (chains x parameters)
 #' @param logfitness_X posterior values of the current states (chains x 3)
