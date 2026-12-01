@@ -19,7 +19,7 @@ createBetaPrior(a, b, lower = 0, upper = 1)
 Convenience function to create a beta prior
 }
 \details{
-This creates a beta prior, assuming that lower / upper values for parameters are are fixed. The beta is the calculated relative to this lower / upper space.
+This creates a beta prior, assuming that lower / upper values for parameters are fixed. The beta is the calculated relative to this lower / upper space, and the density is normalised between lower and upper. Arguments of length 1 are recycled to the number of parameters.
 }
 \note{
 for details see \code{\link{createPrior}}

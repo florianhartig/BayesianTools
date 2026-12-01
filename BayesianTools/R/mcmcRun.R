@@ -135,7 +135,9 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
   }else{
     
     # check start values 
-    setup$prior$checkStart(settings$startValue)
+    startValue = settings$startValue
+    if(sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs") && is.numeric(startValue) && length(startValue) == 1) startValue = NULL # number of chains, not a start value (#293)
+    setup$prior$checkStart(startValue)
     
     
     if (sampler == "Metropolis" || sampler == "AM" || sampler == "DR" || sampler == "DRAM"){

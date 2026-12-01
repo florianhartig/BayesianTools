@@ -1,0 +1,59 @@
+context("Prior class and prior constructors")
+
+test_that("createBetaPrior is normalised on [lower, upper] (#293)", {
+  p <- createBetaPrior(2, 3, lower = 0, upper = 10)
+  f <- function(x) sapply(x, function(z) exp(p$density(z)))
+  expect_equal(integrate(f, 0, 10)$value, 1, tolerance = 1e-6)
+})
+
+test_that("createBetaPrior checks all bounds (#293)", {
+  expect_error(createBetaPrior(2, 3, lower = c(0, 1), upper = c(1, 0)), "wrong values")
+})
+
+test_that("checkStart checks a start vector (#293)", {
+  pr <- createUniformPrior(c(0, 0, 0), c(1, 1, 1))
+  expect_warning(pr$checkStart(c(5, 5, 5)), "Start values outside prior range")
+  expect_silent(pr$checkStart(c(0.5, 0.5, 0.5)))
+  # a single number that is not a parameter vector (e.g. number of DE chains) is not checked as a start value
+  expect_silent(pr$checkStart(3))
+})
+
+test_that("runMCMC does not check a number of DE chains as start value (#293)", {
+  skip_on_cran()
+  bs1 <- createBayesianSetup(function(x) dnorm(x, 0.5, log = TRUE), lower = 0, upper = 1)
+  expect_silent(runMCMC(bs1, "DE", settings = list(startValue = 3, iterations = 30, message = FALSE)))
+  expect_warning(runMCMC(bs1, "Metropolis", settings = list(startValue = 3, iterations = 30, message = FALSE)), "Start values outside prior range")
+})
+
+test_that("createPrior builds a uniform sampler with one value per parameter", {
+  dens <- function(x) sum(dnorm(x, log = TRUE))
+  pc <- createPrior(density = dens, lower = rep(-5, 3), upper = rep(5, 3))
+  expect_length(pc$sampler(), 3)
+  expect_equal(dim(pc$sampler(4)), c(4, 3))
+  bs <- createBayesianSetup(dens, prior = dens, lower = rep(-5, 3), upper = rep(5, 3))
+  expect_equal(bs$numPars, 3)
+})
+
+test_that("createPrior without density is a normalised uniform density", {
+  expect_equal(createPrior(lower = c(0, 0), upper = c(10, 2))$density(c(3, 1)), -log(20))
+  expect_equal(createPrior(lower = 0, upper = Inf)$density(3), 0)
+})
+
+test_that("prior constructors recycle arguments of length 1", {
+  expect_length(createBetaPrior(c(2, 2, 2), 3)$sampler(), 3)
+  pu <- createUniformPrior(0, c(1, 2, 3))
+  expect_length(pu$sampler(), 3)
+  expect_equal(pu$lower, c(0, 0, 0))
+  pt <- createTruncatedNormalPrior(c(0, 0), 1, -5, 5)
+  expect_equal(pt$lower, c(-5, -5))
+  expect_equal(createPrior(lower = 0, upper = c(1, 2))$upper, c(1, 2))
+  expect_equal(createPrior(lower = 0, upper = c(1, 2))$lower, c(0, 0))
+  expect_error(createUniformPrior(c(0, 0), c(1, 1, 1)), "length 1 or the number of parameters")
+  pd <- createPriorDensity(matrix(runif(300), ncol = 3), lower = 0, upper = 1)
+  expect_length(pd$sampler(), 3)
+  expect_error(createPriorDensity(matrix(runif(300), ncol = 3), lower = c(0, 0), upper = 1), "length 1 or the number of parameters")
+})
+
+test_that("print.prior works for a prior without bounds", {
+  expect_output(print(createPrior(sampler = function() rnorm(3))), "par 3")
+})

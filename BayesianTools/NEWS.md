@@ -23,6 +23,11 @@ Bugfixes
 - DREAM, DREAMzs: the adaptation phase (setting adaptation, in iterations) was counted in generations, so with the default 0.2 it covered 60 % (DREAMzs with 3 chains) or 80-100 % (DREAM) of the run instead of 20 %
 - DREAM: with few chains, the second chain of a difference pair could be drawn from the wrong set, e.g. the current chain
 - DEzs: zUpdateFrequency > 1 stopped with "subscript out of bounds" when the number of generations was a multiple of zUpdateFrequency (#299)
+- createPrior() with lower / upper but without a sampler, and createBayesianSetup(prior = <function>, lower, upper): the uniform sampler returned only one value, so the setup had one parameter and runMCMC ran silently in one dimension. It now returns one value per parameter; for infinite bounds no uniform sampler is built (before, it returned NaN).
+- createBetaPrior() with lower / upper other than 0 / 1, and createPrior(lower, upper) without a density: the prior density was not normalised, so marginal likelihoods were off by the log of the parameter ranges. Values of the prior density and marginal likelihoods change for such priors. createBetaPrior() checked the bounds with any() instead of all() (#293).
+- checkStart() of a prior, used by runMCMC(), ignored start values given as a vector, so a start vector outside the prior gave no warning (#293).
+- createUniformPrior(), createTruncatedNormalPrior(), createBetaPrior(), createPrior(), createPriorDensity(): arguments of length 1 are recycled to the number of parameters (e.g. createBetaPrior(a = c(2, 2, 2), b = 3) gave a prior with one parameter); other wrong lengths give an error.
+- print() of a prior without lower / upper failed.
 
 Major changes
 

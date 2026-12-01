@@ -13,9 +13,9 @@ createPrior(
 )
 }
 \arguments{
-\item{density}{prior density}
+\item{density}{prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite}
 
-\item{sampler}{Sampling function for density (optional)}
+\item{sampler}{Sampling function for density (optional). If NULL but finite lower and upper are given, a uniform sampler on lower / upper is used}
 
 \item{lower}{vector with lower bounds of parameters}
 

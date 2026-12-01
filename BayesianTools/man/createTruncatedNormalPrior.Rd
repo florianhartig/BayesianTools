@@ -18,6 +18,9 @@ createTruncatedNormalPrior(mean, sd, lower, upper)
 \description{
 Convenience function to create a truncated normal prior
 }
+\details{
+Arguments of length 1 are recycled to the number of parameters.
+}
 \note{
 for details see \code{\link{createPrior}}
 }
