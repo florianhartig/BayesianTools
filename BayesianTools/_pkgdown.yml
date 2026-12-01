@@ -64,6 +64,14 @@ reference:
   - '`metropolisRatio`'
   - '`createMixWithDefaults`'
   - '`plotDiagnostic`'
+  - '`plot.mcmcSampler`'
+  - '`plot.smcSamplerList`'
+  - '`print.BayesianSetup`'
+  - '`print.mcmcSampler`'
+  - '`print.prior`'
+  - '`print.smcSamplerList`'
+  - '`summary.mcmcSampler`'
+  - '`summary.smcSamplerList`'
   - '`plotSensitivity`'
   - '`plotTimeSeries`'
   - '`plotTimeSeriesResiduals`'
@@ -94,4 +102,5 @@ articles:
   contents: 
   - '`BayesianTools`'
   - '`InterfacingAModel`'
+  - '`PracticalTutorial`'
 
