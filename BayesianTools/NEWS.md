@@ -8,6 +8,11 @@ Bugfixes
 - VSEMcreateLikelihood(): the returned likelihood failed for every parameter value because the inner function had no `sum` argument.
 - Fixed a typo (`False`) in the parallel example of createBayesianSetup().
 
+Minor changes
+
+- likelihoodAR1(): the help now states that sd is the innovation sd, not the marginal sd (#259).
+- Vignette InterfacingAModel: new example for running several MCMCs on parallel workers with a likelihood factory (#275).
+
 # BayesianTools 0.1.9
 
 This is a maintenance release to make BT compatible with new CRAN policies
