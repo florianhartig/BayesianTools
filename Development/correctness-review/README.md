@@ -12,6 +12,7 @@ Code under review: master `ffa631c` (BayesianTools 0.1.9), R 4.6.2. Findings and
 | `samplers-summary.csv` | Worst statistic per sampler x target (committed small result) | |
 | `probes.R` | Targeted checks of defects found by reading the code (thinning, burn-in, Z matrix, restart, DREAM partner selection) | 1 min |
 | `twalk-patch-check.R` | Checks the cause of the T-walk hop/blow bias by patching `Gfun` | 3 min |
+| `twalk-issue67-check.R` | Checks whether the wrong hop/blow densities explain the jumps in #67 (VSEM example) | 1 min |
 | `issue-reprexes.R` | Reprexes of all issue drafts with observed output | 3 min |
 | `other-functions/` | Scripts `01`-`07` for setup, getSample, marginal likelihood, DIC/WAIC/MAP/summary, plots, VSEM, calibrationTest | see headers |
 
