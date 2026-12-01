@@ -17,6 +17,17 @@ Bugfixes
 - DE, DEzs: block updates have defaults for k / h; "random" no longer fails when k is less than half the number of parameters and now uses pSel; user groups may have gaps in their numbers (e.g. c(1,1,3)); pGroup without pSel no longer fails; user groups are checked for length and NAs (#209)
 - DREAMzs: the snooker update used one of the two difference points as reference point, which gave a too narrow posterior, also with the default pSnooker = 0.1
 - posterior density with a matrix of parameters: if only one row was inside the prior, a likelihood that only accepts matrices (parallel = "external") failed and the proposal was rejected; with catchDuplicates = TRUE, matrices with fewer than 2 unique rows failed; row-wise evaluation of a matrix without parallelization now turns likelihood errors into -Inf, as for a single parameter vector
+- DREAM, DREAMzs: the crossover adaptation used the crossover values of the wrong generations and standardized the jumps by the sd of the wrong parameters, so pCR was not adapted to the jumps, and updateInterval < nCR stopped with "subscript out of bounds"; DREAMzs also used the same crossover value for all generations of an update interval, and crossover values with probability 0 were still used (#205)
+- DREAM, DREAMzs: the crossover adaptation stopped with an error ("object 'pCR' not found" or "missing value where TRUE/FALSE needed") when no chain had moved yet (#235)
+- DREAM, DREAMzs: outlier chains were detected from the recorded samples only, and the recorded sample was overwritten instead of moving the chain; now the outlier chain is moved to the best chain, and detection uses all generations. DREAMzs added the current states to Z only after the burn-in, and repeatedly with thin > 1; Z is now updated every ZupdateFrequency generations, so a burn-in no longer changes the trajectory of the chains (#193)
+- DREAM, DREAMzs: the adaptation phase (setting adaptation, in iterations) was counted in generations, so with the default 0.2 it covered 60 % (DREAMzs with 3 chains) or 80-100 % (DREAM) of the run instead of 20 %
+- DREAM: with few chains, the second chain of a difference pair could be drawn from the wrong set, e.g. the current chain
+- DEzs: zUpdateFrequency > 1 stopped with "subscript out of bounds" when the number of generations was a multiple of zUpdateFrequency (#299)
+
+Major changes
+
+- DREAM, DREAMzs: the jump rate is now f / sqrt(2 * DEpairs * d) as in Vrugt et al. (2009), with the new setting f = 2.38 (before, jumps were sqrt(2) times larger); the multiplicative term e is drawn for each updated parameter from U(-e, e) instead of being a constant factor 1 + e. The setting gamma was never used and now gives a warning (#192)
+- DEzs: the setting eps was never used and is removed; the help explains eps.mult and eps.add (#223)
 
 Minor changes
 

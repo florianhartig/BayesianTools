@@ -7,10 +7,10 @@
 DEzs(
   bayesianSetup,
   settings = list(iterations = 10000, Z = NULL, startValue = NULL, pSnooker = 0.1, burnin
-    = 0, thin = 1, f = 2.38, eps = 0, parallel = NULL, pGamma1 = 0.1, eps.mult = 0.2,
-    eps.add = 0, consoleUpdates = 100, zUpdateFrequency = 1, currentChain = 1,
-    blockUpdate = list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, groupStart
-    = 1000, groupIntervall = 1000), message = TRUE)
+    = 0, thin = 1, f = 2.38, parallel = NULL, pGamma1 = 0.1, eps.mult = 0.2, eps.add = 0,
+    consoleUpdates = 100, zUpdateFrequency = 1, currentChain = 1, blockUpdate =
+    list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, groupStart = 1000,
+    groupIntervall = 1000), message = TRUE)
 )
 }
 \arguments{
@@ -30,17 +30,15 @@ DEzs(
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 
-\item{eps}{small number to avoid singularity}
-
 \item{f}{scaling factor for gamma}
 
 \item{parallel}{logical, determines weather parallel computing should be attempted (see details)}
 
 \item{pGamma1}{probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)}
 
-\item{eps.mult}{random term (multiplicative error)}
+\item{eps.mult}{multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)}
 
-\item{eps.add}{random term}
+\item{eps.add}{additive random term: standard deviation of a normal term added to each dimension of the proposal}
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see Details.}
 
