@@ -6,6 +6,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/Baye
 Bugfixes
 
 - VSEMcreateLikelihood(): the returned likelihood failed for every parameter value because the inner function had no `sum` argument.
+- Twalk: the Hastings correction of the "hop" and "blow" moves did not match their proposals, which biased the posterior (also with default settings) and caused the jumps to very low posterior values in #67. Twalk results for the same seed change (#291, #67).
+- Twalk: continuing a run with runMCMC(out) returned the old samples instead of appending the new ones, and applied the burn-in of the first run again; a burn-in given in the new settings is still applied (#291). Runs in which burn-in and thinning leave no sample now stop with an error instead of returning the start value or failing with "subscript out of bounds".
 - Fixed a typo (`False`) in the parallel example of createBayesianSetup().
 - DEzs: with parallel = TRUE or "external", the snooker correction of all internal chains except the last was lost, which gave a too narrow posterior, also with the default pSnooker = 0.1 (#274, #283)
 - DEzs: block updates combined with snooker updates gave a wrong posterior; snooker moves are now restricted to the block (#283)
@@ -16,6 +18,7 @@ Bugfixes
 
 Minor changes
 
+- runMCMC(sampler = "Twalk") no longer warns that the Twalk is discouraged because of numeric instability, as the cause was fixed (#67).
 - likelihoodAR1(): the help now states that sd is the innovation sd, not the marginal sd (#259).
 - Vignette InterfacingAModel: new example for running several MCMCs on parallel workers with a likelihood factory (#275).
 

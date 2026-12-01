@@ -48,6 +48,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     # TODO - the next statements should have assertions in case someone overwrites the existing setting or similar
     
     previousMcmcSampler <- bayesianSetup
+    burninGiven <- !is.null(settings$burnin)
     
     
     # Catch the settings in case of nrChains > 1
@@ -71,6 +72,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     for(name in names(settings)) previousSettings[[name]] <- settings[[name]]
     
     settings <- previousSettings
+    if(sampler == "Twalk" && !burninGiven) settings$burnin <- 0 # fixes #291 (no second burn-in when continuing a run)
     
     # Check if previous settings will be new default
     
@@ -222,7 +224,6 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     }
     
     if(sampler == "Twalk"){
-      warning("At the moment using T-walk is discouraged: numeric instability")
       if(!restart){
         if(is.null(settings$startValue)){
           settings$startValue = bayesianSetup$prior$sampler(2)
