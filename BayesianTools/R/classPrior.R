@@ -102,14 +102,14 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       return(out)
     }
   } else parallelSampler = function(n = NULL){
-   stop("Attept to call the sampling function of the prior, although this function has not been provided in the Bayesian setup. A likely cause of this error is that you use a function or sampling algorithm that tries to sample from the prior. Either change the settings of your function, or provide a sampling function in your BayesianSetup (see ?createBayesianSetup, and ?createPrior)") 
+   stop("Attempt to call the sampling function of the prior, although this function has not been provided in the Bayesian setup. A likely cause of this error is that you use a function or sampling algorithm that tries to sample from the prior. Either change the settings of your function, or provide a sampling function in your BayesianSetup (see ?createBayesianSetup, and ?createPrior)") 
   }
   
   checkPrior <- function(x = NULL, z = FALSE){
     if(is.null(x)) x <- parallelSampler(1000)
     if(is.function(x)) x <- x()
-    # a single start vector is checked as a one-row matrix (#293); other non-matrix values (e.g. the number of chains for DE / DREAM) check the prior sampler instead
-    if(is.numeric(x) && is.null(dim(x)) && isTRUE(length(x) == npar)) x <- matrix(x, nrow = 1)
+    # a single start vector is checked as a one-row matrix (#293); other non-matrix values (e.g. the number of chains or Z rows for DE / DREAM) check the prior sampler instead
+    if(!z && is.numeric(x) && is.null(dim(x)) && isTRUE(length(x) == npar)) x <- matrix(x, nrow = 1)
     if(!is.matrix(x)) x <- parallelSampler(1000)
     check <- parallelDensity(x)
       if(any(is.infinite(check))) {
@@ -137,6 +137,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
 #' @example /inst/examples/createPrior.R
 #' @export
 createUniformPrior<- function(lower, upper, best = NULL){
+  if(any(!is.finite(c(lower, upper)))) stop("createUniformPrior requires finite lower and upper bounds")
   len = getPriorLength(lower, upper)
   lower = rep(lower, length.out = len)
   upper = rep(upper, length.out = len)
@@ -144,9 +145,8 @@ createUniformPrior<- function(lower, upper, best = NULL){
     if (length(x) != len) stop("parameter vector does not match prior")
     else return(sum(dunif(x, min = lower, max = upper, log = T)))
   }
-  sampler <- function() runif(len, lower, upper)
-  
-  out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper, best = best)
+  # createPrior builds the uniform sampler
+  out <- createPrior(density = density, lower = lower, upper = upper, best = best)
   return(out)
 }
 

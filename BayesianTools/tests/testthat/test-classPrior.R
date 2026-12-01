@@ -25,6 +25,18 @@ test_that("runMCMC does not check a number of DE chains as start value (#293)", 
   expect_warning(runMCMC(bs1, "Metropolis", settings = list(startValue = 3, iterations = 30, message = FALSE)), "Start values outside prior range")
 })
 
+test_that("DE family accepts an integer number of chains and Z rows", {
+  skip_on_cran()
+  bs1 <- createBayesianSetup(function(x) dnorm(x, 0.5, log = TRUE), lower = 0, upper = 1)
+  for(s in c("DE", "DEzs", "DREAM", "DREAMzs")){
+    expect_silent(runMCMC(bs1, s, settings = list(startValue = 4L, iterations = 60, message = FALSE)))
+  }
+  for(s in c("DEzs", "DREAMzs")){
+    expect_silent(runMCMC(bs1, s, settings = list(Z = 50L, iterations = 60, message = FALSE)))
+    expect_silent(runMCMC(bs1, s, settings = list(Z = 50, iterations = 60, message = FALSE)))
+  }
+})
+
 test_that("createPrior builds a uniform sampler with one value per parameter", {
   dens <- function(x) sum(dnorm(x, log = TRUE))
   pc <- createPrior(density = dens, lower = rep(-5, 3), upper = rep(5, 3))
@@ -37,6 +49,13 @@ test_that("createPrior builds a uniform sampler with one value per parameter", {
 test_that("createPrior without density is a normalised uniform density", {
   expect_equal(createPrior(lower = c(0, 0), upper = c(10, 2))$density(c(3, 1)), -log(20))
   expect_equal(createPrior(lower = 0, upper = Inf)$density(3), 0)
+})
+
+test_that("no uniform sampler is built for infinite bounds", {
+  ll <- function(x) sum(dnorm(x, log = TRUE))
+  expect_error(createPrior(lower = c(-Inf, 0), upper = c(Inf, 1))$sampler(), "sampling function")
+  expect_error(createUniformPrior(c(-Inf, 0), c(Inf, 1)), "finite lower and upper")
+  expect_error(createBayesianSetup(ll, lower = c(-Inf, 0), upper = c(Inf, 1)), "finite lower and upper")
 })
 
 test_that("prior constructors recycle arguments of length 1", {
