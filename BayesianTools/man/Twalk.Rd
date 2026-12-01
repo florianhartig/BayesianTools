@@ -28,7 +28,7 @@ Twalk(
 
 \item{Pwalk}{move probability of "walk" moves, default to 0.4918}
 
-\item{Pblow}{move probability of "traverse" moves, default to 0.0082}
+\item{Pblow}{move probability of "blow" moves, default to 0.0082}
 
 \item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain.}
 
