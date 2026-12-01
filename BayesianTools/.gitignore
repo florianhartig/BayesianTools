@@ -3,3 +3,5 @@
 .RData
 /doc/
 /Meta/
+/docs/
+/pkgdown/index.md

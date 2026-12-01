@@ -1,18 +1,6 @@
-navbar:
-  title: BayesianTools
-  type: default
-  left:
-  - icon: fa-home fa-lg
-    href: index.html
-  - text: Get Started
-    href: articles/BayesianTools.html
-  - text: Interfacing a model
-    href: articles/InterfacingAModel.html
-  - text: Reference
-    href: reference/index.html
-  right:
-  - icon: fa-github fa-lg
-    href: https://github.com/florianhartig/BayesianTools
+url: https://florianhartig.github.io/BayesianTools/
+template:
+  bootstrap: 5
 
 reference:
 - title: All functions
@@ -64,6 +52,14 @@ reference:
   - '`metropolisRatio`'
   - '`createMixWithDefaults`'
   - '`plotDiagnostic`'
+  - '`plot.mcmcSampler`'
+  - '`plot.smcSamplerList`'
+  - '`print.BayesianSetup`'
+  - '`print.mcmcSampler`'
+  - '`print.prior`'
+  - '`print.smcSamplerList`'
+  - '`summary.mcmcSampler`'
+  - '`summary.smcSamplerList`'
   - '`plotSensitivity`'
   - '`plotTimeSeries`'
   - '`plotTimeSeriesResiduals`'
@@ -94,4 +90,5 @@ articles:
   contents: 
   - '`BayesianTools`'
   - '`InterfacingAModel`'
+  - '`PracticalTutorial`'
 
