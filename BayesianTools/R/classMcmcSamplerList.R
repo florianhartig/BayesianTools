@@ -38,7 +38,7 @@ summary.mcmcSamplerList <- function(object, ...){
   mcmcsampler <- sampler[[1]]$settings$sampler
 
   runtime <- 0
-  for(i in 1:length(sampler)) runtime <- runtime+c(sampler[[i]]$info$runtime, sampler[[i]]$settings$runtime)[3] # settings: older versions (#152)
+  for(i in 1:length(sampler)) runtime <- runtime + getRuntime(sampler[[i]])[3]
 
   correlations <- round(cor(getSample(sampler)),3)
 
@@ -93,7 +93,7 @@ summary.mcmcSamplerList <- function(object, ...){
                                    round(mean(sapply(sampler, coda::rejectionRate)),3),
                                    round(mean(coda::rejectionRate(sampler)),3) ), "\n")
   cat("# Effective sample size: ", round(mean(coda::effectiveSize(sampler)),0), "\n")
-  cat("# Runtime: ", runtime, " sec.","\n", "\n")
+  if(length(runtime)) cat("# Runtime: ", runtime, " sec.","\n", "\n") # chains not created by runMCMC have no runtime (#152)
   cat("# Parameters\n")
   print(parOutDF)
   cat("\n")

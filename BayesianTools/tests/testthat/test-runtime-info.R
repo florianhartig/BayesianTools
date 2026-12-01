@@ -44,6 +44,13 @@ test_that("mcmcSamplerList: summary sums the runtimes of the chains", {
   expect_gte(cont[[2]]$info$runtime[3], 2000)
 })
 
+test_that("samplers not created by runMCMC: summary skips the runtime", {
+  m <- sampleMetropolis(Metropolis(bs), iterations = 300)
+  class(m) <- c("mcmcSampler", "bayesianOutput")
+  expect_false(any(grepl("Runtime", capture.output(summary(m)))))
+  expect_false(any(grepl("Runtime", capture.output(summary(createMcmcSamplerList(list(m, m)))))))
+})
+
 test_that("SMC: runtime is added to the existing info", {
   out <- runMCMC(bs, sampler = "SMC", settings = list(initialParticles = 100, iterations = 2, message = FALSE))
   expect_true(out$info$runtime[3] >= 0)

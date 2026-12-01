@@ -140,7 +140,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   psf <- FALSE
   
   mcmcsampler <- sampler$settings$sampler
-  runtime <- c(sampler$info$runtime, sampler$settings$runtime)[3] # settings: objects of older versions (#152)
+  runtime <- getRuntime(sampler)[3]
 
   chain <- getSample(sampler, parametersOnly = T, coda = T, ...)
   # chain <- getSample(sampler, parametersOnly = T, coda = T)
@@ -246,4 +246,9 @@ print.mcmcSampler <- function(x, ...){
 #' @seealso \code{\link{getSample.mcmcSampler}}
 plot.mcmcSampler <- function(x, ...){
   tracePlot(x, ...)
+}
+
+# runtime of a run; objects of older versions stored it in settings (#152)
+getRuntime <- function(sampler){
+  if(!is.null(sampler$info$runtime)) sampler$info$runtime else sampler$settings$runtime
 }

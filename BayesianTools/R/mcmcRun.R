@@ -57,7 +57,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
       setup <- previousMcmcSampler$setup
       sampler <- previousMcmcSampler$settings$sampler
       previousSettings <- previousMcmcSampler$settings
-      if(is.null(previousMcmcSampler$info$runtime)) previousMcmcSampler$info$runtime <- previousSettings$runtime # objects of older versions (#152)
+      previousRuntime <- getRuntime(previousMcmcSampler)
     } else{ 
       if(is.null(settings)) settings <- previousMcmcSampler[[1]]$settings
       settings$nrChains <- length(previousMcmcSampler)
@@ -253,8 +253,9 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     }
 
     # runtime and sessionInfo belong to the run, not to the settings (#152)
-    previousRuntime <- if(restart && !is.null(previousMcmcSampler$info$runtime)) previousMcmcSampler$info$runtime else 0
-    mcmcSampler$info$runtime = previousRuntime + proc.time() - ptm
+    runtime <- proc.time() - ptm
+    if(restart && !is.null(previousRuntime)) runtime <- previousRuntime + runtime
+    mcmcSampler$info$runtime = runtime
     mcmcSampler$info$sessionInfo = utils::sessionInfo()
     if(is.null(settings$message) || settings$message == TRUE){
       message("runMCMC terminated after ", round(mcmcSampler$info$runtime[3], 2), " seconds")
@@ -433,7 +434,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 
   if(check){
     nam = c(names(defaultSettings), "sampler", "nrChains",
-            "runtime", "sessionInfo", "parallel")
+            "runtime", "sessionInfo", "parallel") # runtime, sessionInfo: settings of older versions (#152)
     
     ind <- which((names(settings) %in% nam == FALSE))
     
