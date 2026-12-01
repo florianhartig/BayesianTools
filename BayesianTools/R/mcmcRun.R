@@ -342,8 +342,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   
   #### DE Family ####
   if(settings$sampler %in% c("DE", "DEzs")){
-    defaultSettings <- c(mcmcDefaults, list(eps = 0,
-                                               currentChain = 1,
+    defaultSettings <- c(mcmcDefaults, list(currentChain = 1,
                                                blockUpdate = list("none", 
                                                                   k = NULL, 
                                                                   h = NULL, 
@@ -355,6 +354,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
     
     if (settings$sampler == "DE"){
       defaultSettings$f <- -2.38 # TODO CHECK
+      defaultSettings$eps <- 0 # DE only; DEzs uses eps.add (#223)
 
     }
 
@@ -375,7 +375,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   if(settings$sampler %in% c("DREAM", "DREAMzs")){  
     defaultSettings <- c(mcmcDefaults, list(nCR = 3,
                                                currentChain = 1,
-                                               gamma = NULL, 
+                                               f = 2.38, 
                                                eps = 0,
                                                e = 5e-2,
                                                DEpairs = 2,

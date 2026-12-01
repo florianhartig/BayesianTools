@@ -10,12 +10,11 @@
 #' @param pSnooker probability of Snooker update
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
-#' @param eps small number to avoid singularity
 #' @param f scaling factor for gamma
 #' @param parallel logical, determines weather parallel computing should be attempted (see details)
 #' @param pGamma1 probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)
-#' @param eps.mult random term (multiplicative error)
-#' @param eps.add random term
+#' @param eps.mult multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)
+#' @param eps.add additive random term: standard deviation of a normal term added to each dimension of the proposal
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see Details.
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @references ter  Braak C. J. F., and Vrugt J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing http://dx.doi.org/10.1007/s11222-008-9104-9 
@@ -62,7 +61,6 @@ DEzs <- function(bayesianSetup,
                                     burnin = 0, 
                                     thin = 1,
                                     f = 2.38,
-                                    eps = 0,
                                     parallel = NULL,
                                     pGamma1 = 0.1,
                                     eps.mult =0.2,
@@ -214,7 +212,7 @@ DEzs <- function(bayesianSetup,
   
   # assign memory for Z
   Zold <- Z
-  Z <- matrix(NA, nrow= M0 + floor((n.iter-1) /zUpdateFrequency) * Npop, ncol=Npar)
+  Z <- matrix(NA, nrow= M0 + sum((2:n.iter) %% zUpdateFrequency == 0) * Npop, ncol=Npar) # fixes #299 (one row block per Z update)
   
   Z[1:M,] <- Zold
   

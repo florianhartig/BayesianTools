@@ -5,58 +5,28 @@
 ##' @return Matrix with CR values
 #' @keywords internal
 generateCRvalues <- function(pCR,settings, Npop){
-  
-  # Random vector, add zero to get first position 
-  RandomVec <- c(0,cumsum(as.numeric(rmultinom(1, size = Npop*settings$updateInterval, prob = pCR))))
-  
-  # get candidate points
-  cand <- sample(Npop*settings$updateInterval)
-  CR <- rep(NA, Npop*settings$updateInterval)
-  
-  ## Now loop over chains to generate CR values
-  for(i in 1:settings$nCR){
-    #Start and End
-    Start <- RandomVec[i]+1
-    End <- RandomVec[i+1]
-    
-    # get candidates
-    candx <- cand[Start:End]
-    
-    # Assign these indices settings$CR
-    CR[candx] <- i/settings$nCR
-  }
-  ## Reshape CR
-  CR <- matrix(CR,Npop,settings$updateInterval)
-  
-  return(CR)
-} 
+  # one crossover value per chain and generation, drawn with probabilities pCR
+  # (before, categories with zero count received one value, i.e. values with pCR = 0 were used)
+  CR <- sample((1:settings$nCR)/settings$nCR, Npop*settings$updateInterval, replace = TRUE, prob = pCR)
+  return(matrix(CR,Npop,settings$updateInterval))
+}
 
 
 #' Adapts pCR values
-#' @param CR vector of crossover probabilities. Needs to be of length nCR.
+#' @param CR matrix of crossover values used since the last update (chains x generations)
+#' @param delta vector with the summed standardized squared jump distances per crossover value
+#' @param lCR number of times each crossover value was used so far
 #' @param settings list of settings
-#' @param delta vector with differences
-#' @param lCR values to weight delta
 #' @param Npop number of chains.
-#' @return Matrix with CR values
+#' @param pCR current crossover probabilities, returned unchanged if no chain has moved yet
+#' @return list with the new pCR and lCR
 #' @keywords internal
-AdaptpCR <- function(CR, delta ,lCR, settings, Npop){
-  if(any(delta >0)){  ## Adaptions can only be made if there are changes in X
-    
-    # Change CR to vector
-    CR <- c(CR)
-    
-    # Store old lCR values
-    lCROld <- lCR
-    ## Determine lCR
-    lCR <- rep(NA,settings$nCR)
-    
-    for (k in 1:settings$nCR){
-      
-      ##  how many times a CR value is used. This is used to weight delta
-      CR_counter <- length(which(CR==k/settings$nCR))
-      lCR[k] <- lCROld[k]+ CR_counter
-    }                                     
+AdaptpCR <- function(CR, delta ,lCR, settings, Npop, pCR){
+  
+  ##  how many times a CR value is used. This is used to weight delta
+  for (k in 1:settings$nCR) lCR[k] <- lCR[k] + sum(c(CR) == k/settings$nCR)
+  
+  if(any(delta > 0)){  ## Adaptions can only be made if there are changes in X (fixes #235)
     
     ## Adapt pCR 
     pCR <- Npop * (delta / lCR) / sum(delta)
@@ -69,3 +39,29 @@ AdaptpCR <- function(CR, delta ,lCR, settings, Npop){
   }
   return(list(pCR=pCR,lCR=lCR))
 } ##AdaptpCR
+
+
+#' Replaces outlier chains in DREAM and DREAMzs
+#' @param X current states (chains x parameters)
+#' @param logfitness_X posterior values of the current states (chains x 3)
+#' @param lpHist log posterior of each chain in every generation so far (generations x chains)
+#' @param iter current generation
+#' @details A chain is an outlier if the mean log posterior over the last 50 \% of its generations is below
+#' Q1 - 2 * IQR of these means over all chains (Vrugt et al. 2009). The current state, posterior values and
+#' log posterior history of an outlier chain are replaced by those of the chain with the highest current posterior.
+#' @return list with X, logfitness_X and lpHist
+#' @keywords internal
+replaceOutlierChains <- function(X, logfitness_X, lpHist, iter){
+  omega <- colMeans(lpHist[ceiling(iter/2):iter, , drop = FALSE])
+  if(!anyNA(omega)){
+    IQR <- quantile(omega, probs = c(0.25, 0.75))
+    outlierChain <- which(omega < IQR[1] - 2*(IQR[2]-IQR[1]))
+    if(length(outlierChain) > 0){
+      best <- which.max(logfitness_X[,1])
+      X[outlierChain,] <- rep(X[best,], each = length(outlierChain))
+      logfitness_X[outlierChain,] <- rep(logfitness_X[best,], each = length(outlierChain))
+      lpHist[, outlierChain] <- lpHist[, best]
+    }
+  }
+  list(X = X, logfitness_X = logfitness_X, lpHist = lpHist)
+}
