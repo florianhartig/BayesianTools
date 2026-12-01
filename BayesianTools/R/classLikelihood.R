@@ -51,6 +51,8 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
   parallelDensity<- function(x, ...){
     if (is.vector(x)) return(catchingLikelihood(x, ...))
     else if(is.matrix(x)){
+      # a single row is evaluated serially with error catching, as a vector was before the posterior kept matrix input
+      if (parallel == T && nrow(x) == 1) return(catchingLikelihood(x[1, ], ...))
       if(catchDuplicates == TRUE){
         # Check for the rows that are not duplicated
         wn <- which(!duplicated(x))

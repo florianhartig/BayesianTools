@@ -98,3 +98,12 @@ test_that("posterior keeps matrix input when only one proposal is inside the pri
                                catchDuplicates = TRUE)
   expect_equal(setup$posterior$density(rbind(c(0, 0), c(0, 0))), rep(-2 * log(sqrt(2 * pi)) - log(4), 2))
 })
+
+test_that("parallel = TRUE: a likelihood error in the only row inside the prior gives -Inf", {
+  skip_on_cran()
+  ll <- function(x) { if (x[1] > 0.5) stop("model failed"); sum(dnorm(x, log = TRUE)) }
+  setup <- createBayesianSetup(ll, lower = c(-1, -1), upper = c(1, 1), parallel = 2)
+  on.exit(stopParallel(setup))
+  expect_equal(suppressMessages(setup$posterior$density(rbind(c(0.8, 0), c(2, 0)))), c(-Inf, -Inf))
+  expect_equal(setup$posterior$density(rbind(c(0, 0), c(2, 0))), c(-2 * log(sqrt(2 * pi)) - log(4), -Inf))
+})
