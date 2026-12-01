@@ -1,4 +1,4 @@
-# Suggested regression test for BayesianTools/tests/testthat/.
+# Regression test for #281 (continuing a one-element mcmcSamplerList)
 for (sampler in c("DEzs", "DREAMzs")) {
   testthat::test_that(paste(sampler, "resumes singleton and longer sampler lists"), {
     set.seed(1)
