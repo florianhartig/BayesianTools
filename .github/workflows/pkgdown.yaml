@@ -2,7 +2,7 @@
 # The generated site is not committed to the repository.
 on:
   push:
-    branches: [main, master]
+    branches: [master]
   workflow_dispatch:
 
 name: pkgdown
@@ -19,7 +19,7 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -43,7 +43,7 @@ jobs:
         run: pkgdown::build_site_github_pages(pkg = "BayesianTools", new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: BayesianTools/docs
 
@@ -58,4 +58,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

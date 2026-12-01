@@ -6,3 +6,4 @@ vignettes/*.R
 vignettes/*.html
 ^doc$
 ^Meta$
+^pkgdown$
