@@ -23,7 +23,7 @@ Bugfixes
 - DREAM, DREAMzs: the adaptation phase (setting adaptation, in iterations) was counted in generations, so with the default 0.2 it covered 60 % (DREAMzs with 3 chains) or 80-100 % (DREAM) of the run instead of 20 %
 - DREAM: with few chains, the second chain of a difference pair could be drawn from the wrong set, e.g. the current chain
 - DEzs: zUpdateFrequency > 1 stopped with "subscript out of bounds" when the number of generations was a multiple of zUpdateFrequency (#299)
-- runMCMC(): a new run with the settings of a previous run (settings = out$settings) added the old runtime to its own and kept the old sessionInfo. Runtime and sessionInfo now belong to the run and moved from out$settings to out$info (out$info$runtime, out$info$sessionInfo); continuing a run with runMCMC(out) still adds to the runtime (#152)
+- runMCMC(): runtime and sessionInfo moved from out$settings to out$info. A new run with settings = out$settings no longer adds the old runtime or keeps the old sessionInfo, and continuing a run with several chains no longer gives every chain the runtime of the first; runMCMC(out) still adds to the runtime (#152)
 
 Major changes
 

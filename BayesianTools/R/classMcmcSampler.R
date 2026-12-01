@@ -203,7 +203,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
                                    round(mean(sapply(chain, coda::rejectionRate)),3),
                                    round(mean(coda::rejectionRate(chain)),3) ), "\n")
   cat("# Effective sample size: ", ifelse(sampler$setup$numPars == 1, round(coda::effectiveSize(chain),0), round(mean(coda::effectiveSize(chain)),0) ) , "\n")
-  cat("# Runtime: ", runtime, " sec.","\n", "\n")
+  if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.","\n", "\n") # objects not created by runMCMC have no runtime (#152)
   cat("# Parameters\n")
   print(parOutDF)
   cat("\n")
