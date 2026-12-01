@@ -13,6 +13,9 @@ calibrationTest(posteriorList, priorDraws, ...)
 
 \item{...}{arguments to be passed to \code{\link{getSample}}. Consider in particular the thinning option.}
 }
+\value{
+An object of class \code{calibrationTest} (inheriting from \code{htest}) with the KS statistic and p-value for each parameter, and the element \code{ranks}, a matrix with the randomised normalised ranks u (one row per data set, one column per parameter).
+}
 \description{
 This function performs simulation-based calibration tests based on the idea that posteriors averaged over the prior should yield the prior.
 }
@@ -28,9 +31,9 @@ Briefly, the idea is to repeatedly
 
 If the sampler and the likelihood are implemented correctly, the average over all the posterior distribution should then again yield the prior (e.g. Cook et al., 2006).
 
-To test if this is the case, we implement the methods suggested by Talts et al., which is to calculate the rank statistics between the parameter draws and the posterior draws, which we then formally evaluate with a qq unif plot, and a ks.test
+To test if this is the case, we implement the method suggested by Talts et al.: for each simulated data set, the rank of the true (prior-drawn) parameter within its own posterior sample is calculated. If the posteriors are correct, these ranks are uniformly distributed. To make the ranks continuous, they are randomised as u = (r + U * (1 + t)) / (L + 1), where r is the number of posterior draws smaller than the true value, t the number of draws equal to it, L the number of posterior draws and U a standard uniform random number. Under correct calibration, u is exactly uniform on (0,1) for any L. The function plots, for each parameter, the pooled posterior against the prior (a descriptive check, as the posteriors averaged over the prior should again yield the prior), a histogram of u and a QQ uniform plot of u, and tests u for uniformity with a Kolmogorov-Smirnov test (\code{\link[stats]{ks.test}}).
 
-I speculate that a ks.test between the two distribution would likely give an identical result, but this is not noted in Talts et al.
+The ranks are only uniform if the posterior draws are (approximately) independent. Autocorrelated MCMC samples lead to too many significant tests, so thin each posterior to roughly its effective sample size, e.g. via the \code{thin} or \code{numSamples} arguments of \code{\link{getSample}} passed through \code{...}. With few data sets (say < 50), the test has little power. The p-values are not corrected for multiple testing across parameters. Because of the randomisation, results depend on the random seed.
 
 Cook, S. R., Gelman, A. and Rubin, D. B. (2006). Validation of Software for Bayesian Models Using Posterior Quantiles. J. Comput. Graph. Stat. 15 675-692.
 

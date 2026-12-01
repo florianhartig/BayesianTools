@@ -23,19 +23,13 @@ getCredibleIntervals <- function(sampleMatrix, quantiles = c(0.025, 0.975)){
 #' @param parMatrix matrix of parameter values
 #' @param model model / function to calculate predictions. Outcome should be a vector
 #' @param numSamples number of samples to be drawn 
-#' @details If numSamples is greater than the number of rows in parMatrix, or NULL, or FALSE, or less than 1 all samples in parMatrix will be used.
+#' @details If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
 #' @export
 #' @seealso \code{\link{getPredictiveIntervals}} \cr
 #'          \code{\link{getCredibleIntervals}} \cr
 getPredictiveDistribution<-function(parMatrix, model, numSamples = 1000){
   
-  # Do thinning if wanted and neccessary
-  if (numSamples != F && nrow(parMatrix) > 2*numSamples && !is.null(numSamples) && numSamples > 0){
-    sel = round(seq(1,nrow(parMatrix), len = numSamples ))
-    parMatrixSel = parMatrix[sel,]
-  }else{
-    parMatrixSel = parMatrix
-  }
+  parMatrixSel = thinParMatrix(parMatrix, numSamples)
   
   # calculate predictions
   
@@ -46,10 +40,20 @@ getPredictiveDistribution<-function(parMatrix, model, numSamples = 1000){
   
   out[1,] = run1
   
-  for (i in 2:nrow(parMatrixSel)){
+  for (i in seq_len(nrow(parMatrixSel))[-1]){
     out[i,] = model(parMatrixSel[i,])
   }
   return(out)
+}
+
+# Thins parMatrix to numSamples rows if it has more than 2 * numSamples rows
+# (see details of getPredictiveDistribution)
+thinParMatrix <- function(parMatrix, numSamples){
+  if (!is.null(numSamples) && !isFALSE(numSamples) && numSamples > 0 && nrow(parMatrix) > 2*numSamples){
+    sel = round(seq(1,nrow(parMatrix), len = numSamples ))
+    parMatrix = parMatrix[sel, , drop = FALSE]
+  }
+  return(parMatrix)
 }
 
 
@@ -60,12 +64,15 @@ getPredictiveDistribution<-function(parMatrix, model, numSamples = 1000){
 #' @param numSamples number of samples to be drawn
 #' @param quantiles quantiles to calculate
 #' @param error function with signature f(mean, par) that generates error expectations from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals
-#' @details If numSamples is greater than the number of rows in parMatrix, or NULL, or FALSE, or less than 1 all samples in parMatrix will be used.
+#' @details If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
 #' @export
 #' @seealso \code{\link{getPredictiveDistribution}} \cr
 #'          \code{\link{getCredibleIntervals}} \cr
 getPredictiveIntervals<-function(parMatrix, model, numSamples = 1000, quantiles = c(0.025, 0.975), error = NULL){
   out = list()
+  
+  # thin here, so that predictions and error parameters below come from the same rows (#298)
+  parMatrix = thinParMatrix(parMatrix, numSamples)
     
   # Posterior predictive credible interval
   pred = getPredictiveDistribution(parMatrix, model = model, numSamples = numSamples)

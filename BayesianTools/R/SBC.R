@@ -14,14 +14,16 @@
 #' 
 #' If the sampler and the likelihood are implemented correctly, the average over all the posterior distribution should then again yield the prior (e.g. Cook et al., 2006). 
 #' 
-#' To test if this is the case, we implement the methods suggested by Talts et al., which is to calculate the rank statistics between the parameter draws and the posterior draws, which we then formally evaluate with a qq unif plot, and a ks.test
+#' To test if this is the case, we implement the method suggested by Talts et al.: for each simulated data set, the rank of the true (prior-drawn) parameter within its own posterior sample is calculated. If the posteriors are correct, these ranks are uniformly distributed. To make the ranks continuous, they are randomised as u = (r + U * (1 + t)) / (L + 1), where r is the number of posterior draws smaller than the true value, t the number of draws equal to it, L the number of posterior draws and U a standard uniform random number. Under correct calibration, u is exactly uniform on (0,1) for any L. The function plots, for each parameter, the pooled posterior against the prior (a descriptive check, as the posteriors averaged over the prior should again yield the prior), a histogram of u and a QQ uniform plot of u, and tests u for uniformity with a Kolmogorov-Smirnov test (\code{\link[stats]{ks.test}}). 
 #' 
-#' I speculate that a ks.test between the two distribution would likely give an identical result, but this is not noted in Talts et al.
+#' The ranks are only uniform if the posterior draws are (approximately) independent. Autocorrelated MCMC samples lead to too many significant tests, so thin each posterior to roughly its effective sample size, e.g. via the \code{thin} or \code{numSamples} arguments of \code{\link{getSample}} passed through \code{...}. With few data sets (say < 50), the test has little power. The p-values are not corrected for multiple testing across parameters. Because of the randomisation, results depend on the random seed.
 #' 
 #' Cook, S. R., Gelman, A. and Rubin, D. B. (2006). Validation of Software for Bayesian Models Using Posterior Quantiles. J. Comput. Graph. Stat. 15 675-692.
-#' 
+#'
 #' Talts, Sean, Michael Betancourt, Daniel Simpson, Aki Vehtari, and Andrew Gelman. "Validating Bayesian Inference Algorithms with Simulation-Based Calibration." arXiv preprint arXiv:1804.06788 (2018).
-#' 
+#'
+#' @return An object of class \code{calibrationTest} (inheriting from \code{htest}) with the KS statistic and p-value for each parameter, and the element \code{ranks}, a matrix with the randomised normalised ranks u (one row per data set, one column per parameter).
+#'
 #' @note This function was implemented for the tests in Maliet, Odile, Florian Hartig, and Hélène Morlon. "A model with many small shifts for estimating species-specific diversification rates." Nature ecology & evolution 3.7 (2019): 1086-1092. The code linked with this paper provides a further example of its use. 
 #' 
 #' @author Florian Hartig
@@ -30,46 +32,65 @@
 #' 
 calibrationTest <- function(posteriorList, priorDraws, ...){
   
-  x = mergeChains(posteriorList, ...)
+  priorDraws = as.matrix(priorDraws)
+  nPar <- ncol(priorDraws)
+  if(length(posteriorList) != nrow(priorDraws)) stop("posteriorList must contain one posterior for each row of priorDraws")
   
-  nPar <- ncol(x)
+  posteriors = lapply(posteriorList, function(x) as.matrix(getSample(x, ...)))
+  if(any(sapply(posteriors, ncol) != nPar)) stop("all posteriors must have the same number of parameters as priorDraws")
+  
+  # randomised rank of each prior draw within its own posterior (Talts et al.), fixes #296
+  ranks = t(sapply(seq_along(posteriors), function(k){
+    sapply(1:nPar, function(i){
+      lower = sum(posteriors[[k]][,i] < priorDraws[k,i])
+      ties = sum(posteriors[[k]][,i] == priorDraws[k,i])
+      (lower + runif(1) * (1 + ties)) / (nrow(posteriors[[k]]) + 1)
+    })
+  }))
+  ranks = matrix(ranks, ncol = nPar, dimnames = list(NULL, colnames(priorDraws)))
+  
+  x = do.call(rbind, posteriors)
   
   oldPar <- par(mfrow = getPanels(nPar*3))
   
-  res = numeric(nPar)
-  names(res) = colnames(priorDraws)
+  res = statistic = numeric(nPar)
+  names(res) = names(statistic) = colnames(priorDraws)
 
   for(i in 1:nPar){
-    
-    lim = range(x[,i], priorDraws[,i])
     
     hist(x[,i], breaks = 50, freq = F, col = "#99000020", main = colnames(priorDraws)[i])
     hist(priorDraws[,i], breaks = 50, freq = F, col = "#00990020", add = T)
     
-    cDens = ecdf(x[,i])
-    rankDist <- cDens(priorDraws[,i]) 
-    hist(rankDist, breaks = 50, freq = F)
+    hist(ranks[,i], breaks = seq(0, 1, len = 21), freq = F, main = paste(colnames(priorDraws)[i], "ranks"), xlab = "Normalized rank")
     abline(h = 1, col = "red")
     
-    gap::qqunif(rankDist,pch=2,bty="n", logscale = F, col = "black", cex = 0.6, main = colnames(priorDraws)[i], cex.main = 1)
+    gap::qqunif(ranks[,i],pch=2,bty="n", logscale = F, col = "black", cex = 0.6, main = colnames(priorDraws)[i], cex.main = 1)
     
-    res[i] = ks.test(x[,i], priorDraws[,i])$p.value
+    test = ks.test(ranks[,i], "punif")
+    res[i] = test$p.value
+    statistic[i] = test$statistic
     legend("topleft", c(paste("KS test: p=", round(res[i], digits = 5)), paste("Deviation ", ifelse(res[i] < 0.05, "significant", "n.s."))), text.col = ifelse(res[i] < 0.05, "red", "black" ), bty="n")     
   }
 
   par(oldPar)  
   
   out = list()
-  out$statistic = NULL
-  out$method = "ks.test on rank statistics posterior / parameters"
+  out$statistic = statistic
+  out$method = "ks.test of the ranks of the prior draws within their posteriors against a uniform distribution"
   out$alternative = "two.sided"
   out$p.value = res
-  class(out) = "htest"
-  
-
+  out$data.name = "posteriorList and priorDraws"
+  out$ranks = ranks
+  class(out) = c("calibrationTest", "htest")
   
   return(out)
   
 }
 
-
+# print.htest fails for more than one p-value
+#' @export
+print.calibrationTest <- function(x, ...){
+  cat("\n", x$method, "\n\n")
+  print(cbind(D = x$statistic, p.value = x$p.value), ...)
+  invisible(x)
+}
