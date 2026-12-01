@@ -2,7 +2,7 @@
 #' @author Florian Hartig
 #' @param bayesianSetup either a BayesianSetup (see \code{\link{createBayesianSetup}}), a function, or a BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. See details for how to restart a sampler. 
 #' @param sampler sampling algorithm to be run. Default is DEzs. Options are "Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "SMC". For details see the help of the individual functions. 
-#' @param settings list with settings for each sampler. If a setting is not provided, defaults (see \code{\link{applySettingsDefault}}) will be used.
+#' @param settings list with settings for each sampler. If a setting is not provided, defaults (see \code{\link{applySettingsDefault}}) will be used. When continuing a run, settings that are not provided or given as NULL keep the values of the previous run.
 #' @details The runMCMC function can be started with either one of 
 #' 
 #' 1. an object of class BayesianSetup with prior and likelihood function (created with \code{\link{createBayesianSetup}}). check if appropriate parallelization options are used - many samplers can make use of parallelization if this option is activated when the class is created.
@@ -68,8 +68,8 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     # Set settings$sampler (only needed if new settings are supplied)
     settings$sampler <- sampler
     
-    # overwrite new settings
-    for(name in names(settings)) previousSettings[[name]] <- settings[[name]]
+    # overwrite new settings; NULL keeps the previous value instead of deleting the entry (#302)
+    for(name in names(settings)) if(!is.null(settings[[name]])) previousSettings[[name]] <- settings[[name]]
     
     settings <- previousSettings
     if(sampler == "Twalk" && !burninGiven) settings$burnin <- 0 # fixes #291 (no second burn-in when continuing a run)
@@ -206,7 +206,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     ############## DREAMzs   
     if (sampler == "DREAMzs"){
         # check z matrix
-        if(!is.null(settings$Z)) setup$prior$checkStart(settings$Z,z = TRUE)
+        if(!is.null(settings[["Z"]])) setup$prior$checkStart(settings[["Z"]], z = TRUE) # exact match, settings$Z matches ZupdateFrequency (#302)
       
         if(restart == F) out <- DREAMzs(bayesianSetup = setup, settings = settings)
         else out <- DREAMzs(bayesianSetup = previousMcmcSampler, settings = settings)
