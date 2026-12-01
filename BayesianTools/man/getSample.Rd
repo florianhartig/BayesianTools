@@ -169,7 +169,7 @@ getSample(
   thin = 1,
   numSamples = NULL,
   whichParameters = NULL,
-  reportDiagnostics,
+  reportDiagnostics = F,
   ...
 )
 
@@ -187,21 +187,21 @@ getSample(
 )
 }
 \arguments{
-\item{sampler}{an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, double, numeric}
+\item{sampler}{an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, matrix, data.frame, double, numeric}
 
 \item{parametersOnly}{for a BT output, if F, likelihood, posterior and prior values are also provided in the output}
 
-\item{coda}{works only for mcmc classes - returns output as a coda object. Note: if mcmcSamplerList contains mcmc samplers such as DE that have several chains, the internal chains will be collapsed. This may not be desired for all applications.}
+\item{coda}{if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.}
 
 \item{start}{for mcmc samplers, start value in the chain. For SMC samplers, start particle}
 
 \item{end}{for mcmc samplers end value in the chain. For SMC samplers, end particle}
 
-\item{thin}{thinning parameter. Either an integer determining the thinning interval (default is 1) or "auto" for automatic thinning.}
+\item{thin}{thinning parameter. Either an integer determining the thinning interval (default is 1) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.}
 
-\item{numSamples}{sample size (only used if thin = 1). If you want to use numSamples set thin to 1.}
+\item{numSamples}{number of samples, drawn equally spaced from the (thinned) sample. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.}
 
-\item{whichParameters}{possibility to select parameters by index}
+\item{whichParameters}{possibility to select parameters by index or name. With parametersOnly = F, the likelihood, posterior and prior columns are kept.}
 
 \item{reportDiagnostics}{logical, determines whether settings should be included in the output}
 
@@ -214,9 +214,11 @@ a matrix or a coda object, depending on option
 This function extracts samples from a BT MCMC or SMC sampler after they have been run. It can also work on objects, for example coda::mcmc, matrix, It can return either a matrix or a coda mcmc object.
 }
 \details{
-If thin is greater than the total number of samples in the sampler object the first and the last element (of each chain if a sampler with multiples chains is used) are sampled. If numSamples is greater than the total number of samples all samples are selected. In both cases a warning is displayed.
+start, end and thin refer to the rows of each chain; for objects with several chains, they are applied to each chain. If end is greater than the number of samples, it is set to the last sample. If thin is greater than the number of samples, only the first sample of each chain is selected. If numSamples is greater than the number of samples, all samples are selected. In these cases a warning is displayed.
 
-If thin and numSamples is passed, the function will use the thin argument if it is valid and greater than 1, else numSamples will be used.
+If both thin and numSamples are given, the sample is first thinned and numSamples are then drawn from the thinned sample.
+
+The output always keeps its dimensions: a single parameter is returned as a one-column matrix (or a vector if the input is a vector).
 }
 \examples{
 ll = function(x) sum(dnorm(x, log = TRUE))

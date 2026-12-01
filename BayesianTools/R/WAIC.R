@@ -59,7 +59,7 @@ WAIC <- function(bayesianOutput, numSamples = 1000, ...){
   # Calculating log pointwise posterior predictive density, see Gelman et al., 2013, eq. 4
   # This is simply the mean likelihood of the posterior samples 
   
-  pointWiseLikelihood = t(llDensity(x[i,1:nPars], sum = F))
+  pointWiseLikelihood = t(llDensity(x[i, 1:nPars, drop = FALSE], sum = F)) # drop = FALSE for one parameter (#294)
   
   lppd <- sum(apply(pointWiseLikelihood, 2, logSumExp, mean = T))
 

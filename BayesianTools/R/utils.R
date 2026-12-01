@@ -11,24 +11,6 @@ getSetup <- function(x) {
 }
 
 
-#' Function to thin matrices
-#' @param mat matrix to thin
-#' @param thin thinning parameter
-#' @return thinned matrix
-#' @keywords internal
-thinMatrix <- function(mat, thin = "auto"){
-  if (thin == "auto"){
-    thin = max(floor(nrow(mat) / 5000),1)
-  }
-  
-  if (! is.null(thin) & ! thin == F){
-    sel = seq(1,dim(mat)[1], by = thin )
-    mat = mat[sel,]
-  }
-  return(mat)
-}
-
-
 #' Function to scale matrices
 #' @param mat matrix to scale
 #' @param min minimum value
@@ -132,18 +114,14 @@ sampleEquallySpaced <- function(x, numSamples) {
 #' @author Tankred Ott
 #' @param nTotalSamples total number of rows/samples 
 #' @param thin thinning parameter
-#' @param autoThinFraction fraction of the data that will be sampled when thin is set to "auto". E.g. 0.5 means thin will be nTotalSamples * 0.5. The resulting thin value is rounded down to the next integer.
+#' @param nAuto number of samples used for thin = "auto", which keeps about 5000 of them
 #' @details Checks if the thin argument is consistent with the data consisting of nTotalSamples samples/rows and corrects thin if not.
 #' @author Tankred Ott
 # #' @export
 #' @keywords internal
-correctThin <- function(nTotalSamples, thin, autoThinFraction = 0.001) {
-  if (autoThinFraction > 1 || autoThinFraction <= 0) {
-    stop("autoThinFraction must be greater than 0 and less than 1!")
-  }
-  
-  if (thin == "auto"){
-    thin = max(floor(nTotalSamples * autoThinFraction), 1)
+correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
+  if (identical(thin, "auto")){
+    thin = max(floor(nAuto / 5000), 1)
   } else if (is.null(thin) || thin == F || thin < 1 || is.nan(thin)) {
     thin = 1
   } else if (thin > nTotalSamples) {

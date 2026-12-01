@@ -1,0 +1,87 @@
+set.seed(1)
+y <- rnorm(20)
+bs1 <- createBayesianSetup(function(x, sum = TRUE) {
+  l <- dnorm(y, x[1], 1, log = TRUE); if (sum) sum(l) else l }, lower = -5, upper = 5)
+out1 <- runMCMC(bs1, "Metropolis", list(iterations = 2000, message = FALSE))
+
+bs2 <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
+out2 <- runMCMC(bs2, "Metropolis", list(iterations = 2000, message = FALSE))
+dz <- runMCMC(bs2, "DEzs", list(iterations = 3000, message = FALSE)) # 3 internal chains of 1000
+smc <- runMCMC(bs2, "SMC", list(initialParticles = 200))
+
+test_that("one parameter keeps the matrix dimension (#294)", {
+  expect_true(is.matrix(getSample(out1, thin = 10)))
+  expect_equal(dim(getSample(out1, thin = 10, whichParameters = 1)), c(200, 1))
+  expect_equal(dim(getSample(smc, whichParameters = 1)), c(200, 1))
+  expect_equal(dim(getSample(getSample(out1), numSamples = 10)), c(10, 1))
+  w <- WAIC(out1)
+  expect_true(w$pWAIC1 > 0.3 && w$pWAIC1 < 3)
+  expect_false(is.na(w$WAIC2))
+  capture.output(ml <- marginalLikelihood(out1, method = "Bridge"))
+  expect_true(is.finite(ml$ln.ML))
+})
+
+test_that("coda output has correct time attributes (#294)", {
+  x <- getSample(out2, coda = TRUE, thin = 10)
+  expect_equal(range(time(x)), c(1, 1991))
+  x <- getSample(out2, coda = TRUE, numSamples = 100)
+  expect_equal(nrow(x), 100)
+  expect_length(time(x), 100)
+  x <- getSample(dz, coda = TRUE, start = 101, thin = 10)
+  expect_equal(range(time(x[[1]])), c(101, 991))
+  expect_silent(coda::gelman.diag(x))
+  expect_s3_class(getSample(smc, coda = TRUE), "mcmc")
+  smcList <- structure(list(smc, smc), class = c("smcSamplerList", "bayesianOutput"))
+  expect_s3_class(getSample(smcList, coda = TRUE), "mcmc.list")
+  expect_equal(dim(getSample(smcList, numSamples = 50)), c(50, 2))
+  # input with mcpar start / thin not 1: start, end and numSamples refer to rows
+  x <- getSample(coda::mcmc(getSample(out2), start = 1001, thin = 5), coda = TRUE, start = 11, numSamples = 4)
+  expect_equal(as.vector(time(x)), c(1051, 4366, 7681, 10996))
+  expect_warning(x <- getSample(coda::mcmc(getSample(out2)), end = 3000, coda = TRUE), "end is greater")
+  expect_equal(nrow(x), 2000)
+})
+
+test_that("whichParameters keeps likelihood columns with parametersOnly = FALSE (#219)", {
+  x <- getSample(out2, parametersOnly = FALSE, whichParameters = 2)
+  expect_equal(colnames(x), c("par 2", "Lposterior", "Llikelihood", "Lprior"))
+  expect_equal(x[, 1], getSample(out2)[, 2])
+  expect_equal(colnames(getSample(dz, parametersOnly = FALSE, whichParameters = "par 1")),
+               c("par 1", "Lposterior", "Llikelihood", "Lprior"))
+  expect_error(getSample(out2, whichParameters = "par 3"), "do not exist")
+})
+
+test_that("numSamples works for coda objects (#176)", {
+  x <- getSample(dz, coda = TRUE)
+  expect_equal(nrow(getSample(x, numSamples = 100)), 100)
+  expect_equal(nrow(getSample(x[[1]], numSamples = 100)), 100)
+  expect_message(y <- getSample(x, numSamples = 100, coda = TRUE), "changed to 102")
+  expect_equal(sapply(y, nrow), rep(34, 3))
+  expect_message(y <- getSample(getSample(out2), numSamples = 1001, coda = TRUE), "changed to 1000")
+  expect_equal(range(time(y)), c(1, 1999)) # spans the whole chain
+  expect_equal(nrow(getSample(as.data.frame(getSample(out2)), numSamples = 10)), 10)
+})
+
+test_that("automatic thinning is consistent across classes (#57)", {
+  m <- matrix(rnorm(2 * 30000), ncol = 2)
+  expect_equal(nrow(getSample(m, thin = "auto")), 5000)
+  expect_equal(nrow(getSample(getSample(m, thin = "auto"), thin = "auto")), 5000)
+  expect_equal(nrow(getSample(m[1:8000, ], thin = "auto")), 8000)
+  expect_equal(nrow(getSample(coda::mcmc(m), thin = "auto")), 5000)
+  big <- runMCMC(bs2, "DEzs", list(iterations = 30000, message = FALSE)) # 3 x 10000
+  expect_equal(nrow(getSample(getSample(big, thin = "auto"), thin = "auto")), 5001)
+  expect_equal(sapply(getSample(big, coda = TRUE, thin = "auto"), nrow), rep(5000, 3))
+})
+
+test_that("numSamples and thin interact consistently, with one warning (#154)", {
+  expect_equal(nrow(getSample(out2, numSamples = 100)), 100)
+  expect_equal(nrow(getSample(out2, thin = 10, numSamples = 50)), 50)
+  expect_warning(x <- getSample(out2, thin = 10, numSamples = 1e5), "numSamples is greater")
+  expect_equal(nrow(x), 200)
+  expect_equal(nrow(getSample(dz, numSamples = 1000)), 1000)
+  expect_equal(nrow(getSample(dz, numSamples = 999)), 999)
+  l <- createMcmcSamplerList(list(dz, dz, dz))
+  expect_equal(nrow(getSample(l, numSamples = 1000)), 1000)
+  expect_equal(sapply(getSample(l, coda = TRUE), nrow), rep(1000, 9))
+  expect_message(x <- getSample(l, coda = TRUE, numSamples = 1000), "changed to 1008")
+  expect_equal(sum(sapply(x, nrow)), 1008)
+})

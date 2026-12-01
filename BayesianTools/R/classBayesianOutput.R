@@ -6,20 +6,22 @@
 #' @description
 #' This function extracts samples from a BT MCMC or SMC sampler after they have been run. It can also work on objects, for example coda::mcmc, matrix, It can return either a matrix or a coda mcmc object. 
 #' 
-#' @param sampler an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, double, numeric
+#' @param sampler an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, matrix, data.frame, double, numeric
 #' @param parametersOnly for a BT output, if F, likelihood, posterior and prior values are also provided in the output
-#' @param coda works only for mcmc classes - returns output as a coda object. Note: if mcmcSamplerList contains mcmc samplers such as DE that have several chains, the internal chains will be collapsed. This may not be desired for all applications.
+#' @param coda if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.
 #' @param start for mcmc samplers, start value in the chain. For SMC samplers, start particle
 #' @param end for mcmc samplers end value in the chain. For SMC samplers, end particle
-#' @param thin thinning parameter. Either an integer determining the thinning interval (default is 1) or "auto" for automatic thinning.
-#' @param numSamples sample size (only used if thin = 1). If you want to use numSamples set thin to 1.
-#' @param whichParameters possibility to select parameters by index
+#' @param thin thinning parameter. Either an integer determining the thinning interval (default is 1) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.
+#' @param numSamples number of samples, drawn equally spaced from the (thinned) sample. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.
+#' @param whichParameters possibility to select parameters by index or name. With parametersOnly = F, the likelihood, posterior and prior columns are kept.
 #' @param reportDiagnostics logical, determines whether settings should be included in the output
 #' @param ... further arguments
 #' 
-#' @details If thin is greater than the total number of samples in the sampler object the first and the last element (of each chain if a sampler with multiples chains is used) are sampled. If numSamples is greater than the total number of samples all samples are selected. In both cases a warning is displayed.
+#' @details start, end and thin refer to the rows of each chain; for objects with several chains, they are applied to each chain. If end is greater than the number of samples, it is set to the last sample. If thin is greater than the number of samples, only the first sample of each chain is selected. If numSamples is greater than the number of samples, all samples are selected. In these cases a warning is displayed.
 #' 
-#' If thin and numSamples is passed, the function will use the thin argument if it is valid and greater than 1, else numSamples will be used.
+#' If both thin and numSamples are given, the sample is first thinned and numSamples are then drawn from the thinned sample.
+#' 
+#' The output always keeps its dimensions: a single parameter is returned as a one-column matrix (or a vector if the input is a vector).
 #' 
 #' @return a matrix or a coda object, depending on option
 #' 
@@ -35,189 +37,43 @@ getSample <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NU
 #' @author Florian Hartig
 #' @export
 getSample.matrix <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
-
-    if(is.null(end)) end = nrow(sampler)
-
-    out = sampler[start:end,, drop=F]
-
-    ########################
-    # THINNING
-    nTotalSamples <- nrow(out)
-    thin <- correctThin(nTotalSamples, thin = thin)
-
-    if (thin == 1 && !is.null(numSamples)) {
-      out <- sampleEquallySpaced(out, numSamples)
-    } else {
-      sel = seq(1, nTotalSamples, by = thin)
-      out = out[sel,, drop=F]
-    }
-
-    if (!is.null(whichParameters)) out = out[,whichParameters, drop = FALSE]
-    if(coda == T) out = makeObjectClassCodaMCMC(out, start = start, end = end, thin = thin)
-
-    if(reportDiagnostics == T){
-      return(list(chain = out, start = start, end = end, thin = thin))
-    } else return(out)
+  selectSample(getSampleChains(sampler, parametersOnly), coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
 }
 
 
 #' @rdname getSample
 #' @author Tankred Ott
 #' @export
-# TODO: This is right now only a helper function for getSample.mcmc. It is needed to return a vector istead of a matrix, if
-#       the mcmc object passed to getSample.mcmc contains a vector.
-getSample.double <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
-  if(is.null(end)) end = length(sampler)
-  out <- sampler[start:end]
-
-  nTotalSamples <- length(out)
-
-  thin = correctThin(nTotalSamples, thin)
-
-  if (thin == 1 && !is.null(numSamples)) {
-    out <- sampleEquallySpaced(out, numSamples)
-  } else {
-    sel = seq(1, nTotalSamples, by = thin)
-    out = out[sel]
-  }
-
-  return(out)
-}
+getSample.double <- getSample.matrix
 
 
 #' @rdname getSample
 #' @author Tankred Ott
 #' @export
-# TODO: This is right now only a helper function for getSample.mcmc. It is needed to return a vector instead of a matrix, if
-#       the mcmc object passed to getSample.mcmc contains a vector.
-getSample.integer <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
-  if(is.null(end)) end = length(sampler)
-  out <- sampler[start:end]
-
-  nTotalSamples <- length(out)
-
-  thin = correctThin(nTotalSamples, thin)
-
-  if (thin == 1 && !is.null(numSamples)) {
-    out <- sampleEquallySpaced(out, numSamples)
-  } else {
-    sel = seq(1, nTotalSamples, by = thin)
-    out = out[sel]
-  }
-
-  return(out)
-}
+getSample.integer <- getSample.matrix
 
 #' @rdname getSample
 #' @author Tankred Ott
 #' @export
-getSample.data.frame <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
-  getSample(as.matrix(sampler), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
-}
+getSample.data.frame <- getSample.matrix
 
 #' @rdname getSample
 #' @author Tankred Ott
 #' @export
-getSample.list <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
-
-  if(!is.null(numSamples)) numSamples = ceiling(numSamples/length(sampler))
-
-  if(coda == F){
-    # out = NULL
-    out <- rep(list(NA), length(sampler))
-    for (i in 1:length(sampler)){
-      # out = rbind(out, getSample(sampler[[i]], parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics= F))
-      out[[i]] <- getSample(sampler[[i]], parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics= F)
-    }
-    out <- combineChains(out)
-  }
-
-  if(coda == T){
-
-    out = list()
-
-    for (i in 1:length(sampler)){
-
-      out[[i]] = getSample(sampler[[i]], parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics= F)
-    }
-
-    if(inherits(out[[1]], "mcmc.list")) out = unlist(out, recursive = F)
-    class(out) = "mcmc.list"
-    out = out
-  }
-
-  return(out)
-}
+getSample.list <- getSample.matrix
 
 # The following two S3 implementations make getSample compatible with coda::mcmc and coda::mcmc.list
 
 #' @rdname getSample
 #' @author Tankred Ott
 #' @export
-getSample.mcmc <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
-
-  if(coda == T){
-    # mcmc objects can contain matrices or vectors
-    if (is.matrix(sampler)) {
-      nTotalSamples <- nrow(sampler)
-    } else {
-      nTotalSamples <- length(sampler)
-    }
-
-    if (is.null(end)) end = nTotalSamples
-
-    # check/correct thin
-    thin <- correctThin(nTotalSamples, thin)
-
-    # see http://svitsrv25.epfl.ch/R-doc/library/coda/html/window.mcmc.html
-    # for coda's window implementation
-    return(window(sampler, start = start, end = end, thin = thin))
-
-  } else if(coda == F){
-    # mcmc objects can contain matrices or vectors
-    # TODO:  do vector case as 1-d matrix?
-    if (is.matrix(sampler)) {
-      out <- getSample(as.matrix(sampler), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
-    } else {
-      out <- getSample(as.vector(sampler), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
-    }
-    return(out)
-  }
-}
+getSample.mcmc <- getSample.matrix
 
 
 #' @author Tankred Ott
 #' @rdname getSample
 #' @export
-getSample.mcmc.list <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
-
-  # TODO: implement handling of wrong inputs?
-
-  if(coda == T){
-
-    if (is.matrix(sampler[[1]])) {
-      nTotalSamples <- nrow(sampler[[1]])
-    } else {
-      nTotalSamples <- length(sampler[[1]])
-    }
-
-    if (is.null(end)) end = nTotalSamples
-
-    # check/correct thin
-    thin <- correctThin(nTotalSamples, thin)
-
-    # see http://svitsrv25.epfl.ch/R-doc/library/coda/html/window.mcmc.html
-    # for coda's window implementation
-    return(window(sampler, start = start, end = end, thin = thin))
-
-  } else if(coda == F){
-    if(is.matrix(sampler[[1]])) {
-      return(getSample(combineChains(sampler), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics))
-    } else {
-      return(as.vector(getSample(combineChains(sampler), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)))
-    }
-  }
-}
+getSample.mcmc.list <- getSample.matrix
 
 
 # getSample implementation for nimble objects of class MCMC
@@ -237,6 +93,117 @@ getSample.MCMC <- function(sampler, parametersOnly = T, coda = F, start = 1, end
 #' @export
 getSample.MCMC_refClass <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
   return(getSample(as.matrix(sampler$mvSamples), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics))
+}
+
+
+# Internal helpers shared by all getSample() methods: getSampleChains() collects
+# the chains of any supported object as a list of matrices, selectSample() applies
+# start / end, whichParameters, thin and numSamples to them in one place.
+
+#' Collects the chains of an object supported by getSample as a list of matrices
+#' @param sampler see \code{\link{getSample}}
+#' @param parametersOnly see \code{\link{getSample}}
+#' @return a list with the chains (matrices), the number of parameter columns (NULL if all columns are parameters), start and thin of the input in coda time units (mcpar), and flags for how chains are combined and whether the result is a vector or a list
+#' @keywords internal
+getSampleChains <- function(sampler, parametersOnly = TRUE){
+  if (inherits(sampler, c("mcmcSampler", "smcSampler"))) {
+    setup <- sampler$setup
+    smc <- inherits(sampler, "smcSampler")
+    if (smc) chains <- list(cbind(sampler$particles, sampler$posteriorValues))
+    else if (coda::is.mcmc.list(sampler$chain)) chains <- lapply(sampler$chain, as.matrix)
+    else if (is.matrix(sampler$chain)) chains <- list(sampler$chain)
+    else stop("sampler appears not to be of class mcmcSampler")
+    chains <- lapply(chains, function(ch) {
+      if (!is.null(setup$names)) colnames(ch) <- c(setup$names, "Lposterior", "Llikelihood", "Lprior")
+      if (parametersOnly) ch[, 1:setup$numPars, drop = FALSE] else ch
+    })
+    return(list(chains = chains, numPars = setup$numPars, mcpar = c(1, 1), merge = !smc, vector = FALSE, isList = !smc && !is.matrix(sampler$chain)))
+  }
+  if (inherits(sampler, "mcmc") || coda::is.mcmc.list(sampler)) {
+    isList <- coda::is.mcmc.list(sampler)
+    if (!isList) sampler <- list(sampler)
+    return(list(chains = lapply(sampler, as.matrix), numPars = NULL, mcpar = coda::mcpar(sampler[[1]])[c(1, 3)], merge = TRUE, vector = is.null(dim(sampler[[1]])), isList = isList))
+  }
+  if (is.list(sampler) && !is.data.frame(sampler)) {
+    parts <- lapply(sampler, getSampleChains, parametersOnly = parametersOnly)
+    out <- parts[[1]]
+    out$chains <- unlist(lapply(parts, function(p) p$chains), recursive = FALSE)
+    out$isList <- TRUE
+    return(out)
+  }
+  list(chains = list(as.matrix(sampler)), numPars = NULL, mcpar = c(1, 1), merge = TRUE, vector = is.null(dim(sampler)), isList = FALSE)
+}
+
+
+#' Applies start, end, whichParameters, thin and numSamples to the chains collected by getSampleChains
+#' @param x output of \code{\link{getSampleChains}}
+#' @param coda,start,end,thin,numSamples,whichParameters,reportDiagnostics see \code{\link{getSample}}
+#' @return see \code{\link{getSample}}
+#' @keywords internal
+selectSample <- function(x, coda = FALSE, start = 1, end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE){
+
+  n <- vapply(x$chains, nrow, 1L)
+  if (coda && any(n != n[1])) stop("coda = TRUE needs chains of equal length; use coda = FALSE.")
+  if (start > min(n)) stop("start is greater than the number of samples (of the shortest chain).")
+  if (!is.null(end) && end > min(n)) {
+    warning("end is greater than the number of samples; chains end at their last sample.")
+    end <- min(end, max(n))
+  }
+  chains <- lapply(x$chains, function(ch) ch[start:(if (is.null(end)) nrow(ch) else min(end, nrow(ch))), , drop = FALSE])
+  if (is.null(end)) end <- start + nrow(chains[[1]]) - 1
+
+  # whichParameters selects among the parameters; Lposterior, Llikelihood and Lprior are kept (#219)
+  if (!is.null(whichParameters)) {
+    nCol <- ncol(chains[[1]])
+    nPar <- if (is.null(x$numPars)) nCol else x$numPars
+    cols <- stats::setNames(seq_len(nPar), colnames(chains[[1]])[seq_len(nPar)])[whichParameters]
+    if (anyNA(cols)) stop("whichParameters selects parameters that do not exist.")
+    cols <- c(cols, seq_len(nCol)[-seq_len(nPar)])
+    chains <- lapply(chains, function(ch) ch[, cols, drop = FALSE])
+  }
+
+  # thin first, then numSamples; automatic thinning is not used if numSamples is given (#154, #176)
+  if (identical(thin, "auto") && !is.null(numSamples)) thin <- 1
+  n <- vapply(chains, nrow, 1L)
+  thin <- correctThin(min(n), thin, nAuto = if (coda) max(n) else sum(n))
+  chains <- lapply(chains, function(ch) ch[seq(1, nrow(ch), by = thin), , drop = FALSE])
+  n <- vapply(chains, nrow, 1L)
+
+  if (coda) {
+    step <- 1
+    if (!is.null(numSamples)) {
+      perChain <- ceiling(numSamples / length(chains))
+      if (numSamples < 1) {
+        warning("numSamples is less than 1! Only the first sample was selected.")
+        perChain <- 1
+      } else if (perChain > n[1]) {
+        warning("numSamples is greater than the total number of samples! All samples were selected.")
+        perChain <- n[1]
+      } else {
+        # integer spacing that covers the whole chain, so that the coda time attributes are exact
+        if (perChain > 1) {
+          step <- floor((n[1] - 1) / (perChain - 1))
+          if (n[1] - 1 - (perChain - 1) * step > step) { # the end of the chain would be left out
+            step <- ceiling((n[1] - 1) / (perChain - 1))
+            perChain <- floor((n[1] - 1) / step) + 1
+          }
+        }
+        if (perChain * length(chains) != numSamples) message("numSamples was changed to ", perChain * length(chains), " to draw the same number of equally spaced samples from each chain.")
+      }
+      chains <- lapply(chains, function(ch) ch[seq(1, by = step, length.out = perChain), , drop = FALSE])
+    }
+    # the coda time attributes (mcpar) refer to the rows of the input (#294)
+    th <- x$mcpar[2] * thin * step
+    t0 <- x$mcpar[1] + (start - 1) * x$mcpar[2]
+    out <- lapply(chains, function(ch) makeObjectClassCodaMCMC(if (x$vector) as.vector(ch) else ch, start = t0, end = t0 + (nrow(ch) - 1) * th, thin = th))
+    out <- if (x$isList) structure(out, class = "mcmc.list") else out[[1]]
+  } else {
+    out <- if (length(chains) == 1) chains[[1]] else combineChains(chains, merge = x$merge && all(n == n[1]))
+    if (!is.null(numSamples)) out <- sampleEquallySpaced(out, numSamples)
+    if (x$vector) out <- as.vector(out)
+  }
+
+  if (reportDiagnostics == T) list(chain = out, start = start, end = end, thin = thin) else out
 }
 
 
