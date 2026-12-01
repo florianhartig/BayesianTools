@@ -1,6 +1,13 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/BayesianTools/releases
 
 
+# BayesianTools 0.1.9.9000 (development version, target 0.2.0)
+
+Bugfixes
+
+- VSEMcreateLikelihood(): the returned likelihood failed for every parameter value because the inner function had no `sum` argument.
+- Fixed a typo (`False`) in the parallel example of createBayesianSetup().
+
 # BayesianTools 0.1.9
 
 This is a maintenance release to make BT compatible with new CRAN policies
