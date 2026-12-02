@@ -23,12 +23,14 @@ Bugfixes
 - DREAM, DREAMzs: the adaptation phase (setting adaptation, in iterations) was counted in generations, so with the default 0.2 it covered 60 % (DREAMzs with 3 chains) or 80-100 % (DREAM) of the run instead of 20 %
 - DREAM: with few chains, the second chain of a difference pair could be drawn from the wrong set, e.g. the current chain
 - DEzs: zUpdateFrequency > 1 stopped with "subscript out of bounds" when the number of generations was a multiple of zUpdateFrequency (#299)
+- runMCMC(): a new run with settings = out$settings added the old runtime and kept the old sessionInfo, and continuing a run with several chains gave every chain the runtime of the first (#152)
 - getPredictiveIntervals(), plotTimeSeriesResults(): with more than 2 * numSamples posterior rows, the observation error was simulated with the error parameters of other posterior draws (the first numSamples rows) than the predictions, so prediction intervals and residual diagnostics were wrong (#298). getPredictiveDistribution() no longer fails for a one-row parameter matrix or, when thinning, for a one-column matrix (part of #294); the help now states the thinning rule.
 - plotTimeSeriesResults() without an error function now draws the median prediction and the credible band; before, only the observations were plotted (#297, item 3).
 - calibrationTest(): the ranks and the KS test compared the prior draws with the pooled posterior of all data sets, which is not a simulation-based calibration test and did not detect miscalibrated posteriors. Each prior draw is now ranked within its own posterior (Talts et al. 2018); the ranks are additionally randomised to be continuous (not part of Talts et al.), and the p-values test these ranks for uniformity; p-values and plots change. The result additionally contains the KS statistics and the ranks, and print() works for more than one parameter (#296).
 
 Major changes
 
+- runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152)
 - DREAM, DREAMzs: the jump rate is now f / sqrt(2 * DEpairs * d) as in Vrugt et al. (2009), with the new setting f = 2.38 (before, jumps were sqrt(2) times larger); the multiplicative term e is drawn for each updated parameter from U(-e, e) instead of being a constant factor 1 + e. The setting gamma was never used and now gives a warning (#192)
 - DEzs: the setting eps was never used and is removed; the help explains eps.mult and eps.add (#223)
 
