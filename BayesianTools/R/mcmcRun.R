@@ -28,7 +28,7 @@
 #' 
 #' setting startValue for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide them as a list
 #' 
-#' @return The function returns an object of class mcmcSampler (if one chain is run) or mcmcSamplerList. Both have the superclass bayesianOutput. It is possible to extract the samples as a coda object or matrix with \code{\link{getSample}}. Other S3 classes that are implemented include \code{\link{summary.mcmcSampler}} or \code{\link{summary.mcmcSamplerList}}, \code{\link{print.mcmcSampler}} or \code{\link{print.mcmcSamplerList}}, \code{\link{plot.mcmcSampler}} or \code{\link{plot.mcmcSamplerList}}
+#' @return The function returns an object of class mcmcSampler (if one chain is run) or mcmcSamplerList. Both have the superclass bayesianOutput. The runtime and the sessionInfo of the run are stored in out$info$runtime and out$info$sessionInfo (for mcmcSamplerList: per chain). It is possible to extract the samples as a coda object or matrix with \code{\link{getSample}}. Other S3 classes that are implemented include \code{\link{summary.mcmcSampler}} or \code{\link{summary.mcmcSamplerList}}, \code{\link{print.mcmcSampler}} or \code{\link{print.mcmcSamplerList}}, \code{\link{plot.mcmcSampler}} or \code{\link{plot.mcmcSamplerList}}
 #' 
 #' 
 #' It is also possible to summarize the posterior as a new prior via \code{\link{createPriorDensity}}.
@@ -57,6 +57,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
       setup <- previousMcmcSampler$setup
       sampler <- previousMcmcSampler$settings$sampler
       previousSettings <- previousMcmcSampler$settings
+      previousRuntime <- getRuntime(previousMcmcSampler)
     } else{ 
       if(is.null(settings)) settings <- previousMcmcSampler[[1]]$settings
       settings$nrChains <- length(previousMcmcSampler)
@@ -72,6 +73,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     for(name in names(settings)) if(!is.null(settings[[name]])) previousSettings[[name]] <- settings[[name]]
     
     settings <- previousSettings
+    settings$runtime <- settings$sessionInfo <- NULL # moved to info (#152)
     if(sampler == "Twalk" && !burninGiven) settings$burnin <- 0 # fixes #291 (no second burn-in when continuing a run)
     
     # Check if previous settings will be new default
@@ -250,9 +252,13 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
       mcmcSampler$settings = settings
     }
 
-    mcmcSampler$settings$runtime = mcmcSampler$settings$runtime + proc.time() - ptm
+    # runtime and sessionInfo belong to the run, not to the settings (#152)
+    runtime <- proc.time() - ptm
+    if(restart && !is.null(previousRuntime)) runtime <- previousRuntime + runtime
+    mcmcSampler$info$runtime = runtime
+    mcmcSampler$info$sessionInfo = utils::sessionInfo()
     if(is.null(settings$message) || settings$message == TRUE){
-      message("runMCMC terminated after ", mcmcSampler$settings$runtime[3], "seconds")
+      message("runMCMC terminated after ", round(mcmcSampler$info$runtime[3], 2), " seconds")
     }
     return(mcmcSampler)
   }
@@ -428,7 +434,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 
   if(check){
     nam = c(names(defaultSettings), "sampler", "nrChains",
-            "runtime", "sessionInfo", "parallel")
+            "runtime", "sessionInfo", "parallel") # runtime, sessionInfo: settings of older versions (#152)
     
     ind <- which((names(settings) %in% nam == FALSE))
     
@@ -441,8 +447,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   }
   
   defaultSettings$nrChains = 1
-  defaultSettings$runtime = 0
-  defaultSettings$sessionInfo = utils::sessionInfo()
+  settings$runtime <- settings$sessionInfo <- NULL # moved to the sampler's info (#152)
   
   nam = names(defaultSettings)
   
