@@ -23,6 +23,7 @@ Bugfixes
 - DREAM, DREAMzs: the adaptation phase (setting adaptation, in iterations) was counted in generations, so with the default 0.2 it covered 60 % (DREAMzs with 3 chains) or 80-100 % (DREAM) of the run instead of 20 %
 - DREAM: with few chains, the second chain of a difference pair could be drawn from the wrong set, e.g. the current chain
 - DEzs: zUpdateFrequency > 1 stopped with "subscript out of bounds" when the number of generations was a multiple of zUpdateFrequency (#299)
+- runMCMC(): a new run with settings = out$settings added the old runtime and kept the old sessionInfo, and continuing a run with several chains gave every chain the runtime of the first (#152)
 - createPrior() with lower / upper but without a sampler, and createBayesianSetup(prior = <function>, lower, upper): the uniform sampler returned only one value, so the setup had one parameter and runMCMC ran silently in one dimension. It now returns one value per parameter. For infinite bounds, createPrior() no longer builds a uniform sampler that returns NaN (calling the prior sampler then stops with the message that no sampling function is provided), and createUniformPrior() and createBayesianSetup(lower, upper) stop with an error.
 - createBetaPrior() with lower / upper other than 0 / 1, and createPrior(lower, upper) without a density: the prior density was not normalised, so marginal likelihoods were off by the log of the parameter ranges. Values of the prior density and marginal likelihoods change for such priors. createBetaPrior() checked the bounds with any() instead of all() (#293).
 - checkStart() of a prior, used by runMCMC(), ignored start values given as a vector, so a start vector outside the prior gave no warning (#293).
@@ -32,6 +33,7 @@ Bugfixes
 
 Major changes
 
+- runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152)
 - DREAM, DREAMzs: the jump rate is now f / sqrt(2 * DEpairs * d) as in Vrugt et al. (2009), with the new setting f = 2.38 (before, jumps were sqrt(2) times larger); the multiplicative term e is drawn for each updated parameter from U(-e, e) instead of being a constant factor 1 + e. The setting gamma was never used and now gives a warning (#192)
 - DEzs: the setting eps was never used and is removed; the help explains eps.mult and eps.add (#223)
 
