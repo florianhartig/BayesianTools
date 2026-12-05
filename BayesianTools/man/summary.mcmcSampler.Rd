@@ -16,6 +16,11 @@
 
 \item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values}
 }
+\value{
+For \code{mcmcSampler}, invisibly, a list with the sampler, chain and
+iteration counts, rejection rate, effective sample size, runtime,
+parameter summaries, DIC, convergence, and correlations (if requested).
+}
 \description{
 Creates a summary table of a MCMC output
 }

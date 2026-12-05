@@ -15,6 +15,9 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 #' @param printCorrelation if set to TRUE, prints correlation among samples
 #' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values
 #' @details For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
+#' @return Invisibly, a list with the sampler, chain and iteration counts,
+#'   rejection rate, effective sample size, runtime, parameter summaries,
+#'   DIC, convergence, and correlations (if requested).
 #' @method summary mcmcSampler
 #' @author Stefan Paul
 #' @export
@@ -31,7 +34,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   
   sampler <- object
   
-  try(DInf <- DIC(sampler, ...), silent = TRUE)
+  DInf <- tryCatch(DIC(sampler, ...), error = function(e) NULL)
   MAPvals <- round(MAP(sampler, ...)$parametersMAP,3)
   psf <- FALSE
   
@@ -40,7 +43,9 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
 
   chain <- getSample(sampler, parametersOnly = T, coda = T, ...)
   # chain <- getSample(sampler, parametersOnly = T, coda = T)
-  if("mcmc.list" %in% class(chain)){
+  isList <- inherits(chain, "mcmc.list")
+  npar <- sampler$setup$numPars
+  if(isList){
     nrChain <- length(chain)
     nrIter <- nrow(chain[[1]])
     # The internal chains of one population sampler run (DE, DEzs, DREAM, DREAMzs, Twalk) share
@@ -51,7 +56,6 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
       gelDiag <- gelmanDiagnostics(sampler, ...)
       conv <- round(gelDiag$mpsrf, 3)
     } else conv <- "not computed for the internal chains of one population sampler; run several independent samplers, see ?gelmanDiagnostics"
-    npar <- sampler$setup$numPars
     lowerq <- upperq <- numeric(npar)
     medi <- numeric(npar)
     parnames <- colnames(chain[[1]])
@@ -73,7 +77,6 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   } else{
     nrChain <- 1
     nrIter <- nrow(chain)
-    npar <- sampler$setup$numPars
     conv <- "Only one chain; convergence cannot be determined!"
     medi <- numeric(npar)
     lowerq <- upperq <- numeric(npar)
@@ -101,22 +104,34 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   cat("# MCMC sampler: ",mcmcsampler, "\n")
   cat("# Nr. Chains: ", nrChain, "\n")
   cat("# Iterations per chain: ", nrIter, "\n")
-  cat("# Rejection rate: ", ifelse(object$setup$numPars == 1 & class(chain) == "mcmc.list", # this is a hack because coda::rejectionRate does not work for 1-d MCMC lists
-                                   round(mean(sapply(chain, coda::rejectionRate)),3),
-                                   round(mean(coda::rejectionRate(chain)),3) ), "\n")
-  cat("# Effective sample size: ", ifelse(sampler$setup$numPars == 1, round(coda::effectiveSize(chain),0), round(mean(coda::effectiveSize(chain)),0) ) , "\n")
+  # coda::rejectionRate does not handle lists of one-parameter chains.
+  rejection <- if (npar == 1 && isList) {
+    mean(sapply(chain, coda::rejectionRate))
+  } else {
+    mean(coda::rejectionRate(chain))
+  }
+  rejection <- round(rejection, 3)
+  effectiveSize <- round(mean(coda::effectiveSize(chain)), 0)
+  cat("# Rejection rate: ", rejection, "\n")
+  cat("# Effective sample size: ", effectiveSize, "\n")
   if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.","\n", "\n") # objects not created by runMCMC have no runtime (#152)
   cat("# Parameters\n")
   print(parOutDF)
   cat("\n")
   
-  try(cat("## DIC: ", round(DInf$DIC,3), "\n"), silent = TRUE)
+  if (!is.null(DInf)) cat("## DIC: ", round(DInf$DIC, 3), "\n")
   cat("## Convergence" ,"\n", "Gelman Rubin multivariate psrf: ", conv, "\n","\n")
+  correlations <- NULL
   if(printCorrelation == TRUE){
     correlations <- round(cor(getSample(sampler, ...)),3)
     cat("## Correlations", "\n")
     print(correlations)    
   }
+  invisible(list(sampler = mcmcsampler, chains = nrChain, iterations = nrIter,
+                 rejectionRate = rejection, effectiveSize = effectiveSize,
+                 runtime = runtime, parameters = parOutDF,
+                 DIC = DInf$DIC, convergence = conv,
+                 correlations = correlations))
 }
 
 #' Prints MCMC output
