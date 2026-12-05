@@ -16,6 +16,11 @@
 
 \item{...}{not implemented}
 }
+\value{
+For \code{mcmcSampler}, invisibly, a list with the sampler, chain and
+iteration counts, rejection rate, effective sample size, runtime,
+parameter summaries, DIC, convergence, and correlations (if requested).
+}
 \description{
 Creates a summary table of a MCMC output
 }
