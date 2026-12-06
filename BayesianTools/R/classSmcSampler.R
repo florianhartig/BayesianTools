@@ -59,6 +59,8 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
 summary.smcSampler<- function(object, ...){
   sampler <- object
   print("SMC sampler output")
+  runtime <- getRuntime(sampler)[3]
+  if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.", "\n")
   summary(getSample(sampler, ...))
 }
 

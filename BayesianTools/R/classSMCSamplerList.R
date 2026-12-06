@@ -1,13 +1,13 @@
 
-#' Convenience function to create an object of class SMCSamplerList from a list of mcmc samplers
+#' Convenience function to create an object of class SMCSamplerList from a list of SMC samplers
 #' @author Florian Hartig
-#' @param ... a list of MCMC samplers
+#' @param ... a list of SMC samplers
 #' @return a list of class smcSamplerList with objects of smcSampler
 #' @export
 createSmcSamplerList <- function(...){
   smcList <- list(...)
   for (i in 1:length(smcList)){
-    if (! ("mcmcSampler" %in% class(smcList[[i]])) ) stop("list objects are not of class mcmcSampler")
+    if (! ("smcSampler" %in% class(smcList[[i]])) ) stop("list objects are not of class smcSampler")
   }
   class(smcList) = c("smcSamplerList", "bayesianOutput")
   return(smcList)

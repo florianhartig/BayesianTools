@@ -39,6 +39,7 @@ reference:
   - '`getPredictiveDistribution`'
   - '`getPredictiveIntervals`'
   - '`getSample`'
+  - '`getSampleDistance`'
   - '`getVolume`'
   - '`GOF`'
   - '`likelihoodAR1`'

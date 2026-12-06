@@ -33,12 +33,15 @@ Bugfixes
 - createUniformPrior(), createTruncatedNormalPrior(), createBetaPrior(), createPrior(), createPriorDensity(): arguments of length 1 are recycled to the number of parameters (e.g. createBetaPrior(a = c(2, 2, 2), b = 3) gave a prior with one parameter); other wrong lengths give an error.
 - print() of a prior without lower / upper failed.
 - DE, DEzs, DREAM, DREAMzs: an integer number of chains (e.g. startValue = 10L) or of Z rows failed with "object 'X' not found".
+- createSmcSamplerList() failed for smcSampler objects; the example of smcSampler() is corrected; the vignette had a broken duplicate section on non-MCMC samplers
 
 Major changes
 
 - runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152)
 - DREAM, DREAMzs: the jump rate is now f / sqrt(2 * DEpairs * d) as in Vrugt et al. (2009), with the new setting f = 2.38 (before, jumps were sqrt(2) times larger); the multiplicative term e is drawn for each updated parameter from U(-e, e) instead of being a constant factor 1 + e. The setting gamma was never used and now gives a warning (#192)
 - DEzs: the setting eps was never used and is removed; the help explains eps.mult and eps.add (#223)
+- smcSampler(): reworked after Speich et al. (2021): adaptive tempering (the exponent is chosen so that the effective sample size is ess.limit * N), resampling in every iteration (systematic, residual or multinomial), and DE or Metropolis mutation steps. Mutation steps are accepted with the ratio of the current intermediate distribution; the previous code used an incorrect acceptance ratio (the code used for Speich et al. 2021: the posterior ratio), which gave too narrow posteriors. New defaults: mutate.method = "DE", resamplingSteps = 10, proposalScale = 1 (relative to 2.38 / sqrt(2d) for DE, 2.38 / sqrt(d) for Metropolis). The arguments iterations and resampling are deprecated and ignored; for rejection sampling from the prior (before: iterations = 1, resampling = FALSE) use ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0. runMCMC() passes all arguments of smcSampler() and takes its defaults from it. SMC results for the same seed change. out$info contains the tempering exponents, ESS, acceptance rates, the log marginal likelihood (logZ) and the runtime (#23, #215, #152)
+- new function getSampleDistance() for distances between two samples (KL divergence, Bhattacharyya, Laloy & Vrugt distance); KL needs the new suggested package FNN
 
 Minor changes
 

@@ -7,76 +7,108 @@
 smcSampler(
   bayesianSetup,
   initialParticles = 1000,
-  iterations = 10,
-  resampling = T,
-  resamplingSteps = 2,
+  ess.limit = 0.5,
+  resamplingSteps = 10,
+  lastMutateSteps = 5,
+  mutate.method = "DE",
+  proposalScale = 1,
+  adaptive = TRUE,
   proposal = NULL,
-  adaptive = T,
-  proposalScale = 0.5
+  sampling = "systematic",
+  b = 1e-04,
+  diagnostics = NULL,
+  reference = NULL,
+  iterations = NULL,
+  resampling = NULL
 )
 }
 \arguments{
-\item{bayesianSetup}{either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function}
+\item{bayesianSetup}{an object of class BayesianSetup created by \code{\link{createBayesianSetup}}}
 
-\item{initialParticles}{initial particles - either a draw from the prior, provided as a matrix with the single parameters as columns and each row being one particle (parameter vector), or a numeric value with the number of desired particles. In this case, the sampling option must be provided in the prior of the BayesianSetup.}
+\item{initialParticles}{either the number of particles, which are then drawn from the prior (this requires a prior with a sampler), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior.}
 
-\item{iterations}{number of iterations}
+\item{ess.limit}{target effective sample size after each reweighting step, as a fraction of the number of particles (between 0 and 1). The next tempering exponent is chosen so that the effective sample size drops to this value. Smaller values give larger steps and fewer iterations, but a higher risk of particle degeneracy.}
 
-\item{resampling}{logical, specifies whether new particles should be created at each iteration}
+\item{resamplingSteps}{number of MCMC mutation steps after each resampling. 0 turns the mutation off.}
 
-\item{resamplingSteps}{how many resampling (MCMC) steps between the iterations}
+\item{lastMutateSteps}{number of additional mutation steps after the last iteration, to increase the diversity of the final particles.}
 
-\item{proposal}{optional, proposal class}
+\item{mutate.method}{MCMC kernel for the mutation steps: "DE" (differential evolution with snooker update, ter Braak and Vrugt, 2008) or "Metropolis" (multivariate normal proposal).}
 
-\item{adaptive}{logical, should the covariance of the proposal be adapted during sampling?}
+\item{proposalScale}{multiplicative factor for the step size of the mutation. 1 corresponds to 2.38 / sqrt(2d) times the difference of two particles for "DE", and to a normal proposal with covariance 2.38^2 / d times the covariance of the particles for "Metropolis" (d = number of parameters).}
 
-\item{proposalScale}{scaling factor for the proposal generation. Can be adapted if there is too much / too little rejection}
+\item{adaptive}{for "Metropolis": should the proposal covariance be updated from the particles before each round of mutation steps?}
+
+\item{proposal}{for "Metropolis": optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used.}
+
+\item{sampling}{resampling algorithm: "systematic", "residual" or "multinomial".}
+
+\item{b}{for "DE": half-width of the uniform noise added to the differential evolution proposals.}
+
+\item{diagnostics}{optional function with arguments particles and reference that is evaluated after each iteration. The results are stored in \code{info$diagnostics}.}
+
+\item{reference}{optional object passed to \code{diagnostics}, e.g. a reference sample.}
+
+\item{iterations}{deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}.}
+
+\item{resampling}{deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off.}
+}
+\value{
+an object of class smcSampler with the final particles (\code{particles}), their log posterior, log likelihood and log prior (\code{posterior}), and information on the run (\code{info}): the tempering exponents, the effective sample size, the acceptance rate of the mutation steps and the number of unique particles after resampling for each iteration, the estimated log marginal likelihood (\code{logZ}), the acceptance of the last mutation steps per particle (\code{lastAcceptance}), the runtime (\code{runtime}), and the results of \code{diagnostics}.
 }
 \description{
-Sequential Monte Carlo Sampler
+A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021)
 }
 \details{
-The sampler can be used for rejection sampling as well as for sequential Monte Carlo. For the former case set the iterations to one.
+The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta. In each iteration,
+\enumerate{
+\item the next exponent beta is chosen so that the effective sample size of the reweighted particles equals \code{ess.limit} times the number of particles,
+\item the particles are reweighted and resampled,
+\item the particles are moved by \code{resamplingSteps} MCMC steps that leave the current intermediate distribution invariant.
 }
-\note{
-The SMC currently assumes that the initial particle is sampled from the prior. If a better initial estimate of the posterior distribution is available, this the sampler should be modified to include this. Currently, however, this is not included in the code, so the appropriate adjustments have to be done by hand.
+When beta has reached 1, \code{lastMutateSteps} further MCMC steps on the posterior are made.
+
+Unlike Speich et al. (2021), who accept the MCMC moves with the Metropolis ratio of the posterior in all iterations, the moves here use the ratio of the current intermediate distribution. Only this leaves the intermediate distributions invariant; with the posterior ratio, the variance of the final particles can be biased.
+
+The sampler can also be used for importance resampling (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved.
+
+The log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This assumes that the prior (or the density in \code{initialParticles}) is normalized.
 }
 \examples{
-## Example for the use of SMC 
-# First we need a bayesianSetup - SMC makes most sense if we can  for demonstration,
-# we'll write a function that puts out the number of model calls
+## Example for the use of SMC
+# The SMC evaluates the likelihood for all particles at once, which makes it
+# useful for parallel computing. For demonstration, we write a likelihood that
+# reports the number of parameter combinations it is called with
 
 MultiNomialNoCor <- generateTestDensityMultiNormal(sigma = "no correlation")
 
 parallelLL <- function(parMatrix){
   print(paste("Calling likelihood with", nrow(parMatrix), "parameter combinations"))
-  out = apply(parMatrix, 1, MultiNomialNoCor)
-  return(out)
+  apply(parMatrix, 1, MultiNomialNoCor)
 }
 
 bayesianSetup <- createBayesianSetup(likelihood = parallelLL, lower = rep(-10, 3),
                                      upper = rep(10, 3), parallel = "external")
 
-# Defining settings for the sampler
-# First we use the sampler for rejection sampling
-settings <- list(initialParticles = 1000, iterations = 1, resampling = FALSE)  
-   
-# Running the sampler
+# Sequential Monte Carlo with default settings
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC",
+               settings = list(initialParticles = 500))
+summary(out)
+out$info$exponents # tempering exponents of the iterations
+out$info$logZ # estimated log marginal likelihood
+
+# Importance resampling from the prior (SIR): one step to the posterior,
+# no mutation steps
+settings <- list(initialParticles = 1000, ess.limit = 1e-10,
+                 resamplingSteps = 0, lastMutateSteps = 0)
 out1 <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-#plot(out1)
-
-
-# Now for sequential Monte Carlo
-settings <- list(initialParticles = 100, iterations = 5, resamplingSteps = 1)
-out2 <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-#plot(out2)
 
 \dontrun{
 
-## Example for starting a new SMC run with results from a previous SMC run
+## Example for updating a calibration with new data
 
 # Generate example data (time series)
-# x1 and x2 are predictory, yObs is the response
+# x1 and x2 are predictors, yObs is the response
 t <- seq(1, 365)
 x1 <- (sin( 1 / 160 * 2 * pi * t) + pi) * 5
 x2 <- cos( 1 / 182.5 * 1.25 * pi * t) * 12
@@ -95,48 +127,35 @@ yObs <- mod(c(par1, par2)) + rnorm(length(x1), 0, 2)
 plot(yObs ~ t)
 abline(v = 182, col = "red", lty = 2)
 
-# First half of the data
+# Fit the first half of the time series
 ll_1 <- function(x, sum = TRUE) {
   out <- dnorm(mod(x, 1, 182) - yObs[1:182], 0, 2, log = TRUE)
   if (sum == TRUE) sum(out) else out
 }
-
-# Fit the first half of the time series
-# (e.g. fit the model to the data soon as you collect the data)
 setup_1 <- createBayesianSetup(ll_1, lower = c(-10, -10), upper = c(10, 10))
-settings_1 <- list(initialParticles = 1000)
-out_1 <- runMCMC(setup_1, "SMC", settings_1)
+out_1 <- runMCMC(setup_1, "SMC", list(initialParticles = 1000))
 summary(out_1)
 
-
-# Second half of the data
+# Fit the second half, with the posterior of the first fit as prior
 ll_2 <- function(x, sum = TRUE) {
   out <- dnorm(mod(x, 183, 365) - yObs[183:365], 0, 2, log = TRUE)
   if (sum == TRUE) sum(out) else out
 }
-
-# Fit the second half of the time series
-# (e.g. fit the model to the data soon as you collect the data)
-setup_2 <- createBayesianSetup(ll_2, lower = c(-10, -10), upper = c(10, 10))
-
-# This is the important step, we use the final particles from the
-# previous SMC run to initialize the new SMC run
-settings_2 <- list(initialParticles = out_1$particles)
-out_2 <- runMCMC(setup_2, "SMC", settings_2)
+newPrior <- createPriorDensity(out_1, lower = c(-10, -10), upper = c(10, 10))
+setup_2 <- createBayesianSetup(ll_2, prior = newPrior)
+out_2 <- runMCMC(setup_2, "SMC", list(initialParticles = 1000))
 summary(out_2)
 
 par_pred <- apply(out_2$particles, 2, median)
 pred <- mod(par_pred)
 plotTimeSeries(yObs, pred)
-
 }
+}
+\references{
+Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608.
 
-
-
-
-
-
+ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446.
 }
 \author{
-Florian Hartig
+Florian Hartig, Matthias Speich
 }

@@ -562,43 +562,32 @@ out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Twalk", settings = sett
 
 ## Non-MCMC sampling algorithms
 
-MCMCs sample the posterior space by creating a chain in parameter space. While this allows for "learning" from past steps, it does not allow for running a large number of posteriors in parallel.
-
-An alternative to MCMCs are particle filters, also known as Sequential Monte-Carlo (SMC) algorithms. See Hartig, F.; Calabrese, J. M.; Reineking, B.; Wiegand, T. & Huth, A. Statistical inference for stochastic simulation models - theory and application Ecol. Lett., 2011, 14, 816-827
-
-### Rejection samling
-
-#chain = getSample(out, coda = T)
-gelmanDiagnostics(out, plot = F)
-```
-
-## Non-MCMC sampling algorithms
-
 MCMCs sample the posterior space by creating a chain in parameter space. While this allows "learning" from past steps, it does not permit the parallel execution of a large number of posterior values at the same time.
 
-An alternative to MCMCs are particle filters, aka Sequential Monte-Carlo (SMC) algorithms. See Hartig, F.; Calabrese, J. M.; Reineking, B.; Wiegand, T. & Huth, A. Statistical inference for stochastic simulation models - theory and application Ecol. Lett., 2011, 14, 816-827
-
-### Rejection sampling
-
-The simplest option is to sample a large number of parameters and accept them according to their posterior value. This option can be emulated with the implemented SMC by setting iterations to 1.
-
-```{r, results = 'hide', eval = F}
-settings <- list(initialParticles = iter, iterations= 1)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-plot(out) 
-```
+An alternative to MCMCs are particle filters, aka Sequential Monte-Carlo (SMC) algorithms. See Hartig, F.; Calabrese, J. M.; Reineking, B.; Wiegand, T. & Huth, A. Statistical inference for stochastic simulation models - theory and application Ecol. Lett., 2011, 14, 816-827, and, for model calibration, Speich, M.; Dormann, C. F. & Hartig, F. Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison Ecol. Model., 2021, 455, 109608.
 
 ### Sequential Monte Carlo (SMC)
 
-The more sophisticated option is to use the implemented SMC, which is basically a particle filter that applies multiple filter steps.
+The implemented SMC moves a population of particles from the prior to the posterior. In each iteration, the particles are reweighted with a higher power of the likelihood, resampled, and moved by a number of MCMC steps (`resamplingSteps`). The step size of the reweighting is chosen adaptively so that the effective sample size drops to the fraction `ess.limit` of the particles. The likelihood is evaluated for all particles at once, so the SMC profits from parallel computing (see above).
 
 ```{r, results = 'hide', eval = F}
-settings <- list(initialParticles = iter, iterations= 10)
+settings <- list(initialParticles = 1000)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-plot(out) 
+plot(out)
+out$info$logZ # estimated log marginal likelihood
 ```
 
 Note that using a number for `initialParticles` requires that the `bayesianSetup` includes the option to sample from the prior.
+
+### Rejection sampling
+
+The simplest option is to sample a large number of parameters from the prior and resample them according to their likelihood (importance resampling). This can be done with the SMC by letting it reach the posterior in one step and switching off the MCMC steps.
+
+```{r, results = 'hide', eval = F}
+settings <- list(initialParticles = 10000, ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
+plot(out)
+```
 
 # Bayesian model comparison and averaging
 

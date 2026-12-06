@@ -1,113 +1,212 @@
-
 #' SMC sampler
-#' @author Florian Hartig
-#' @description Sequential Monte Carlo Sampler
-#' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 
-#' @param initialParticles initial particles - either a draw from the prior, provided as a matrix with the single parameters as columns and each row being one particle (parameter vector), or a numeric value with the number of desired particles. In this case, the sampling option must be provided in the prior of the BayesianSetup. 
-#' @param iterations number of iterations
-#' @param resampling logical, specifies whether new particles should be created at each iteration
-#' @param resamplingSteps how many resampling (MCMC) steps between the iterations
-#' @param proposal optional, proposal class
-#' @param adaptive logical, should the covariance of the proposal be adapted during sampling?
-#' @param proposalScale scaling factor for the proposal generation. Can be adapted if there is too much / too little rejection
-#' @details The sampler can be used for rejection sampling as well as for sequential Monte Carlo. For the former case set the iterations to one.
-#' 
-#' @note The SMC currently assumes that the initial particle is sampled from the prior. If a better initial estimate of the posterior distribution is available, this the sampler should be modified to include this. Currently, however, this is not included in the code, so the appropriate adjustments have to be done by hand. 
+#'
+#' @description A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021)
+#'
+#' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
+#' @param initialParticles either the number of particles, which are then drawn from the prior (this requires a prior with a sampler), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior.
+#' @param ess.limit target effective sample size after each reweighting step, as a fraction of the number of particles (between 0 and 1). The next tempering exponent is chosen so that the effective sample size drops to this value. Smaller values give larger steps and fewer iterations, but a higher risk of particle degeneracy.
+#' @param resamplingSteps number of MCMC mutation steps after each resampling. 0 turns the mutation off.
+#' @param lastMutateSteps number of additional mutation steps after the last iteration, to increase the diversity of the final particles.
+#' @param mutate.method MCMC kernel for the mutation steps: "DE" (differential evolution with snooker update, ter Braak and Vrugt, 2008) or "Metropolis" (multivariate normal proposal).
+#' @param proposalScale multiplicative factor for the step size of the mutation. 1 corresponds to 2.38 / sqrt(2d) times the difference of two particles for "DE", and to a normal proposal with covariance 2.38^2 / d times the covariance of the particles for "Metropolis" (d = number of parameters).
+#' @param adaptive for "Metropolis": should the proposal covariance be updated from the particles before each round of mutation steps?
+#' @param proposal for "Metropolis": optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used.
+#' @param sampling resampling algorithm: "systematic", "residual" or "multinomial".
+#' @param b for "DE": half-width of the uniform noise added to the differential evolution proposals.
+#' @param diagnostics optional function with arguments particles and reference that is evaluated after each iteration. The results are stored in \code{info$diagnostics}.
+#' @param reference optional object passed to \code{diagnostics}, e.g. a reference sample.
+#' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}.
+#' @param resampling deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off.
+#'
+#' @details The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta. In each iteration,
+#' \enumerate{
+#' \item the next exponent beta is chosen so that the effective sample size of the reweighted particles equals \code{ess.limit} times the number of particles,
+#' \item the particles are reweighted and resampled,
+#' \item the particles are moved by \code{resamplingSteps} MCMC steps that leave the current intermediate distribution invariant.
+#' }
+#' When beta has reached 1, \code{lastMutateSteps} further MCMC steps on the posterior are made.
+#'
+#' Unlike Speich et al. (2021), who accept the MCMC moves with the Metropolis ratio of the posterior in all iterations, the moves here use the ratio of the current intermediate distribution. Only this leaves the intermediate distributions invariant; with the posterior ratio, the variance of the final particles can be biased.
+#'
+#' The sampler can also be used for importance resampling (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved.
+#'
+#' The log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This assumes that the prior (or the density in \code{initialParticles}) is normalized.
+#'
+#' @return an object of class smcSampler with the final particles (\code{particles}), their log posterior, log likelihood and log prior (\code{posterior}), and information on the run (\code{info}): the tempering exponents, the effective sample size, the acceptance rate of the mutation steps and the number of unique particles after resampling for each iteration, the estimated log marginal likelihood (\code{logZ}), the acceptance of the last mutation steps per particle (\code{lastAcceptance}), the runtime (\code{runtime}), and the results of \code{diagnostics}.
+#'
+#' @references Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608.
+#'
+#' ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446.
+#'
+#' @author Florian Hartig, Matthias Speich
 #' @export
 #' @example /inst/examples/SMCHelp.R
-smcSampler <- function(bayesianSetup, initialParticles = 1000, iterations = 10, resampling = T, resamplingSteps = 2, proposal = NULL, adaptive = T, proposalScale = 0.5){
-  
-  if(resamplingSteps < 1) stop("SMC error, resamplingSteps can't be < 1")
-    
-  setup <- checkBayesianSetup(bayesianSetup)
-  
-  info = list()
-  info$resamplingAcceptance = matrix(nrow = iterations, ncol = resamplingSteps)
-  info$survivingParticles = rep(NA, iterations)
-  
-  
-  if(inherits(initialParticles, "numeric")){
-    initialParticles = bayesianSetup$prior$sampler(initialParticles)
-  }
-  
-  if (any(is.infinite(setup$prior$density(initialParticles)))) stop("initialParticles outside prior range")
-  
-  particles <- initialParticles
-  
-  rejectionRate = 0
-  
-  particleSize = nrow(initialParticles)
-  
-  acceptanceTarget = round(particleSize / 2)
-  
-  posterior = matrix(nrow = particleSize, ncol = 3)
-    
-  numPar <- ncol(initialParticles)
-  
-  if (is.null(proposal)) proposalGenerator = createProposalGenerator(rep(40,numPar))
-  
-  usedUp = 0
-  
-  for (i in 1:iterations){
-    
-    posterior = setup$posterior$density(particles, returnAll = T)
-    
-    likelihoodValues <- posterior[,2]
-    
-    # idea - adjust (1/iterations) such that always approx 30% of particles are maintain
-    #level = sort(likelihoodValues)[acceptanceTarget]
-    #best = likelihoodValues
-    
-    ll = likelihoodValues - max(likelihoodValues, na.rm = T)
-    
-    llCutoff = sort(ll)[acceptanceTarget] 
-    
-    
-    
-    relativeL = exp(likelihoodValues - max(likelihoodValues, na.rm = T))^(1/iterations)
-  
-    sel = sample.int(n=length(likelihoodValues), size = length(likelihoodValues), replace = T, prob = relativeL)
-    
-    info$survivingParticles[i] = length(unique(sel))
-    
-    particles = particles[sel,]
-    
-    if (numPar == 1) particles = matrix(particles, ncol = 1)
-    
-    if (resampling == T){
-      
-      if (adaptive == T){
-        proposalGenerator = updateProposalGenerator(proposalGenerator, particles)
-      }
-      
-      for (j in 1:resamplingSteps){
-        particlesProposals = proposalGenerator$returnProposalMatrix(particles, scale = proposalScale)
-        
-        jumpProb <- exp(setup$posterior$density(particlesProposals) - likelihoodValues[sel])^(i/iterations) * exp(setup$prior$density(particlesProposals)   - setup$prior$density(particles))
-        
-        accepted <- jumpProb > runif(length(jumpProb), 0 ,1)
-        
-        rejectionRate = rejectionRate + sum(accepted)
-        
-        particles[accepted, ] = particlesProposals[accepted, ]        
-        
-      
-      }
-    }
-  }
-  
-  info$rejectionRate = rejectionRate / (iterations * resamplingSteps)
+smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, resamplingSteps = 10, lastMutateSteps = 5,
+                       mutate.method = "DE", proposalScale = 1, adaptive = TRUE, proposal = NULL,
+                       sampling = "systematic", b = 1e-04, diagnostics = NULL, reference = NULL,
+                       iterations = NULL, resampling = NULL){
 
-  out = list(
-    setup = setup,
-    initialParticles = initialParticles,
-    particles = particles,
-    posteriorValues = posterior,
-    proposalGenerator = proposalGenerator,
-    info = info
-  )
-  
+  if(!is.null(iterations)) message("smcSampler: iterations is deprecated and ignored, the number of iterations is determined by ess.limit")
+  if(!is.null(resampling)) message("smcSampler: resampling is deprecated and ignored, use resamplingSteps = 0 to turn off the mutation steps")
+  if(ess.limit <= 0 || ess.limit >= 1) stop("smcSampler: ess.limit must be between 0 and 1")
+  if(resamplingSteps < 0 || lastMutateSteps < 0) stop("smcSampler: resamplingSteps and lastMutateSteps must be >= 0")
+  mutate.method <- match.arg(mutate.method, c("DE", "Metropolis"))
+  sampling <- match.arg(sampling, c("systematic", "residual", "multinomial"))
+
+  setup <- checkBayesianSetup(bayesianSetup)
+
+  importanceDensity <- setup$prior$density
+  if(is.list(initialParticles) && !is.data.frame(initialParticles)){
+    if(!is.function(initialParticles$density)) stop("smcSampler: a list in initialParticles needs the elements particles and density")
+    importanceDensity <- initialParticles$density
+    initialParticles <- initialParticles$particles
+  }
+  ptm <- proc.time()
+  if(is.numeric(initialParticles) && length(initialParticles) == 1) initialParticles <- setup$prior$sampler(initialParticles)
+  initialParticles <- as.matrix(initialParticles)
+  if(ncol(initialParticles) != setup$numPars) stop("smcSampler: the number of columns of initialParticles must equal the number of parameters")
+
+  particles <- initialParticles
+  N <- nrow(particles)
+  if(mutate.method == "DE" && N < 4) stop("smcSampler: mutate.method = \"DE\" needs at least 4 particles")
+  post <- setup$posterior$density(particles, returnAll = TRUE)
+  if(all(post[,1] == -Inf)) stop("smcSampler: all particles have zero posterior density")
+  imp <- importanceDensity(particles)
+  if(any(!is.finite(imp))) stop("smcSampler: initialParticles outside the support of the prior / initial density")
+
+  if(mutate.method == "Metropolis" && is.null(proposal)) proposal <- createProposalGenerator(stats::cov(particles))
+
+  logw <- rep(-log(N), N)
+  beta <- 0
+  info <- list(exponents = numeric(0), ess = numeric(0), acceptance = numeric(0), survivingParticles = numeric(0),
+               logZ = 0, diagnostics = list())
+
+  while(beta < 1){
+
+    # 1) next exponent: effective sample size of the reweighted particles = ess.limit * N
+    inc <- post[,1] - imp # log weight increment per unit of beta
+    reweight <- function(newBeta){
+      lw <- if(newBeta == beta) logw else logw + (newBeta - beta) * inc
+      lw[is.nan(lw)] <- -Inf
+      lw
+    }
+    ess <- function(newBeta){
+      lw <- reweight(newBeta)
+      lw <- lw - smcLogSumExp(lw)
+      1 / sum(exp(2 * lw))
+    }
+    newBeta <- if(ess(1) >= ess.limit * N) 1 else stats::uniroot(function(x) ess(x) - ess.limit * N, c(beta, 1), tol = 1e-10)$root
+
+    # 2) reweight and resample; the normalizing constant of the weights estimates the marginal likelihood
+    lw <- reweight(newBeta)
+    if(all(lw == -Inf)) stop("smcSampler: all particles have zero posterior density")
+    info$logZ <- info$logZ + smcLogSumExp(lw)
+    lw <- lw - smcLogSumExp(lw)
+    info$exponents <- c(info$exponents, newBeta)
+    info$ess <- c(info$ess, 1 / sum(exp(2 * lw)))
+    beta <- newBeta
+
+    sel <- smcResample(lw, sampling)
+    particles <- particles[sel, , drop = FALSE]
+    post <- post[sel, , drop = FALSE]
+    imp <- imp[sel]
+    info$survivingParticles <- c(info$survivingParticles, length(unique(sel)))
+
+    # 3) move the particles with MCMC steps on the current intermediate distribution
+    m <- smcMutate(setup, particles, post, imp, importanceDensity, beta, resamplingSteps, mutate.method, proposalScale, proposal, adaptive, b)
+    particles <- m$particles; post <- m$post; imp <- m$imp; proposal <- m$proposal
+    info$acceptance <- c(info$acceptance, mean(m$acceptance))
+
+    if(!is.null(diagnostics)) info$diagnostics[[length(info$exponents)]] <- diagnostics(particles, reference)
+  }
+
+  m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b)
+  info$lastAcceptance <- m$acceptance
+  info$runtime <- proc.time() - ptm # also for direct calls, not only via runMCMC (#152)
+
+  out <- list(setup = setup, initialParticles = initialParticles, particles = m$particles, posterior = m$post,
+              proposalGenerator = m$proposal, info = info)
   class(out) <- c("smcSampler", "bayesianOutput")
   return(out)
-  
+}
+
+
+# Resampling: returns the indices of the selected particles; logw are log weights
+smcResample <- function(logw, method = "systematic"){
+  N <- length(logw)
+  w <- exp(logw - smcLogSumExp(logw))
+  switch(method,
+         multinomial = sample.int(N, N, replace = TRUE, prob = w),
+         systematic = pmin(findInterval((stats::runif(1) + 0:(N - 1)) / N, cumsum(w) / sum(w)) + 1L, N),
+         residual = {
+           n <- floor(N * w)
+           R <- N - sum(n)
+           c(rep.int(seq_len(N), n), if(R > 0) sample.int(N, R, replace = TRUE, prob = N * w - n))
+         })
+}
+
+
+# MCMC mutation steps that leave p0^(1-beta) * posterior^beta invariant
+smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, steps, method, scale, proposal, adaptive, b){
+
+  N <- nrow(particles)
+  d <- ncol(particles)
+  acceptance <- numeric(steps)
+  if(steps == 0) return(list(particles = particles, post = post, imp = imp, proposal = proposal, acceptance = acceptance))
+
+  # log target; at beta = 1 only the posterior, so that proposals outside p0 do not give 0 * -Inf
+  target <- function(post, imp) if(beta == 1) post else beta * post + (1 - beta) * imp
+
+  if(method == "Metropolis" && adaptive) proposal <- updateProposalGenerator(proposal, particles)
+
+  for(s in seq_len(steps)){
+    if(method == "Metropolis"){
+      prop <- proposal$returnProposalMatrix(particles, scale = scale)
+      logHastings <- 0
+    } else {
+      de <- smcDEProposals(particles, gamma = scale * 2.38 / sqrt(2 * d), b = b)
+      prop <- de$proposals
+      logHastings <- de$logHastings
+    }
+    propPost <- setup$posterior$density(prop, returnAll = TRUE)
+    propImp <- if(beta == 1) rep(NA, N) else importanceDensity(prop)
+    logRatio <- target(propPost[,1], propImp) - target(post[,1], imp) + logHastings
+    accepted <- !is.na(logRatio) & log(stats::runif(N)) < logRatio
+    particles[accepted, ] <- prop[accepted, ]
+    post[accepted, ] <- propPost[accepted, ]
+    imp[accepted] <- propImp[accepted]
+    acceptance[s] <- mean(accepted)
+  }
+  list(particles = particles, post = post, imp = imp, proposal = proposal, acceptance = acceptance)
+}
+
+
+# Differential evolution proposals: x_i + gamma * (x_j - x_k) + noise, with j, k different from i;
+# for 10% of the particles a snooker update (ter Braak & Vrugt, 2008) with its Hastings correction
+smcDEProposals <- function(particles, gamma, b, pSnooker = 0.1){
+  N <- nrow(particles)
+  d <- ncol(particles)
+  partners <- t(vapply(seq_len(N), function(i){x <- sample.int(N - 1L, 3L); x + (x >= i)}, integer(3)))
+  proposals <- particles + gamma * (particles[partners[,1], , drop = FALSE] - particles[partners[,2], , drop = FALSE]) +
+    matrix(stats::runif(N * d, -b, b), ncol = d)
+  logHastings <- rep(0, N)
+
+  for(i in which(stats::runif(N) < pSnooker)){
+    z <- particles[partners[i,3], ]
+    xz <- particles[i, ] - z
+    D2 <- max(sum(xz^2), 1e-300)
+    projection <- sum((particles[partners[i,1], ] - particles[partners[i,2], ]) * xz) / D2
+    proposals[i, ] <- particles[i, ] + stats::runif(1, 1.2, 2.2) * projection * xz
+    D2prop <- max(sum((proposals[i, ] - z)^2), 1e-300)
+    logHastings[i] <- (d - 1) / 2 * (log(D2prop) - log(D2))
+  }
+  list(proposals = proposals, logHastings = logHastings)
+}
+
+
+# log(sum(exp(x))); unlike logSumExp() without messages for -Inf entries, which are frequent here
+smcLogSumExp <- function(x){
+  m <- max(x)
+  if(m == -Inf) return(-Inf)
+  m + log(sum(exp(x - m)))
 }

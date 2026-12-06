@@ -11,16 +11,18 @@ output:
 
 # Speich et al., Sequential Monte-Carlo algorithms for Bayesian model calibration
 
-**Summary:** This folder documents the scripts used to generate the simulations described in the manuscript “Sequential Monte-Carlo algorithms for Bayesian model calibration – a review and method comparison” by M. Speich, C.F. Dormann and F. Hartig, currently in revision.
+**Summary:** This folder documents the scripts used to generate the simulations described in the manuscript “Sequential Monte-Carlo algorithms for Bayesian model calibration – a review and method comparison” by M. Speich, C.F. Dormann and F. Hartig, Ecological Modelling 455 (2021) 109608, https://doi.org/10.1016/j.ecolmodel.2021.109608.
 
 ## How to use the SMC function in your own work
 
-To **use the SMC function in your own work**, install the following development branch, which will soon be merged with the main BT branch and included in CRAN. This branch includes updated documentation and further integration of the SMC function in the BT environment. 
+To **use the SMC function in your own work**, install BayesianTools 0.2.0 or later (until its release on CRAN, the development version from GitHub). 
+
+Note that the current smcSampler differs from the version used in the paper: in the MCMC mutation steps, moves are now accepted with the Metropolis ratio of the current intermediate (tempered) distribution instead of the posterior, because only this leaves the intermediate distributions invariant (with the posterior ratio, the posterior can be biased, in particular with many mutation steps). The interface has changed as well, e.g. ess.limit is now a fraction of the number of particles, and the default mutation is DE. See ?smcSampler and the NEWS of version 0.2.0.
 
 
 ```r
 devtools::install_github(repo = "florianhartig/BayesianTools", subdir = "BayesianTools", 
-                                 ref = "SMC-Merge", dependencies = T, build_vignettes = F)
+                                 dependencies = T, build_vignettes = F)
 ```
 
 Here a short example on how to calibrate a model with this function. In this case, the calibration target is a simple multivariate normal likelihood (created by generateTestDensityMultiNormal), multiplied with wide uniform priors (provided by the lower / upper argument). If calibrating your own model, you would have to switch this to your desired likelihood / prior. 
@@ -38,16 +40,16 @@ marginalPlot(SMCout, type = "d", singlePanel = T)
 
 ![](readme_files/figure-html/unnamed-chunk-3-1.png)<!-- -->
 
-To understand how other calibration targets can be specified, see the help of ?createBayesianSetup, as well as the [general tutorial / vignette of the BT package](https://cran.r-project.org/web/packages/BayesianTools/vignettes/BayesianTools.html). For a realistic example (calibration of small ecosystem model), see ?VSEM. Note that the online vignette does not yet include the latest changes to the SMC sampler which is described in Speich et al. To get help on those settings, run ?smcSampler (provided that the development version was installed as explained above). 
+To understand how other calibration targets can be specified, see the help of ?createBayesianSetup, as well as the [general tutorial / vignette of the BT package](https://cran.r-project.org/web/packages/BayesianTools/vignettes/BayesianTools.html). For a realistic example (calibration of small ecosystem model), see ?VSEM. For the settings of the SMC sampler, see ?smcSampler.
 
 ## How to reproduce the results in the paper
 
-To exactly reproduce the results in the paper, you should install the (older) branch that contains the BT version with which results were created. You can do this via
+To exactly reproduce the results in the paper, you should install the BT version with which the results were created: commit 84980d1 (22 Nov 2018) of the former branch SMC, which is kept in PR #212. You can do this via
 
 
 ```r
 devtools::install_github(repo = "florianhartig/BayesianTools", subdir = "BayesianTools", 
-                                 ref = "SMC", dependencies = T, build_vignettes = F)
+                                 ref = "84980d1831fa085900a7dcb4c034a49039b1dde0", dependencies = T, build_vignettes = F)
 ```
 
 Also, you will need to install the threePGN R package from [https://github.com/ForModLabUHel/threePGN-package](https://github.com/ForModLabUHel/threePGN-package)
