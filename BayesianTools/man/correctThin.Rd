@@ -4,14 +4,14 @@
 \alias{correctThin}
 \title{Checks if thin is consistent with nTotalSamples samples and if not corrects it.}
 \usage{
-correctThin(nTotalSamples, thin, autoThinFraction = 0.001)
+correctThin(nTotalSamples, thin, nAuto = nTotalSamples)
 }
 \arguments{
 \item{nTotalSamples}{total number of rows/samples}
 
 \item{thin}{thinning parameter}
 
-\item{autoThinFraction}{fraction of the data that will be sampled when thin is set to "auto". E.g. 0.5 means thin will be nTotalSamples * 0.5. The resulting thin value is rounded down to the next integer.}
+\item{nAuto}{number of samples used for thin = "auto", which keeps about 5000 of them}
 }
 \description{
 Checks if thin is consistent with nTotalSamples samples and if not corrects it.

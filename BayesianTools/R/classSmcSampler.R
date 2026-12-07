@@ -6,46 +6,7 @@
 #' @author Florian Hartig
 #' @export
 getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE, ...){
-  
-  if(is.null(end)) end = nrow(sampler$particles)
-  
-  if(parametersOnly == T) {
-    out = sampler$particles[start:end, , drop = FALSE] # drop = FALSE for one parameter
-    if(!is.null(sampler$setup$names)) colnames(out) = sampler$setup$names
-  }
-  else {
-    out = cbind(sampler$particles[start:end, , drop = FALSE], sampler$posteriorValues[start:end, , drop = FALSE])
-    if(!is.null(sampler$setup$names)) colnames(out) = c(sampler$setup$names, "Lposterior", "Llikelihood", "Lprior")
-  }
-  
-  ########################
-  # THINNING
-  if (thin == "auto"){
-    thin = max(floor(nrow(out) / 5000),1)
-  }
-  if(is.null(thin) || thin == F || thin < 1) thin = 1
-  if (! thin == 1){
-    sel = seq(1,dim(out)[1], by = thin )
-    out = out[sel, , drop = FALSE]
-  }
-  # Sample size
-  if(thin == 1 && !is.null(numSamples)){
-    if (numSamples > nrow(out)) {
-      numSamples = nrow(out)
-      warning("numSamples is greater than the total number of samples! All samples were selected.")
-    }
-    if (numSamples < 1) numSamples = 1;
-    sel <- seq(1,dim(out)[1], len = numSamples)
-    out <- out[sel, , drop = FALSE]
-  }
-  
-  #############
-  
-  if (!is.null(whichParameters)) out = out[, whichParameters, drop = FALSE]
-  
-  if(reportDiagnostics == T){
-    return(list(chain = out, start = start, end = end, thin = thin))
-  } else return(out)
+  selectSample(getSampleChains(sampler, parametersOnly), coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
 }
 
 #' Summary for class 'smcSampler'

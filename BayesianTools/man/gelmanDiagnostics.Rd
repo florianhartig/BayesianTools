@@ -9,7 +9,7 @@ gelmanDiagnostics(sampler, thin = "auto", plot = F, ...)
 \arguments{
 \item{sampler}{an object of class mcmcSampler or mcmcSamplerList}
 
-\item{thin}{parameter determining the thinning intervall. Either an integer or "auto" (default) for automatic thinning.}
+\item{thin}{thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.}
 
 \item{plot}{should a Gelman plot be generated}
 

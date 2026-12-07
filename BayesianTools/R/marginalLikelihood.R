@@ -161,14 +161,14 @@ bridgesample <- function (chain, nParams, lower = NULL, upper = NULL, posterior,
   if (is.null(lower)) lower <- rep(-Inf, nParams)
   if (is.null(upper)) upper <- rep(Inf, nParams)
   
-  names(lower) <- names(upper) <- colnames(chain[, 1:nParams])
+  names(lower) <- names(upper) <- colnames(chain)[1:nParams]
   
   log_posterior = function(x, data){
     return(posterior(x))
   }
   
   out <- bridgesampling::bridge_sampler(
-    samples = chain[, 1:nParams],
+    samples = chain[, 1:nParams, drop = FALSE],
     log_posterior = log_posterior,
     data = chain,
     lb = lower,
