@@ -1,9 +1,9 @@
-# Summary of validateSMC.R output per setting (over all targets), used to choose
-# the defaults (numbers in notes.md).
-# Usage (from the repository root): Rscript Development/smc-rework/analyzeSMC.R [label]
+# Issues #23, #215: summary of the output of 23.R per setting (over all targets), used to choose
+# the defaults (numbers in 23.md).
+# Usage (from the repository root): Rscript Development/Issues/23-analyze.R [label]
 label <- commandArgs(trailingOnly = TRUE)[1]
 if (is.na(label)) label <- "grid"
-x <- readRDS(sprintf("Development/smc-rework/output/validateSMC-%s.rds", label))$results
+x <- readRDS(sprintf("Development/Issues/output/23-%s.rds", label))$results
 tval <- function(v, truth) (mean(v) - truth) / (sd(v) / sqrt(length(v)))
 
 perTarget <- do.call(rbind, lapply(split(x, list(x$case, x$target), drop = TRUE), function(d) data.frame(

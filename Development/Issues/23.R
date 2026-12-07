@@ -1,19 +1,20 @@
+# Issues #23, #215: SMC rework
 # Validation of the reworked smcSampler (adaptive tempering, mutation on the
 # tempered distribution) on targets with known posteriors, and comparison of
 # settings to choose the defaults.
 #
 # Usage (from the repository root):
-#   Rscript Development/smc-rework/validateSMC.R <nWorkers> <reps> <caseRegex> [label]
+#   Rscript Development/Issues/23.R <nWorkers> <reps> <caseRegex> [label]
 # The script loads the package source in BayesianTools/ with devtools::load_all()
 # on each worker, so check out the commit to be tested first. Every combination
 # of setting x target is run <reps> times (seed = 1e5 * case + 1e3 * target + rep).
 # Per run: mean, sd and CDF at the true 10/50/90 % quantiles of x1, the
 # Laloy & Vrugt distance D to an exact sample, the error of the log marginal
 # likelihood (info$logZ), the number of posterior evaluations and the time.
-# Output: Development/smc-rework/output/validateSMC-<label>.rds (not committed);
-# notes.md summarizes the results.
+# Output: Development/Issues/output/23-<label>.rds (not committed);
+# 23.md summarizes the results.
 #
-# Recorded runs (numbers in notes.md): R 4.6.2, devtools 2.5.2, see the git
+# Recorded runs (numbers in 23.md): R 4.6.2, devtools 2.5.2, see the git
 # hash printed in the log; 2000 particles, 10 replicates, 6 workers.
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -121,9 +122,9 @@ res <- do.call(rbind, parLapplyLB(cl, tasks[order(-sapply(tasks, function(t) t$s
 stopCluster(cl)
 cat("Total run time:", format(Sys.time() - t0), "\n")
 
-dir.create("Development/smc-rework/output", showWarnings = FALSE)
+dir.create("Development/Issues/output", showWarnings = FALSE)
 saveRDS(list(results = res, grid = grid, reps = reps, nParticles = nParticles, sessionInfo = sessionInfo()),
-        sprintf("Development/smc-rework/output/validateSMC-%s.rds", label))
+        sprintf("Development/Issues/output/23-%s.rds", label))
 
 # ---- summary: bias t-values over replicates and efficiency --------------------
 tval <- function(x, v) (mean(x) - v) / (sd(x) / sqrt(length(x)))

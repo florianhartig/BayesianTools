@@ -10,11 +10,11 @@
 #        posterior values re-indexed after the last resampling)
 # Build (from the repository root, bash):
 #   for v in old fix; do mkdir -p /tmp/paper_$v; git archive 84980d1 BayesianTools | tar -x -C /tmp/paper_$v; done
-#   sed -n 1,5p Development/smc-rework/paper-fix.sed > /tmp/fix1.sed; sed -i -f /tmp/fix1.sed /tmp/paper_old/BayesianTools/R/SMC.R
-#   sed -i -f Development/smc-rework/paper-fix.sed /tmp/paper_fix/BayesianTools/R/SMC.R
+#   sed -n 1,5p Publications/SpeichEtAl-SMCForModelCalibration/8_update_2026/paper-fix.sed > /tmp/fix1.sed; sed -i -f /tmp/fix1.sed /tmp/paper_old/BayesianTools/R/SMC.R
+#   sed -i -f Publications/SpeichEtAl-SMCForModelCalibration/8_update_2026/paper-fix.sed /tmp/paper_fix/BayesianTools/R/SMC.R
 #   R CMD INSTALL -l <libOld> /tmp/paper_old/BayesianTools; R CMD INSTALL -l <libFix> /tmp/paper_fix/BayesianTools
-# Usage: Rscript Development/smc-rework/paperCheck.R <libOld> <libFix> <nWorkers> <reps>
-# Output: Development/smc-rework/output/paperCheck.rds (not committed); numbers in notes.md.
+# Usage: Rscript Publications/SpeichEtAl-SMCForModelCalibration/8_update_2026/paperCheck.R <libOld> <libFix> <nWorkers> <reps>
+# Output: Publications/SpeichEtAl-SMCForModelCalibration/8_update_2026/output/paperCheck.rds (not committed); numbers in README.md.
 # Recorded run: R 4.6.2, 10 replicates, 6 workers, seed = 1000 * setting + replicate.
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -57,8 +57,8 @@ res <- do.call(rbind, lapply(names(libs), function(v) {
   stopCluster(cl)
   r
 }))
-dir.create("Development/smc-rework/output", showWarnings = FALSE)
-saveRDS(res, "Development/smc-rework/output/paperCheck.rds")
+dir.create("Publications/SpeichEtAl-SMCForModelCalibration/8_update_2026/output", showWarnings = FALSE)
+saveRDS(res, "Publications/SpeichEtAl-SMCForModelCalibration/8_update_2026/output/paperCheck.rds")
 
 # true marginal sd = 1; t-value of the mean sd over replicates
 agg <- do.call(rbind, lapply(split(res, list(res$setting, res$version)), function(d) data.frame(

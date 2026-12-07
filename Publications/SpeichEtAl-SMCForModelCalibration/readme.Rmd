@@ -17,11 +17,23 @@ set.seed(123)
 
 **Summary:** This folder documents the scripts used to generate the simulations described in the manuscript “Sequential Monte-Carlo algorithms for Bayesian model calibration – a review and method comparison” by M. Speich, C.F. Dormann and F. Hartig, Ecological Modelling 455 (2021) 109608, https://doi.org/10.1016/j.ecolmodel.2021.109608.
 
+## Update (December 2026): mutation step of the SMC
+
+The paper describes the mutation step as accepting moves with the Metropolis ratio of the posterior p(θ|y) (Section 1). In an SMC with tempering, the moves must instead leave the current intermediate distribution p0(θ)^(1−β) p(θ|y)^β invariant, i.e. be accepted with the ratio of that distribution. With the posterior ratio, the particles are moved towards the posterior too early, and the final sample is too narrow. In addition, the code used for the paper (commit 84980d1) did not reorder the stored posterior values after the last resampling.
+
+We re-ran the multivariate normal case and the VSEMa case with the code of the paper and with both errors corrected (scripts and numbers in [8_update_2026](8_update_2026/)):
+
+- With the code of the paper, the posterior standard deviations were too small by up to 11 % (multivariate normal) and 8–15 % (VSEMa). With the corrections, they were within 2 % for 10 mutation steps.
+- With the corrections, the distance D_S to the reference was lower (e.g. VSEMa with a = 0.9, γ = 0.333, S = 10: 0.038 instead of 0.109), and the runtime was up to 4 times (multivariate normal) and 2.3 times (VSEMa) longer.
+- The qualitative conclusions for these cases hold: sample quality improves with more mutation steps and larger γ, and for VSEM the SMC still does not outperform the DEzs MCMC. The 3-PGN case was not re-run.
+
+The smcSampler in BayesianTools 0.2.0 and later implements the corrected mutation step (see ?smcSampler).
+
 ## How to use the SMC function in your own work
 
 To **use the SMC function in your own work**, install BayesianTools 0.2.0 or later (until its release on CRAN, the development version from GitHub). 
 
-Note that the current smcSampler differs from the version used in the paper: in the MCMC mutation steps, moves are now accepted with the Metropolis ratio of the current intermediate (tempered) distribution instead of the posterior, because only this leaves the intermediate distributions invariant (with the posterior ratio, the posterior can be biased, in particular with many mutation steps). The interface has changed as well, e.g. ess.limit is now a fraction of the number of particles, and the default mutation is DE. See ?smcSampler and the NEWS of version 0.2.0.
+Note that the current smcSampler differs from the version used in the paper: the mutation step is corrected (see the update above), ess.limit is now a fraction of the number of particles, and the default mutation is DE. See ?smcSampler and the NEWS of version 0.2.0.
 
 ```{r, eval = F}
 devtools::install_github(repo = "florianhartig/BayesianTools", subdir = "BayesianTools", 

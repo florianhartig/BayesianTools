@@ -1,4 +1,4 @@
-# sed -i -f paper-fix.sed BayesianTools/R/SMC.R  (applies to commit 84980d1, code of the paper, and to 65d712d, head of PR #212)
+# sed -i -f paper-fix.sed BayesianTools/R/SMC.R  (applies to commit 84980d1, the code of the paper)
 # Fix 1: class checks fail on R >= 4.2
 s/if(class(initialParticles) == "matrix")/if(is.matrix(initialParticles))/
 s/if(class(initialParticles) == "list")/if(is.list(initialParticles))/
@@ -9,3 +9,6 @@ s/jumpProb <- exp(proposalPosteriors - posteriorValues + r_extra)/jumpProb <- ex
 s/max.pars = max.pars, Z = NULL)$/max.pars = max.pars, Z = NULL, beta = curExp)/
 # Fix 3: reindex posteriorValues after the final resampling
 s/^  particles = particles\[sel,\]$/  particles = particles[sel,]; posteriorValues <- posteriorValues[sel]/
+# Fix 4 (vsemCheck.R, both builds): the debug print for NA acceptances stops the run ("invalid printing digits"),
+# and NA acceptances (current and proposed posterior -Inf) would stop the subscripted assignment; treat them as rejections
+s/^        print("sum is.na accepted", sum(is.na(accepted)))$/        accepted[is.na(accepted)] <- FALSE/
