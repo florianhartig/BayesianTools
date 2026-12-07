@@ -127,33 +127,6 @@ plot.mcmcSamplerList <- function(x, ...){
 #' @author Florian Hartig
 #' @export
 #' @rdname getSample
-getSample.mcmcSamplerList <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics, ...){
-
-  if(!is.null(numSamples)) numSamples = ceiling(numSamples/length(sampler))
-
-  if(coda == F){
-    # out = NULL
-    out <- rep(list(NA), length(sampler))
-    for (i in 1:length(sampler)){
-      # out = rbind(out, getSample(sampler[[i]], parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics= F))
-      out[[i]] <- getSample(sampler[[i]], parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics= F)
-    }
-    out <- combineChains(out)
-  }
-
-  if(coda == T){
-
-    out = list()
-
-    for (i in 1:length(sampler)){
-
-      out[[i]] = getSample(sampler[[i]], parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics= F)
-    }
-
-    if(inherits(out[[1]], "mcmc.list")) out = unlist(out, recursive = F)
-    class(out) = "mcmc.list"
-    out = out
-  }
-
-  return(out)
+getSample.mcmcSamplerList <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
+  selectSample(getSampleChains(sampler, parametersOnly), coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
 }

@@ -4,7 +4,7 @@
 #' 
 #' @author Florian Hartig
 #' @param sampler an object of class mcmcSampler or mcmcSamplerList
-#' @param thin parameter determining the thinning intervall. Either an integer or "auto" (default) for automatic thinning.
+#' @param thin thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.
 #' @param plot should a Gelman plot be generated
 #' @param ... further arguments passed to \code{\link{getSample}}
 #' 
@@ -30,7 +30,7 @@
 #' 
 #' @export
 gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
-  sample = getSample(sampler, coda = T, ...)
+  sample = getSample(sampler, coda = T, thin = thin, ...)
   if(! ("mcmc.list" == class(sample))) stop("Trying to apply gelmanDiagnostics to an object that doesn't return an mcmc.list. Make sure you have a sampler that runs several chains, or an mcmcSamlerList")
   pars = ncol(sample[[1]])
   diag = NULL
@@ -45,8 +45,8 @@ gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   if(pars == 1) diag$mpsrf = NA  # fixes #221
   if(plot == T & ! is.na(diag$mpsrf)){
     # Wrapper around the gelman.plot to filter out getSample arguments from ...
-    gP <- function(...,start, end, parametersOnly, coda, numSamples, whichParameters, reportDiagnostics, thin, plot, sampler) coda::gelman.plot(sample, ...)
-    do.call(gP, as.list(match.call()))
+    gP <- function(...,start, end, parametersOnly, coda, numSamples, whichParameters, reportDiagnostics) coda::gelman.plot(sample, ...)
+    gP(...)
   } 
   return(diag)
 }
