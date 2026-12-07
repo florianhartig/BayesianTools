@@ -19,7 +19,7 @@ Creates a summary table of a 'smcSampler' output
 }
 \section{Functions}{
 \itemize{
-\item \code{summary(smcSamplerList)}: 
+\item \code{summary(smcSamplerList)}: summary for a list of SMC samplers
 
 }}
 \author{

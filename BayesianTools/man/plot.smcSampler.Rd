@@ -10,15 +10,15 @@
 \method{plot}{smcSampler}(x, ...)
 }
 \arguments{
-\item{x}{object of class mcmcSampler or mcmcSamplerList}
+\item{x}{object of class smcSampler or smcSamplerList}
 
-\item{...}{additional options passed to tracePlot}
+\item{...}{additional options passed to marginalPlot}
 }
 \description{
 Plots smcSampler output
 }
 \section{Functions}{
 \itemize{
-\item \code{plot(smcSamplerList)}: 
+\item \code{plot(smcSamplerList)}: plot for a list of SMC samplers
 
 }}

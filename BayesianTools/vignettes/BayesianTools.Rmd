@@ -568,7 +568,7 @@ An alternative to MCMCs are particle filters, aka Sequential Monte-Carlo (SMC) a
 
 ### Sequential Monte Carlo (SMC)
 
-The implemented SMC moves a population of particles from the prior to the posterior. In each iteration, the particles are reweighted with a higher power of the likelihood, resampled, and moved by a number of MCMC steps (`resamplingSteps`). The step size of the reweighting is chosen adaptively so that the effective sample size drops to the fraction `ess.limit` of the particles. The likelihood is evaluated for all particles at once, so the SMC profits from parallel computing (see above).
+The implemented SMC moves a population of particles from the prior to the posterior. In each iteration, the particles are reweighted with a higher power of the likelihood, resampled, and moved by a number of MCMC steps (`resamplingSteps`). The step size of the reweighting is chosen adaptively so that the effective sample size drops to the fraction `ess.limit` of the particles. The likelihood is evaluated for all particles at once, so the SMC profits from parallel computing (see above). By default, the particles are moved with differential evolution steps (`mutate.method = "DE"`). `out$info` contains the tempering exponents, acceptance rates and the estimated log marginal likelihood (`logZ`, which requires a normalized prior). See `?smcSampler` for all settings and for how to check a run.
 
 ```{r, results = 'hide', eval = F}
 settings <- list(initialParticles = 1000)
@@ -579,7 +579,7 @@ out$info$logZ # estimated log marginal likelihood
 
 Note that using a number for `initialParticles` requires that the `bayesianSetup` includes the option to sample from the prior.
 
-### Rejection sampling
+### Importance resampling (SIR)
 
 The simplest option is to sample a large number of parameters from the prior and resample them according to their likelihood (importance resampling). This can be done with the SMC by letting it reach the posterior in one step and switching off the MCMC steps.
 

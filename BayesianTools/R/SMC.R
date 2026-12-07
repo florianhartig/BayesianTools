@@ -3,20 +3,20 @@
 #' @description A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021)
 #'
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
-#' @param initialParticles either the number of particles, which are then drawn from the prior (this requires a prior with a sampler), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior.
-#' @param ess.limit target effective sample size after each reweighting step, as a fraction of the number of particles (between 0 and 1). The next tempering exponent is chosen so that the effective sample size drops to this value. Smaller values give larger steps and fewer iterations, but a higher risk of particle degeneracy.
-#' @param resamplingSteps number of MCMC mutation steps after each resampling. 0 turns the mutation off.
-#' @param lastMutateSteps number of additional mutation steps after the last iteration, to increase the diversity of the final particles.
-#' @param mutate.method MCMC kernel for the mutation steps: "DE" (differential evolution with snooker update, ter Braak and Vrugt, 2008) or "Metropolis" (multivariate normal proposal).
-#' @param proposalScale multiplicative factor for the step size of the mutation. 1 corresponds to 2.38 / sqrt(2d) times the difference of two particles for "DE", and to a normal proposal with covariance 2.38^2 / d times the covariance of the particles for "Metropolis" (d = number of parameters).
-#' @param adaptive for "Metropolis": should the proposal covariance be updated from the particles before each round of mutation steps?
-#' @param proposal for "Metropolis": optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used.
-#' @param sampling resampling algorithm: "systematic", "residual" or "multinomial".
-#' @param b for "DE": half-width of the uniform noise added to the differential evolution proposals.
-#' @param diagnostics optional function with arguments particles and reference that is evaluated after each iteration. The results are stored in \code{info$diagnostics}.
+#' @param initialParticles either the number of particles, which are then drawn from the prior (this requires a prior with a sampler, e.g. from lower / upper in \code{\link{createBayesianSetup}}), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior. Use more particles (several thousand) for many parameters, multimodal or very informative posteriors; "DE" needs at least 4 particles.
+#' @param ess.limit target effective sample size after each reweighting step, as a fraction of the number of particles, in (0, 1). The next tempering exponent is chosen so that the effective sample size drops to this value. Larger values (e.g. 0.9) give more, smaller tempering steps and more likelihood evaluations; smaller values fewer iterations, but a higher risk of particle degeneracy.
+#' @param resamplingSteps number of MCMC mutation steps after each resampling. 0 turns the mutation off. Increase it for high-dimensional or strongly correlated posteriors, in particular when the acceptance rate is low.
+#' @param lastMutateSteps number of additional mutation steps on the posterior after the last iteration, to increase the diversity of the final particles.
+#' @param mutate.method MCMC kernel for the mutation steps: "DE" (default; differential evolution with snooker update, ter Braak and Vrugt, 2008), which proposes moves from the differences between particles and thus adapts to the shape of the particle cloud, or "Metropolis" (multivariate normal proposal), which can use a user-defined \code{proposal}.
+#' @param proposalScale multiplicative factor for the step size of the mutation. 1 (default) corresponds to 2.38 / sqrt(2d) times the difference of two particles for "DE", and to a normal proposal with covariance 2.38^2 / d times the covariance of the particles for "Metropolis" (d = number of parameters). Reduce it (e.g. to 0.5) if the acceptance rate is very low.
+#' @param adaptive for "Metropolis" only: should the proposal covariance be updated from the particles before each round of mutation steps?
+#' @param proposal for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used.
+#' @param sampling resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".
+#' @param b for "DE" only: half-width of the uniform noise added to the differential evolution proposals (on the scale of the parameters).
+#' @param diagnostics optional function with arguments particles and reference that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles, reference) getSampleDistance(reference, particles, type = "D")}. The results are stored in \code{info$diagnostics}.
 #' @param reference optional object passed to \code{diagnostics}, e.g. a reference sample.
-#' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}.
-#' @param resampling deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off.
+#' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.
+#' @param resampling deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off, and see details for importance resampling.
 #'
 #' @details The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta. In each iteration,
 #' \enumerate{
@@ -24,20 +24,37 @@
 #' \item the particles are reweighted and resampled,
 #' \item the particles are moved by \code{resamplingSteps} MCMC steps that leave the current intermediate distribution invariant.
 #' }
-#' When beta has reached 1, \code{lastMutateSteps} further MCMC steps on the posterior are made.
+#' When beta has reached 1, \code{lastMutateSteps} further MCMC steps on the posterior are made. One run needs at most N x (1 + I x resamplingSteps + lastMutateSteps) likelihood evaluations (N = number of particles, I = number of iterations = length(info$exponents)); proposals outside the prior range are not evaluated.
 #'
 #' Unlike Speich et al. (2021), who accept the MCMC moves with the Metropolis ratio of the posterior in all iterations, the moves here use the ratio of the current intermediate distribution. Only this leaves the intermediate distributions invariant; with the posterior ratio, the variance of the final particles can be biased.
 #'
-#' The sampler can also be used for importance resampling (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved.
+#' \strong{When to use:} the posterior is evaluated for all particles at once, so the SMC is well suited for parallel computing (create the bayesianSetup with \code{parallel = TRUE}, or with \code{parallel = "external"} and a likelihood that takes a matrix of parameters, rows = particles, see the examples). It copes with multimodal posteriors and estimates the marginal likelihood. For models that cannot be run in parallel and have a unimodal posterior, MCMC samplers such as \code{\link{DEzs}} are often more efficient.
 #'
-#' The log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This assumes that the prior (or the density in \code{initialParticles}) is normalized.
+#' \strong{Checking a run} (rules of thumb): the acceptance rates (\code{info$acceptance}) should not be close to 0, otherwise the particles are hardly moved (increase \code{resamplingSteps} or reduce \code{proposalScale}). Few unique particles after resampling (\code{info$survivingParticles}) indicate too few particles. Repeat the run with another seed: if the posterior summaries or \code{logZ} differ noticeably, increase the number of particles or \code{resamplingSteps}.
 #'
-#' @return an object of class smcSampler with the final particles (\code{particles}), their log posterior, log likelihood and log prior (\code{posterior}), and information on the run (\code{info}): the tempering exponents, the effective sample size, the acceptance rate of the mutation steps and the number of unique particles after resampling for each iteration, the estimated log marginal likelihood (\code{logZ}), the acceptance of the last mutation steps per particle (\code{lastAcceptance}), the runtime (\code{runtime}), and the results of \code{diagnostics}.
+#' \strong{Importance resampling} (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved. This replaces the former settings \code{iterations = 1, resampling = FALSE}.
+#'
+#' \strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}. The estimate has a Monte Carlo error, which can be judged by repeating the run. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
+#'
+#' @return an object of class smcSampler, a list with
+#' \item{particles}{the final particles (matrix, rows = particles), see also \code{\link{getSample}}}
+#' \item{posterior}{matrix with the log posterior, log likelihood and log prior of the particles}
+#' \item{info}{information on the run, with the following elements (vectors with one value per iteration unless stated otherwise):
+#' \code{exponents} (tempering exponents beta, increasing to 1; the number of iterations is their length),
+#' \code{ess} (effective sample size after reweighting),
+#' \code{survivingParticles} (number of unique particles after resampling),
+#' \code{acceptance} (mean acceptance rate of the mutation steps; NaN if resamplingSteps = 0),
+#' \code{lastAcceptance} (acceptance rate of each of the \code{lastMutateSteps} final mutation steps),
+#' \code{logZ} (estimated log marginal likelihood, see details),
+#' \code{runtime}, and
+#' \code{diagnostics} (list with the results of \code{diagnostics}, one entry per iteration)}
+#' and \code{setup} (the bayesianSetup), \code{initialParticles} and \code{proposalGenerator} (for "Metropolis"). runMCMC adds \code{settings}, and \code{info$sessionInfo}.
 #'
 #' @references Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608.
 #'
 #' ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446.
 #'
+#' @seealso \code{\link{runMCMC}} to run the sampler with a settings list, \code{\link{getSampleDistance}}, \code{\link{createPriorDensity}} to use the posterior as prior of a further calibration, \code{\link{createSmcSamplerList}}
 #' @author Florian Hartig, Matthias Speich
 #' @export
 #' @example /inst/examples/SMCHelp.R

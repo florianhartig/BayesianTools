@@ -16,6 +16,8 @@
 #'
 #' @return the distance (for "BHs" a vector with two values)
 #'
+#' @seealso \code{\link{smcSampler}}, whose argument diagnostics can use this function to follow a run
+#'
 #' @references Laloy, E., & Vrugt, J. A. (2012). High-dimensional posterior exploration of hydrologic models using multiple-try DREAM(ZS) and high-performance computing. Water Resources Research, 48(1).
 #'
 #' Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608.

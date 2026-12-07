@@ -235,7 +235,7 @@ Chib, Siddhartha, and Ivan Jeliazkov. "Marginal likelihood from the Metropolis-H
 Dormann et al. 2018. Model averaging in ecology: a review of Bayesian, information-theoretic, and tactical approaches for predictive inference. Ecological Monographs
 }
 \seealso{
-\code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}
+\code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})
 }
 \author{
 Florian Hartig

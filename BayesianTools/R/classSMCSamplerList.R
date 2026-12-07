@@ -16,7 +16,8 @@ createSmcSamplerList <- function(...){
 
 #' @method summary smcSamplerList
 #' @author Florian Hartig
-#' @describeIn summary.smcSampler 
+#' @describeIn summary.smcSampler summary for a list of SMC samplers
+#' @export
 summary.smcSamplerList <- function(object, ...){
   sample = getSample(object, parametersOnly = T, ...)
   summary(sample)
@@ -24,7 +25,7 @@ summary.smcSamplerList <- function(object, ...){
 
 #' @method print smcSamplerList
 #' @author Florian Hartig
-#' @describeIn print.smcSampler 
+#' @describeIn print.smcSampler print for a list of SMC samplers
 #' @export
 print.smcSamplerList <- function(x, ...){
   print("smcSamplerList - you can use the following methods to summarize, plot or reduce this class:")
@@ -32,7 +33,7 @@ print.smcSamplerList <- function(x, ...){
 }
 
 #' @method plot smcSamplerList
-#' @describeIn plot.smcSampler 
+#' @describeIn plot.smcSampler plot for a list of SMC samplers
 #' @export
 plot.smcSamplerList <- function(x, ...){
   marginalPlot(x, ...)

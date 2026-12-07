@@ -46,6 +46,14 @@ test_that("mutation steps work with a bounded prior", {
   }
 })
 
+test_that("SMC works for one parameter", {
+  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
+  set.seed(7)
+  out <- runMCMC(bs, "SMC", list(initialParticles = 300, resamplingSteps = 2, message = FALSE))
+  expect_equal(dim(getSample(out)), c(300, 1))
+  expect_equal(ncol(getSample(out, parametersOnly = FALSE)), 4)
+})
+
 test_that("resampling algorithms select particles proportional to the weights", {
   set.seed(4)
   w <- c(0.5, 0.3, 0.2, rep(0, 7))

@@ -10,11 +10,11 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
   if(is.null(end)) end = nrow(sampler$particles)
   
   if(parametersOnly == T) {
-    out = sampler$particles[start:end,] 
+    out = sampler$particles[start:end, , drop = FALSE] # drop = FALSE for one parameter
     if(!is.null(sampler$setup$names)) colnames(out) = sampler$setup$names
   }
   else {
-    out = cbind(sampler$particles[start:end,] , sampler$posterior[start:end,] )
+    out = cbind(sampler$particles[start:end, , drop = FALSE], sampler$posterior[start:end, , drop = FALSE])
     if(!is.null(sampler$setup$names)) colnames(out) = c(sampler$setup$names, "Lposterior", "Llikelihood", "Lprior")
   }
   
@@ -26,7 +26,7 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
   if(is.null(thin) || thin == F || thin < 1) thin = 1
   if (! thin == 1){
     sel = seq(1,dim(out)[1], by = thin )
-    out = out[sel,]
+    out = out[sel, , drop = FALSE]
   }
   # Sample size
   if(thin == 1 && !is.null(numSamples)){
@@ -36,12 +36,12 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
     }
     if (numSamples < 1) numSamples = 1;
     sel <- seq(1,dim(out)[1], len = numSamples)
-    out <- out[sel,] 
+    out <- out[sel, , drop = FALSE]
   }
   
   #############
   
-  if (!is.null(whichParameters)) out = out[,whichParameters]
+  if (!is.null(whichParameters)) out = out[, whichParameters, drop = FALSE]
   
   if(reportDiagnostics == T){
     return(list(chain = out, start = start, end = end, thin = thin))
@@ -58,7 +58,8 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
 #' @export
 summary.smcSampler<- function(object, ...){
   sampler <- object
-  print("SMC sampler output")
+  cat("# SMC sampler output:", nrow(sampler$particles), "particles,", length(sampler$info$exponents), "iterations\n")
+  if(!is.null(sampler$info$logZ)) cat("# Log marginal likelihood (info$logZ):", round(sampler$info$logZ, 3), "\n")
   runtime <- getRuntime(sampler)[3]
   if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.", "\n")
   summary(getSample(sampler, ...))
@@ -67,8 +68,8 @@ summary.smcSampler<- function(object, ...){
 #' Plots of smcSampler output
 #' 
 #' @description Plots smcSampler output
-#' @param x object of class mcmcSampler or mcmcSamplerList
-#' @param ... additional options passed to tracePlot
+#' @param x object of class smcSampler or smcSamplerList
+#' @param ... additional options passed to marginalPlot
 #' @method plot smcSampler
 #' @export
 #' 
@@ -79,7 +80,7 @@ plot.smcSampler<- function(x, ...){
 #' Print of smcSampler output
 #' @description
 #' Print smcSampler output
-#' @param x object of class mcmcSampler or mcmcSamplerList
+#' @param x object of class smcSampler or smcSamplerList
 #' @param ... additional options 
 #' @author Florian Hartig
 #' @method print smcSampler

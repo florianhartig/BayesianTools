@@ -1,12 +1,14 @@
 ## Example for the use of SMC
 # The SMC evaluates the likelihood for all particles at once, which makes it
-# useful for parallel computing. For demonstration, we write a likelihood that
-# reports the number of parameter combinations it is called with
+# useful for parallel computing. With parallel = "external", the likelihood
+# receives a matrix of parameters (rows = particles) and returns one value per
+# row; here we also count how often it is called
 
 MultiNomialNoCor <- generateTestDensityMultiNormal(sigma = "no correlation")
 
+nCalls <- 0
 parallelLL <- function(parMatrix){
-  print(paste("Calling likelihood with", nrow(parMatrix), "parameter combinations"))
+  nCalls <<- nCalls + 1
   apply(parMatrix, 1, MultiNomialNoCor)
 }
 
@@ -17,14 +19,23 @@ bayesianSetup <- createBayesianSetup(likelihood = parallelLL, lower = rep(-10, 3
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC",
                settings = list(initialParticles = 500))
 summary(out)
-out$info$exponents # tempering exponents of the iterations
-out$info$logZ # estimated log marginal likelihood
+nCalls # number of calls of the likelihood (each with a matrix of particles)
+
+# Information on the run
+plot(out$info$exponents, type = "b") # tempering exponents of the iterations
+out$info$acceptance # acceptance rates of the mutation steps, should not be close to 0
+out$info$survivingParticles # unique particles after resampling
+out$info$logZ # estimated log marginal likelihood; the likelihood is normalized
+              # and the prior uniform on [-10, 10]^3, so the true value is log(1/20^3) = -8.99
 
 # Importance resampling from the prior (SIR): one step to the posterior,
 # no mutation steps
 settings <- list(initialParticles = 1000, ess.limit = 1e-10,
                  resamplingSteps = 0, lastMutateSteps = 0)
 out1 <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
+summary(out1)
+# distance between the SMC and the SIR sample, see ?getSampleDistance
+getSampleDistance(out$particles, out1$particles, type = "D")
 
 \dontrun{
 

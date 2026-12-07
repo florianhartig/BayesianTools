@@ -48,6 +48,7 @@ Minor changes
 - runMCMC(sampler = "Twalk") no longer warns that the Twalk is discouraged because of numeric instability, as the cause was fixed (#67).
 - likelihoodAR1(): the help now states that sd is the innovation sd, not the marginal sd (#259).
 - Vignette InterfacingAModel: new example for running several MCMCs on parallel workers with a likelihood factory (#275).
+- runMCMC(sampler = "SMC") now also works for models with one parameter; getSample() of SMC output no longer fails in this case.
 
 # BayesianTools 0.1.9
 
