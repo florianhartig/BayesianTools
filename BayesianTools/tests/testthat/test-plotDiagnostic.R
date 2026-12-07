@@ -31,3 +31,10 @@ testthat::test_that("plotDiagnostic(plotWAIC = TRUE) computes WAIC for a point-w
   plotDiagnostic(out, plotWAIC = TRUE, plotPSRF = FALSE)
   testthat::expect_gt(nWAIC, 0)
 })
+
+
+testthat::test_that("plotDiagnostic() and gelmanDiagnostics() refuse SMC output", {
+  out <- runMCMC(bayesianSetup, "SMC", list(initialParticles = 100, message = FALSE))
+  testthat::expect_error(plotDiagnostic(out), "SMC output")
+  testthat::expect_error(gelmanDiagnostics(out), "SMC output")
+})

@@ -18,7 +18,7 @@ plotDiagnostic(
 )
 }
 \arguments{
-\item{out}{object of class "bayesianOutput"}
+\item{out}{object of class "bayesianOutput" from an MCMC sampler (SMC output is refused)}
 
 \item{start}{start value for calculating DIC, WAIC, mPSRF and PSRF, default = 50}
 

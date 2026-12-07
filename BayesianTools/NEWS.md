@@ -19,6 +19,7 @@ Bugfixes
 - getPredictiveIntervals(), plotTimeSeriesResults(): wrong prediction intervals after thinning (#298).
 - marginalPlot(whichParameters): the prior of the first parameters was drawn instead of the prior of the selected ones (#297).
 - plotDiagnostic() failed for an mcmcSamplerList and ignored plotWAIC = TRUE; for a single chain PSRF is skipped with a message (#297).
+- plotDiagnostic() and gelmanDiagnostics() now refuse SMC output with a clear error instead of failing with an obscure one.
 - calibrationTest() did not test calibration; it now ranks each prior draw in its own posterior, so p-values and plots change (#296).
 - getSample(): samples with one parameter lost the matrix dimension, breaking WAIC() and marginalLikelihood(method = "Bridge") (#294).
 - getSample(coda = TRUE): wrong coda time attributes with thin or numSamples (#294).

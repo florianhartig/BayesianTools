@@ -1,7 +1,7 @@
 #' @author Maximilian Pichler
 #' @title Diagnostic Plot
 #' @description  This function plots the DIC, WAIC, mPSRF, PSRF(with upper C.I.) and traces of the parameters in dependence of iterations. DIC, WAIC are plotted separately for the chains and the trace plots also for the internal chains.
-#' @param out object of class "bayesianOutput"
+#' @param out object of class "bayesianOutput" from an MCMC sampler (SMC output is refused)
 #' @param start start value for calculating DIC, WAIC, mPSRF and PSRF, default = 50
 #' @param numSamples for calculating WAIC, default = 100 because of high computational costs
 #' @param window plot range to show, vector of percents or only one value as start value for the window
@@ -21,6 +21,7 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   
   
   if(!"bayesianOutput" %in% class(out)) stop("Wrong input, object of class bayesianOutput required. see runMCMC()")
+  if(inherits(out, c("smcSampler", "smcSamplerList"))) stop("plotDiagnostic() diagnoses MCMC chains and cannot be applied to SMC output.")
   
   calcWAIC <- TRUE
   
