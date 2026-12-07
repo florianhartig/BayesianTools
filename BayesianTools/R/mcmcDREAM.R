@@ -99,7 +99,7 @@ DREAM <- function(bayesianSetup,   settings = list(
     if(is.function(settings$startValue)){
       X = settings$startValue()
     }
-    if(class(settings$startValue)[1] == "numeric"){
+    if(is.numeric(settings$startValue) && !is.matrix(settings$startValue)){
       X = bayesianSetup$prior$sampler(settings$startValue)
     }
     if(is.matrix(settings$startValue)) X <- settings$startValue

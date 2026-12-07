@@ -3,8 +3,8 @@
 #' @description This function creates a general user-defined prior class. Note that there are specialized function available for specific prior classes, see details. 
 #' 
 #' @author Florian Hartig
-#' @param density prior density
-#' @param sampler Sampling function for density (optional)
+#' @param density prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite
+#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given, a uniform sampler on lower / upper is used
 #' @param lower vector with lower bounds of parameters
 #' @param upper vector with upper bounds of parameter
 #' @param best vector with "best" parameter values
@@ -33,14 +33,24 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   # case density is a Bayesian Posterior
   if(inherits(density,"bayesianOutput")) return(createPriorDensity(density, lower = lower, upper = upper, best = best))
   
-  if(! is.null(lower) & ! is.null(upper)) if(any(lower > upper)) stop("prior with lower values > upper")
+  if(! is.null(lower) & ! is.null(upper)){
+    len = getPriorLength(lower, upper)
+    lower = rep(lower, length.out = len)
+    upper = rep(upper, length.out = len)
+    if(any(lower > upper)) stop("prior with lower values > upper")
+  }
   
   if(is.null(best) & ! is.null(lower) & ! is.null(upper)) best = (upper + lower) / 2
   
-  # if no density is provided 
+  # if no density is provided: uniform on lower / upper, normalised if the bounds are finite
   if (is.null(density)){
+    logDensity = 0
+    if(! is.null(lower) & ! is.null(upper)){
+      range = upper - lower
+      if(all(is.finite(range))) logDensity = - sum(log(range[range > 0])) # fixed parameters (lower == upper) are not normalised
+    }
     density <- function(x){
-      return(0) 
+      return(logDensity) 
     }
   }
 
@@ -78,12 +88,11 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   
   # Check and parallelize the sampler
   # if no sampler is passed, but lower and upper, generate uniform sampler
-  if (is.null(sampler) && !is.null(lower) && !is.null(upper)) {
-    sampler <- function(n = 1) {
-      runif(n, lower, upper)
-    }
+  if (is.null(sampler) && !is.null(lower) && !is.null(upper) && all(is.finite(c(lower, upper)))) {
+    sampler <- function() runif(length(lower), lower, upper) # one value per parameter, not one in total
   } 
   
+  npar <- NULL
   if(!is.null(sampler)){
     npar <- length(sampler())
     parallelSampler <- function(n=NULL){
@@ -96,12 +105,14 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       return(out)
     }
   } else parallelSampler = function(n = NULL){
-   stop("Attept to call the sampling function of the prior, although this function has not been provided in the Bayesian setup. A likely cause of this error is that you use a function or sampling algorithm that tries to sample from the prior. Either change the settings of your function, or provide a sampling function in your BayesianSetup (see ?createBayesianSetup, and ?createPrior)") 
+   stop("Attempt to call the sampling function of the prior, although this function has not been provided in the Bayesian setup. A likely cause of this error is that you use a function or sampling algorithm that tries to sample from the prior. Either change the settings of your function, or provide a sampling function in your BayesianSetup (see ?createBayesianSetup, and ?createPrior)") 
   }
   
   checkPrior <- function(x = NULL, z = FALSE){
     if(is.null(x)) x <- parallelSampler(1000)
     if(is.function(x)) x <- x()
+    # a single start vector is checked as a one-row matrix (#293); other non-matrix values (e.g. the number of chains or Z rows for DE / DREAM) check the prior sampler instead
+    if(!z && is.numeric(x) && is.null(dim(x)) && isTRUE(length(x) == npar)) x <- matrix(x, nrow = 1)
     if(!is.matrix(x)) x <- parallelSampler(1000)
     check <- parallelDensity(x)
       if(any(is.infinite(check))) {
@@ -123,19 +134,20 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
 #' @param lower vector of lower prior range for all parameters
 #' @param upper vector of upper prior range for all parameters
 #' @param best vector with "best" values for all parameters
+#' @details Arguments of length 1 are recycled to the number of parameters.
 #' @note for details see \code{\link{createPrior}}
 #' @seealso \code{\link{createPriorDensity}}, \code{\link{createPrior}}, \code{\link{createBetaPrior}}, \code{\link{createTruncatedNormalPrior}}, \code{\link{createBayesianSetup}} 
 #' @example /inst/examples/createPrior.R
 #' @export
 createUniformPrior<- function(lower, upper, best = NULL){
-  len = length(lower)
+  if(any(!is.finite(c(lower, upper)))) stop("createUniformPrior requires finite lower and upper bounds")
+  len = getPriorLength(lower, upper)
   density <- function(x){
     if (length(x) != len) stop("parameter vector does not match prior")
     else return(sum(dunif(x, min = lower, max = upper, log = T)))
   }
-  sampler <- function() runif(len, lower, upper)
-  
-  out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper, best = best)
+  # createPrior builds the uniform sampler
+  out <- createPrior(density = density, lower = lower, upper = upper, best = best)
   return(out)
 }
 
@@ -146,6 +158,7 @@ createUniformPrior<- function(lower, upper, best = NULL){
 #' @param sd sdandard deviation
 #' @param lower vector of lower prior range for all parameters
 #' @param upper vector of upper prior range for all parameters
+#' @details Arguments of length 1 are recycled to the number of parameters.
 #' @note for details see \code{\link{createPrior}}
 #' @seealso \code{\link{createPriorDensity}} \cr
 #'          \code{\link{createPrior}} \cr
@@ -155,13 +168,15 @@ createUniformPrior<- function(lower, upper, best = NULL){
 #' @export
 #' @example /inst/examples/createPrior.R
 createTruncatedNormalPrior<- function(mean, sd, lower, upper){
-  len = length(mean)
+  len = getPriorLength(mean, sd, lower, upper)
+  lower = rep(lower, length.out = len)
+  upper = rep(upper, length.out = len)
   density <- function(x){
     if (length(x) != len) stop("parameter vector does not match prior")
     else return(sum(msm::dtnorm(x, mean = mean, sd = sd, lower = lower, upper = upper, log = T)))
   }
   sampler <- function(){
-    msm::rtnorm(n = length(mean), mean = mean, sd = sd, lower = lower, upper = upper)
+    msm::rtnorm(n = len, mean = mean, sd = sd, lower = lower, upper = upper)
   }
   out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper)
   return(out)
@@ -175,7 +190,7 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
 #' @param upper upper values for the parameters
 #' @param lower lower values for the parameters
 #' @note for details see \code{\link{createPrior}}
-#' @details This creates a beta prior, assuming that lower / upper values for parameters are are fixed. The beta is the calculated relative to this lower / upper space. 
+#' @details This creates a beta prior, assuming that lower / upper values for parameters are fixed. The beta is the calculated relative to this lower / upper space, and the density is normalised between lower and upper. Arguments of length 1 are recycled to the number of parameters.
 #' @seealso \code{\link{createPriorDensity}} \cr
 #'          \code{\link{createPrior}} \cr
 #'          \code{\link{createTruncatedNormalPrior}} \cr
@@ -184,13 +199,16 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
 #' @example /inst/examples/createPrior.R
 #' @export
 createBetaPrior<- function(a, b, lower=0, upper=1){
-  len = length(lower)
-  if (! any(upper > lower)) stop("wrong values in beta prior")
+  len = getPriorLength(a, b, lower, upper)
+  lower = rep(lower, length.out = len)
+  upper = rep(upper, length.out = len)
+  if (! all(upper > lower)) stop("wrong values in beta prior")
   range = upper - lower
+  logRange = sum(log(range)) # Jacobian of the rescaling to [0, 1], normalises the density on [lower, upper] (#293)
   density <- function(x){
-    x = (x - lower) / range
     if (length(x) != len) stop("parameter vector does not match prior")
-    else return(sum( dbeta(x, shape1 = a, shape2 = b, log=T) ))
+    x = (x - lower) / range
+    return(sum( dbeta(x, shape1 = a, shape2 = b, log=T) ) - logRange)
   }
   sampler <- function(){
     out = rbeta(n = len, shape1 = a, shape2 = b)
@@ -199,6 +217,15 @@ createBetaPrior<- function(a, b, lower=0, upper=1){
   }
   out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper)
   return(out)
+}
+
+
+# Number of parameters of a prior from its arguments; arguments of length 1 are recycled, NULL arguments are ignored
+getPriorLength <- function(...){
+  lens = lengths(Filter(Negate(is.null), list(...)))
+  len = max(lens)
+  if(! all(lens %in% c(1, len))) stop("prior arguments must have length 1 or the number of parameters")
+  return(len)
 }
 
 
@@ -239,6 +266,9 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
     nPars = ncol(x)
     covar = cov(x) * scaling^2
     mean = apply(x, 2, mean)
+    getPriorLength(mean, lower, upper) # checks the lengths of lower / upper
+    if(!is.null(lower)) lower = rep(lower, length.out = nPars)
+    if(!is.null(upper)) upper = rep(upper, length.out = nPars)
     if(is.null(lower)) lower = rep(-Inf, length = length(mean))
     if(is.null(upper)) upper = rep(Inf, length = length(mean))
     
@@ -273,8 +303,8 @@ print.prior <- function(x, ...){
   
   prior = x
   info = c( "lower", "upper","best")
-  maxPar =  max(length(prior$lower),length(prior$lupper))
-  if(maxPar == 0) maxPar = ncol(prior$sampler())
+  maxPar =  max(length(prior$lower),length(prior$upper))
+  if(maxPar == 0) maxPar = length(prior$sampler())
   priorInfo = data.frame(matrix(NA, ncol = 3, nrow = maxPar))
   colnames(priorInfo) = info
   for(i in 1:3) if(!is.null(prior[[info[i]]])) priorInfo[,i] <- prior[[info[i]]]

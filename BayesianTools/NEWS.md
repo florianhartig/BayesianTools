@@ -33,6 +33,12 @@ Bugfixes
 - getSample(): numSamples was ignored for data.frames, for coda objects with coda = TRUE, and whenever thin was not 1, including the default thin = "auto" of matrices and coda objects with 2000 or more rows (#176, #154)
 - getSample(numSamples): samplers with several chains (e.g. DEzs) and mcmcSamplerLists returned more samples than requested (e.g. 1008 instead of 1000); with coda = FALSE exactly numSamples are now returned. The message about rounding for coda = TRUE is shown once (#154)
 - gelmanDiagnostics(plot = TRUE) stopped with "invalid 'type' (closure) of argument" when bin.width was given for coda::gelman.plot()
+- createPrior() with lower / upper but without a sampler, and createBayesianSetup(prior = <function>, lower, upper): the uniform sampler returned only one value, so the setup had one parameter and runMCMC ran silently in one dimension. It now returns one value per parameter. For infinite bounds, createPrior() no longer builds a uniform sampler that returns NaN (calling the prior sampler, e.g. in createBayesianSetup(prior = <function>, lower, upper), then stops with the message that no sampling function is provided), and createUniformPrior() and createBayesianSetup(lower, upper) stop with an error.
+- createBetaPrior() with lower / upper other than 0 / 1, and createPrior(lower, upper) without a density: the prior density was not normalised, so marginal likelihoods were off by the log of the parameter ranges. Values of the prior density and marginal likelihoods change for such priors. createBetaPrior() checked the bounds with any() instead of all() (#293).
+- checkStart() of a prior, used by runMCMC(), ignored start values given as a vector, so a start vector outside the prior gave no warning (#293).
+- createUniformPrior(), createTruncatedNormalPrior(), createBetaPrior(), createPrior(), createPriorDensity(): arguments of length 1 are recycled to the number of parameters (e.g. createBetaPrior(a = c(2, 2, 2), b = 3) gave a prior with one parameter); other wrong lengths give an error.
+- print() of a prior without lower / upper failed.
+- DE, DEzs, DREAM, DREAMzs: an integer number of chains (e.g. startValue = 10L) or of Z rows failed with "object 'X' not found".
 
 Major changes
 
