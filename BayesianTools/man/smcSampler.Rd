@@ -105,9 +105,9 @@ parallelLL <- function(parMatrix){
 bayesianSetup <- createBayesianSetup(likelihood = parallelLL, lower = rep(-10, 3),
                                      upper = rep(10, 3), parallel = "external")
 
-# Sequential Monte Carlo with default settings
+# Sequential Monte Carlo; fewer mutation steps than the default to keep the example fast
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC",
-               settings = list(initialParticles = 500))
+               settings = list(initialParticles = 500, resamplingSteps = 3, lastMutateSteps = 2))
 summary(out)
 nCalls # number of calls of the likelihood (each with a matrix of particles)
 
