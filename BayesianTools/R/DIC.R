@@ -33,7 +33,7 @@
 
 #' Deviance information criterion
 #' @author Florian Hartig
-#' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, or mcmcList) 
+#' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList) 
 #' @param ... further arguments passed to \code{\link{getSample}}
 #' @references Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. J. Roy. Stat. Soc. B, 64, 583-639.\cr\cr
 #' Gelman, A.; Hwang, J. & Vehtari, A. (2014) Understanding predictive information criteria for Bayesian models. Statistics and Computing, Springer US, 24, 997-1016-.
@@ -51,11 +51,11 @@ DIC <- function(sampler, ...){
   
   draw = getSample(sampler, parametersOnly = F, ...)
   
-  if(class(sampler)[1] %in% c("mcmcSamplerList", "smcSamplerList")) sampler = sampler[[1]]
+  setup <- getSetup(sampler)
   
-  x = draw[,1:sampler$setup$numPars]
-  lik = draw[,sampler$setup$numPars+2]
-  lik.fun = sampler$setup$likelihood$density
+  x = draw[,1:setup$numPars]
+  lik = draw[,setup$numPars+2]
+  lik.fun = setup$likelihood$density
   
   D.bar <- -2*mean(lik)
   if(is.vector(x)) theta.bar = mean(x) else theta.bar <- apply(x,2,mean)

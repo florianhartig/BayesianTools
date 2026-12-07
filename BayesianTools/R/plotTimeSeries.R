@@ -88,8 +88,7 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
     else stop("wrong type given to variable sampler")    
   }else if (prior == TRUE){
     if(inherits(sampler,"bayesianOutput")) {
-      if(inherits(sampler, "mcmcSamplerList")) parMatrix = sampler[[1]]$setup$prior$sampler(1000)
-      else parMatrix <- sampler$setup$prior$sampler(1000)
+      parMatrix <- getSetup(sampler)$prior$sampler(1000)
     } else {
       stop("prior==TRUE is only available for sampler of type bayesianOutput") 
     }

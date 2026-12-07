@@ -7,7 +7,7 @@
 MAP(bayesianOutput, ...)
 }
 \arguments{
-\item{bayesianOutput}{an object of class BayesianOutput (mcmcSampler, smcSampler, or mcmcList)}
+\item{bayesianOutput}{an object of class BayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList)}
 
 \item{...}{optional values to be passed on the the getSample function}
 }

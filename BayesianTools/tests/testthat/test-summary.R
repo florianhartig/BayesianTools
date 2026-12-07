@@ -33,3 +33,13 @@ test_that("MAP() and summary() work for convertCoda() objects without info", {
   expect_true(any(grepl("psf", txt)))
   expect_false(any(grepl("not computed", txt)))
 })
+
+test_that("MAP(), DIC(), WAIC() and plotTimeSeriesResults(prior = TRUE) work for an smcSamplerList", {
+  bs <- createBayesianSetup(function(x, sum = TRUE) { v <- dnorm(x, log = TRUE); if (sum) sum(v) else v }, lower = c(-5, -5), upper = c(5, 5))
+  L <- createSmcSamplerList(runMCMC(bs, "SMC", list(message = FALSE)), runMCMC(bs, "SMC", list(message = FALSE)))
+  expect_length(MAP(L)$parametersMAP, 2)
+  expect_true(is.finite(DIC(L)$DIC))
+  expect_true(is.finite(WAIC(L, numSamples = 100)$WAIC1))
+  pdf(NULL); on.exit(dev.off())
+  expect_error(suppressWarnings(plotTimeSeriesResults(L, model = function(p) rep(p[1], 10), observed = rnorm(10), prior = TRUE)), NA)
+})

@@ -39,6 +39,7 @@ Bugfixes
 - parallel = TRUE or a number of cores: a likelihood error on a worker stopped the run; it now gives -Inf with a message (#300).
 - summary(): start and end were ignored for MAP, DIC, correlations and Gelman-Rubin (#295).
 - MAP() and summary() failed or returned empty values for convertCoda() objects without posterior values; the MAP is now NA with a warning.
+- MAP(), WAIC() and plotTimeSeriesResults(prior = TRUE) failed for an smcSamplerList.
 
 Major changes
 
