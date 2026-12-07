@@ -4,7 +4,7 @@
 #' @param settings list with parameter settings
 #' @param startValue (optional) either a matrix with start population, a number defining the number of chains to be run or a function that samples a starting population.
 #' @param iterations number of function evaluations.
-#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
+#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param f scaling factor gamma
 #' @param eps small number to avoid singularity
@@ -119,15 +119,17 @@ DE <- function(bayesianSetup,
   
   if (n.iter < 2) stop ("The total number of iterations must be greater than the number of parameters to fit times 3.")
   
-  lChain <- ceiling((n.iter - burnin)/settings$thin)+1
+  rec <- recordSchedule(n.iter, burnin, settings$thin) # generation 1 is the start population
+  firstIter <- if(restart) 1 else 2 # a continued run adds n.iter generations (#306)
+  keepStart <- !restart && burnin == 0 # start values are only recorded without burn-in (#289)
   #pChain <- array(NA, dim=c(n.iter*Npop, Npar+3))
   
-  pChain <- array(NA, dim=c(lChain, Npar+3, Npop))
+  pChain <- array(NA, dim=c(keepStart + sum(rec[firstIter:n.iter]), Npar+3, Npop))
   
   
   colnames(pChain) <- c(setup$names, "LP", "LL", "LPr")
   
-  counter <- 1
+  counter <- as.integer(keepStart)
   iseq <- 1:Npop
 
   
@@ -137,7 +139,7 @@ DE <- function(bayesianSetup,
   logfitness_X <- FUN(X, returnAll = T)
   
   # Write first values in chain
-  pChain[1,,] <- t(cbind(X,logfitness_X))
+  if(keepStart) pChain[1,,] <- t(cbind(X,logfitness_X))
   
   # Print adjusted iterations
  # cat("Iterations adjusted to", n.iter*Npop,"to fit settings", "\n")
@@ -147,18 +149,16 @@ DE <- function(bayesianSetup,
   currentChain <- settings$currentChain
   iterations <- settings$iterations
   
-  for (iter in 2:n.iter) {
+  for (iter in firstIter:n.iter) {
     
     if (iter%%10) F_cur = F2 else F_cur = F1
 
     
     if(blocks){
       ### Update the groups. 
-      # fixes #209: correlation groups are postponed until 3 samples (after the burn-in) are recorded;
-      # after a burn-in, row 1 (start values) is not part of the sample
-      first <- if(burnin > 0 && counter > 1) 2 else 1
-      if(iter >= nextGroupUpdate && (blockUpdateType != "correlation" || counter - first >= 2)){
-        blockSettings <- updateGroups(chain = pChain[first:counter,, , drop = FALSE], blockUpdate)
+      # fixes #209: correlation groups are postponed until 3 samples (after the burn-in) are recorded
+      if(iter >= nextGroupUpdate && (blockUpdateType != "correlation" || counter >= 3)){
+        blockSettings <- updateGroups(chain = pChain[seq_len(counter),, , drop = FALSE], blockUpdate)
         BlockStart <- TRUE
         nextGroupUpdate <- if(groupIntervall > 0) groupStart + (floor((iter - groupStart)/groupIntervall) + 1)*groupIntervall else Inf # groupIntervall = 0: groups are computed once
       }
@@ -186,7 +186,7 @@ DE <- function(bayesianSetup,
         }
       }
     } #iseq
-    if ((iter > burnin) && (iter %% settings$thin == 0) ) { # retain sample
+    if(rec[iter]){ # retain sample
       counter <- counter+1
       pChain[counter,,] <- t(cbind(X,logfitness_X))
       
@@ -201,12 +201,9 @@ DE <- function(bayesianSetup,
     }
 
   } # n.iter
-  iterationsOld <- 0
-  
-  pChain <- pChain[1:counter,,]
   
   if(restart){ # Combine chains
-    newchains <- array(NA, dim = c((counter+nrow(bayesianSetup$chain[[1]])), (Npar+3), Npop))
+    newchains <- array(NA, dim = c((counter+nrow(bayesianSetup$chain[[1]])), (Npar+3), Npop), dimnames = list(NULL, colnames(pChain), NULL))
     
     for(i in 1:Npop){
       for(k in 1:(Npar+3)){
@@ -218,7 +215,7 @@ DE <- function(bayesianSetup,
   
 
 
-  pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(pChain[,1:(Npar+3),i])))
+  pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(matrix(pChain[,1:(Npar+3),i], ncol = Npar+3, dimnames = dimnames(pChain)[1:2])))) # a single recorded row stays a matrix
   
   
   list(Draws = pChain, X = as.matrix(X[,1:Npar]))

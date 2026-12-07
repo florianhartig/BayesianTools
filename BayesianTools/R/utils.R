@@ -29,6 +29,19 @@ scaleMatrix <- function(mat, min, max){
 }
 
 
+#' Iterations recorded by an MCMC sampler
+#' @param iterations number of iterations of this call
+#' @param burnin number of iterations of this call that are not recorded
+#' @param thin thinning interval
+#' @param done number of iterations of previous calls (when a run is continued)
+#' @return logical vector of length iterations; element k says whether iteration done + k is recorded. A continued run thus keeps the thinning of one long run.
+#' @keywords internal
+recordSchedule <- function(iterations, burnin = 0, thin = 1, done = 0){
+  k <- seq_len(iterations)
+  k > burnin & (done + k) %% thin == 0
+}
+
+
 #' Function to calculate the metropolis ratio
 #' @author Florian Hartig
 #' @param LP2 log posterior old position

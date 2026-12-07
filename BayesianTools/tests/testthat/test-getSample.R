@@ -2,10 +2,10 @@ set.seed(1)
 y <- rnorm(20)
 bs1 <- createBayesianSetup(function(x, sum = TRUE) {
   l <- dnorm(y, x[1], 1, log = TRUE); if (sum) sum(l) else l }, lower = -5, upper = 5)
-out1 <- runMCMC(bs1, "Metropolis", list(iterations = 2000, message = FALSE))
+out1 <- runMCMC(bs1, "Metropolis", list(iterations = 1999, message = FALSE)) # 2000 rows: start value + 1999 iterations
 
 bs2 <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
-out2 <- runMCMC(bs2, "Metropolis", list(iterations = 2000, message = FALSE))
+out2 <- runMCMC(bs2, "Metropolis", list(iterations = 1999, message = FALSE))
 dz <- runMCMC(bs2, "DEzs", list(iterations = 3000, message = FALSE)) # 3 internal chains of 1000
 smc <- runMCMC(bs2, "SMC", list(initialParticles = 200))
 

@@ -26,14 +26,14 @@ The runMCMC function can be started with either one of
 \enumerate{
 \item an object of class BayesianSetup with prior and likelihood function (created with \code{\link{createBayesianSetup}}). check if appropriate parallelization options are used - many samplers can make use of parallelization if this option is activated when the class is created.
 \item a log posterior or other target function,
-\item an object of class BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run.
+\item an object of class BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning (for DE and DREAM samplers, the thinning restarts with the continued run).
 }
 
 Settings for the sampler are provides as a list. You can see the default values by running \code{\link{applySettingsDefault}} with the respective sampler name. The following settings can be used for all MCMCs:
 \itemize{
 \item startValue (no default) start values for the MCMC. Note that DE family samplers require a matrix of start values. If startvalues are not provided, they are sampled from the prior.
 \item iterations (10000) the MCMC iterations
-\item burnin (0) burnin
+\item burnin (0) number of iterations that are not recorded. When a run is continued, the burn-in is not applied again unless burnin is given in settings
 \item thin (1) thinning while sampling
 \item consoleUpdates (100) update frequency for console updates
 \item parallel (NULL) whether parallelization is to be used

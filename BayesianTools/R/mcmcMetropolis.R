@@ -6,10 +6,10 @@
 #' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling
 #' @param proposalGenerator optional, proposalgenerator object (see \code{\link{createProposalGenerator}})
 #' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(mcmcSampler$settings$DRlevels -1)
-#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
+#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param consoleUpdates integer, determines the frequency with which sampler progress is printed to the console
-#' @param adapt logical, determines whether an adaptive algorithm should be implemented. Default is TRUE.
+#' @param adapt logical, determines whether an adaptive algorithm should be implemented. Default is TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.
 #' @param adaptationInterval integer, determines the interval  of the adaption if adapt = TRUE.
 #' @param adaptationNotBefore integer, determines the start value for the adaption if adapt = TRUE.
 #' @param DRlevels integer, determines the number of levels for a delayed rejection sampler. Default is 1, which means no delayed rejection is used.
@@ -88,6 +88,8 @@ Metropolis <- function(bayesianSetup,
     settings = settings,
     current = current,
     currentLP = currentLP,
+    currentEval = chain[1, (bayesianSetup$numPars+1):(bayesianSetup$numPars+3)],
+    iterationsDone = 0,
     chain = chain, 
     proposalGenerator = proposalGenerator,
     funEvals = 0,
@@ -112,23 +114,29 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   thin <- mcmcSampler$settings$thin
   
   CounterFunEvals = mcmcSampler$funEvals
-  CounterAccept = nrow(mcmcSampler$chain)*mcmcSampler$acceptanceRate
+  CounterAccept = CounterFunEvals*mcmcSampler$acceptanceRate
   
   if (mcmcSampler$settings$DRlevels > 2) stop("DRlevels > 2 currently not implemented")
   
+  # objects created before version 0.2.0 store neither the full current state nor the iterations done
+  if(is.null(mcmcSampler$currentEval)) mcmcSampler$currentEval = mcmcSampler$setup$posterior$density(mcmcSampler$current, returnAll = T)
+  done <- if(is.null(mcmcSampler$iterationsDone)) nrow(mcmcSampler$chain) else mcmcSampler$iterationsDone
+
+  # the start value (row 1) is only kept without burn-in (#289)
+  if(done == 0 && burnin > 0) mcmcSampler$chain = mcmcSampler$chain[0, , drop = FALSE]
+
   # Increase chain
-  lastvalue = nrow(mcmcSampler$chain)
-  mcmcSampler$chain = rbind(mcmcSampler$chain, array(dim = c(floor((iterations-burnin)/thin),mcmcSampler$setup$numPars+3)))
+  record <- recordSchedule(iterations, burnin, thin, done)
+  counter <- nrow(mcmcSampler$chain)
+  mcmcSampler$chain = rbind(mcmcSampler$chain, array(dim = c(sum(record), mcmcSampler$setup$numPars+3)))
   
   alpha = rep(NA, mcmcSampler$settings$DRlevels)
   proposalEval = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = 3)
   proposal = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = mcmcSampler$setup$numPars)
   
-  # Initialize counter for chain update
-  counter <- lastvalue
+  for (k in seq_len(iterations)){
   
-  for (i in lastvalue:(lastvalue+iterations-1)){
-  
+    i <- done + k # counts the iterations of all calls, as in one long run (#306)
     accepted = F
     
     if(is.null(mcmcSampler$settings$temperingFunction)) tempering = 1 else tempering = mcmcSampler$settings$temperingFunction(i)
@@ -158,22 +166,20 @@ sampleMetropolis <- function(mcmcSampler, iterations){
         accepted = T
         mcmcSampler$current = proposal[j,]
         mcmcSampler$currentLP = proposalEval[j,1]
-        if((i > (lastvalue+burnin)) && (i %% thin == 0) ){
-          counter <- counter+1
-        mcmcSampler$chain[counter,] = c(proposal[j,], proposalEval[j,])
-        }
+        mcmcSampler$currentEval = proposalEval[j,]
         break
       }
     }
-    if((accepted == F) && (i > (lastvalue+burnin)) && (i %% thin == 0)){
-      counter <- counter +1
-      mcmcSampler$chain[counter,] = mcmcSampler$chain[counter-1,]
+    # record the current state, not the last recorded row (fixes #288 for thin > 1)
+    if(record[k]){
+      counter <- counter + 1
+      mcmcSampler$chain[counter,] = c(mcmcSampler$current, mcmcSampler$currentEval)
     } 
     if(accepted == T) CounterAccept <- CounterAccept+1
     
-    # Proposal update
+    # Proposal update (from the recorded chain, also with thin > 1)
     
-    if(mcmcSampler$settings$adapt  == T & i > mcmcSampler$settings$adaptationNotBefore & i %% mcmcSampler$settings$adaptationInterval == 0 ){
+    if(mcmcSampler$settings$adapt  == T & i > mcmcSampler$settings$adaptationNotBefore & i %% mcmcSampler$settings$adaptationInterval == 0 & counter > 1){
       start = max(1, counter - mcmcSampler$settings$adaptationDepth)
       mcmcSampler$proposalGenerator = updateProposalGenerator(proposal = mcmcSampler$proposalGenerator, chain = mcmcSampler$chain[start:counter,1:mcmcSampler$setup$numPars], message = F)
     }
@@ -182,14 +188,13 @@ sampleMetropolis <- function(mcmcSampler, iterations){
     
     if(mcmcSampler$settings$message){
     if( i %% mcmcSampler$settings$consoleUpdates == 0 ) cat("\r","Running Metropolis-MCMC, chain ", 
-                                                            mcmcSampler$settings$currentChain, "iteration" ,i,"of",iterations,
-                                                            ". Current logp: ", mcmcSampler$chain[counter,mcmcSampler$setup$numPars+1]," Please wait!","\r")
+                                                            mcmcSampler$settings$currentChain, "iteration" ,k,"of",iterations,
+                                                            ". Current logp: ", mcmcSampler$currentLP," Please wait!","\r")
     flush.console()
   }
   }
   
-  # Make sure chain has right size TODO - why is this neccessary
-  mcmcSampler$chain <- mcmcSampler$chain[1:counter,]
+  mcmcSampler$iterationsDone <- done + iterations
   mcmcSampler$funEvals <- CounterFunEvals
   mcmcSampler$acceptanceRate <- CounterAccept/CounterFunEvals
   return(mcmcSampler)

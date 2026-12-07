@@ -26,7 +26,7 @@ DEzs(
 
 \item{pSnooker}{probability of Snooker update}
 
-\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain.}
+\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.}
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 

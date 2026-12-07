@@ -52,7 +52,9 @@ cases <- list(
   DEzs_parallelExt6 = list("DEzs", list(), "iid6", 1.5e5, parallel = "external"),
   DEzs_zUpdate10  = list("DEzs", list(zUpdateFrequency = 10), "mvn3", 1.5e5),
   DREAMzs_pCR     = list("DREAMzs", list(pCRupdate = TRUE), "mvn3", 1.5e5),
-  DREAMzs_thin5   = list("DREAMzs", list(thin = 5), "mvn3", 1.5e5)
+  DREAMzs_thin5   = list("DREAMzs", list(thin = 5), "mvn3", 1.5e5),
+  # added Dec 2026: adaptation from the thinned chain after #288 (needs the master commit that fixes #288 point 1)
+  AM_thin10       = list("AM", list(thin = 10), c("normal1", "mvn3"), 5e5)
 )
 allTargets <- c(allT, "iid6", "conjugate2")
 
