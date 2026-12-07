@@ -23,14 +23,9 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(!"bayesianOutput" %in% class(out)) stop("Wrong input, object of class bayesianOutput required. see runMCMC()")
   if(inherits(out, c("smcSampler", "smcSamplerList"))) stop("plotDiagnostic() diagnoses MCMC chains and cannot be applied to SMC output.")
   
-  calcWAIC <- TRUE
-  
   # WAIC needs a point-wise likelihood
-  if("mcmcSamplerList" %in% class(out) && !out[[1]]$setup$pwLikelihood) calcWAIC <- FALSE
-  
-  if("mcmcSampler" %in% class(out) && !out$setup$pwLikelihood)     calcWAIC <- FALSE
-  
-  if(!plotWAIC) calcWAIC <- FALSE
+  calcWAIC <- plotWAIC && getSetup(out)$pwLikelihood
+  if (plotWAIC && !calcWAIC) message("plotDiagnostic: WAIC needs a likelihood that can return point-wise values, plotWAIC is set to FALSE.")
   
   
   defaultGraphicParameters <- graphicParameters

@@ -30,6 +30,11 @@ testthat::test_that("plotDiagnostic(plotWAIC = TRUE) computes WAIC for a point-w
   testthat::local_mocked_bindings(WAIC = function(...) {nWAIC <<- nWAIC + 1; list(WAIC1 = 1)})
   plotDiagnostic(out, plotWAIC = TRUE, plotPSRF = FALSE)
   testthat::expect_gt(nWAIC, 0)
+  nWAIC <- 0
+  sumSetup <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
+  out <- runMCMC(sumSetup, "Metropolis", list(iterations = 300, message = FALSE))
+  testthat::expect_message(plotDiagnostic(out, plotWAIC = TRUE, plotPSRF = FALSE), "point-wise")
+  testthat::expect_equal(nWAIC, 0)
 })
 
 
