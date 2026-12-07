@@ -193,11 +193,11 @@ getSample(
 
 \item{coda}{if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.}
 
-\item{start}{for mcmc samplers, start value in the chain. For SMC samplers, start particle}
+\item{start}{for mcmc samplers, start value in the chain. For SMC samplers, start particle. Counted in rows of each chain (also for coda input), must be at least 1; non-integer values are rounded down}
 
-\item{end}{for mcmc samplers end value in the chain. For SMC samplers, end particle}
+\item{end}{for mcmc samplers end value in the chain. For SMC samplers, end particle. Counted in rows; must not be smaller than start; non-integer values are rounded down}
 
-\item{thin}{thinning parameter. Either an integer determining the thinning interval (default is 1; other numbers are rounded down) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.}
+\item{thin}{thinning parameter. Either an integer determining the thinning interval (non-integer values are rounded down; values < 1 mean no thinning) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.}
 
 \item{numSamples}{number of samples, drawn equally spaced from the (thinned) sample. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.}
 

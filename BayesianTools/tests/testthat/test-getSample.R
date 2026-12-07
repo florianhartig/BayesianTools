@@ -100,6 +100,7 @@ test_that("start, end and thin are checked", {
   expect_error(getSample(out2, start = 100, end = 50), "not greater than end")
   x <- getSample(out2, coda = TRUE, thin = 2.5)
   expect_equal(coda::thin(x), 2)
+  expect_equal(nrow(getSample(out2, start = 1.5, end = 4)), 4) # 1.5:4 gave 3 rows
   l <- createMcmcSamplerList(list(out2, runMCMC(bs2, "Metropolis", list(iterations = 1000, message = FALSE))))
   expect_error(getSample(l, coda = TRUE), "equal length")
 })
