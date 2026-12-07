@@ -4,7 +4,7 @@ marginalPlot <- function(x, ...) UseMethod("marginalPlot")
 
 #' Plot MCMC marginals
 #' @param x bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns
-#' @param prior if x is a bayesianOutput, T/F will determines whether the prior is drawn (default = T). If x is matrix or data.frame, a prior can be drawn if a matrix of prior draws with values as rows and parameters as columns can be provided here. 
+#' @param prior if x is a bayesianOutput, T/F will determines whether the prior is drawn (default = T). If x is matrix or data.frame, a prior can be drawn if a matrix of prior draws with values as rows and parameters as columns can be provided here. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is.
 #' @param xrange vector or matrix of plot ranges for the x-axis. If matrix, the rows must be parameters and the columns must be min and max values.
 #' @param type character, determes the plot type. Either 'd' for density plot, or 'v' for violin plot
 #' @param singlePanel logical, determines whether the parameter should be plotted in a single panel or each in its own panel
@@ -18,13 +18,12 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   
   posteriorMat <- getSample(x, parametersOnly = TRUE, ...)
   
-  # checking for which
-  args <- list(...)   
-  if("which" %in% names(args))
-    which = args$which
-  else
-    which = 1:ncol(posteriorMat)
-  
+  # parameters selected for getSample; abbreviations such as which = partially match whichParameters there
+  args <- list(...)
+  wp <- as.character(names(args))
+  wp <- wp[nzchar(wp) & startsWith("whichParameters", wp)]
+  whichParameters <- if (length(wp)) args[[wp[1]]]
+
   # check prior
   if ('bayesianOutput' %in% class(x)) {
     
@@ -51,7 +50,12 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   }
 
   if (!is.null(priorMat)) {
-    priorMat = priorMat[,which,drop=F]
+    # fixes #297 (prior of the parameters selected by whichParameters, not of the first ones)
+    nParAll <- if ('bayesianOutput' %in% class(x)) getSetup(x)$numPars else NA
+    if (!is.null(whichParameters) && (ncol(priorMat) %in% nParAll || ncol(priorMat) != ncol(posteriorMat))) {
+      if (is.null(colnames(priorMat)) && ncol(priorMat) %in% nParAll) colnames(priorMat) <- getSetup(x)$names
+      priorMat = priorMat[, whichParameters, drop = FALSE]
+    }
     if (ncol(posteriorMat) != ncol(priorMat)) stop("wrong dimensions of prior")
     colnames(priorMat) <- colnames(posteriorMat)    
   }
