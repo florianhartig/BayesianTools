@@ -105,7 +105,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     
     chain <- getSample(sampler = sampler, parametersOnly = F, ...)
     lik <- chain[, setup$numPars + 2]
-    ml <- if (any(lik == -Inf)) -Inf else -logSumExp(-lik, mean = TRUE) # harmonic mean is 0 if one likelihood is 0
+    ml <- if (anyNA(lik)) NA else if (any(lik == -Inf)) -Inf else -logSumExp(-lik, mean = TRUE) # harmonic mean is 0 if one likelihood is 0
     out <- list(ln.ML=ml, method ="HM")
     
   } else if (method == "Prior"){

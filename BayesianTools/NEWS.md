@@ -31,7 +31,7 @@ Bugfixes
 - VSEMcreateLikelihood() always failed.
 - VSEMcreateLikelihood() no longer draws a plot with plot = FALSE.
 - getVolume(prior = TRUE) failed for an mcmcSamplerList.
-- marginalLikelihood(): method "HM" returned -Inf for log-likelihoods below about -709; "NN" and invalid methods now give the intended error.
+- marginalLikelihood(): method "HM" returned -Inf for log-likelihoods below about -709 (and +Inf above about 709); "NN" and invalid methods gave the wrong error.
 - Posterior density with returnAll: likelihood of infeasible matrix rows is -Inf instead of NA.
 - createSmcSamplerList() failed for smcSampler objects.
 

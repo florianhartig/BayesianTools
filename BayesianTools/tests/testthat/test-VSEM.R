@@ -13,10 +13,12 @@ testthat::test_that("VSEMcreateLikelihood returns a working likelihood", {
 })
 
 testthat::test_that("VSEMcreateLikelihood does not plot with plot = FALSE", {
-  n <- 0
-  trace("plotTimeSeries", quote(n <<- n + 1), print = FALSE, where = asNamespace("BayesianTools"))
+  calls <- new.env()
+  calls$n <- 0
+  trace("plotTimeSeries", substitute(calls$n <- calls$n + 1, list(calls = calls)),
+        print = FALSE, where = asNamespace("BayesianTools"))
   on.exit(untrace("plotTimeSeries", where = asNamespace("BayesianTools")))
   pdf(NULL); on.exit(dev.off(), add = TRUE)
   invisible(VSEMcreateLikelihood())
-  testthat::expect_equal(n, 0)
+  testthat::expect_equal(calls$n, 0)
 })
