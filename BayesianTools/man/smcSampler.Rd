@@ -25,7 +25,7 @@ smcSampler(
 \arguments{
 \item{bayesianSetup}{an object of class BayesianSetup created by \code{\link{createBayesianSetup}}}
 
-\item{initialParticles}{either the number of particles, which are then drawn from the prior (this requires a prior with a sampler, e.g. from lower / upper in \code{\link{createBayesianSetup}}), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior. Use more particles (several thousand) for many parameters, multimodal or very informative posteriors; "DE" needs at least 4 particles.}
+\item{initialParticles}{either the number of particles, which are then drawn from the prior (this requires a prior with a sampler, e.g. from lower / upper in \code{\link{createBayesianSetup}}), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior. Use more particles (several thousand) for many parameters, multimodal or very informative posteriors; "DE" needs at least 6, "Metropolis" at least 2 particles. An initial density must be positive wherever the posterior is positive; otherwise the intermediate distributions and logZ are biased.}
 
 \item{ess.limit}{target effective sample size after each reweighting step, as a fraction of the number of particles, in (0, 1). The next tempering exponent is chosen so that the effective sample size drops to this value. Larger values (e.g. 0.9) give more, smaller tempering steps and more likelihood evaluations; smaller values fewer iterations, but a higher risk of particle degeneracy.}
 
@@ -39,11 +39,11 @@ smcSampler(
 
 \item{adaptive}{for "Metropolis" only: should the proposal covariance be updated from the particles before each round of mutation steps?}
 
-\item{proposal}{for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used.}
+\item{proposal}{for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used. The proposal must be symmetric; with \code{adaptive = TRUE}, its covariance is replaced by the covariance of the particles.}
 
 \item{sampling}{resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".}
 
-\item{b}{for "DE" only: half-width of the uniform noise added to the differential evolution proposals (on the scale of the parameters).}
+\item{b}{for "DE" only: half-width of the uniform noise added to the differential evolution proposals, relative to the standard deviation of each parameter in the other half of the particles (absolute if that is 0).}
 
 \item{diagnostics}{optional function with arguments particles and reference that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles, reference) getSampleDistance(reference, particles, type = "D")}. The results are stored in \code{info$diagnostics}.}
 
@@ -76,7 +76,7 @@ The sampler moves the particles from the initial distribution p0 (by default the
 \enumerate{
 \item the next exponent beta is chosen so that the effective sample size of the reweighted particles equals \code{ess.limit} times the number of particles,
 \item the particles are reweighted and resampled,
-\item the particles are moved by \code{resamplingSteps} MCMC steps that leave the current intermediate distribution invariant.
+\item the particles are moved by \code{resamplingSteps} MCMC steps that leave the current intermediate distribution invariant. For "DE", each step updates the two halves of the particles in turn, with the differences taken from the other half, so that the update is exact for the whole population.
 }
 When beta has reached 1, \code{lastMutateSteps} further MCMC steps on the posterior are made. One run needs at most N x (1 + I x resamplingSteps + lastMutateSteps) likelihood evaluations (N = number of particles, I = number of iterations = length(info$exponents)); proposals outside the prior range are not evaluated.
 
@@ -88,7 +88,7 @@ Unlike Speich et al. (2021), who accept the MCMC moves with the Metropolis ratio
 
 \strong{Importance resampling} (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved. This replaces the former settings \code{iterations = 1, resampling = FALSE}.
 
-\strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}. The estimate has a Monte Carlo error, which can be judged by repeating the run. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
+\strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}. The estimate has a Monte Carlo error, which can be judged by repeating the run, and is biased downwards for small numbers of particles. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
 }
 \examples{
 ## Example for the use of SMC

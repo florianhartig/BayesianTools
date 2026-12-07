@@ -3,16 +3,16 @@
 #' @description A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021)
 #'
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
-#' @param initialParticles either the number of particles, which are then drawn from the prior (this requires a prior with a sampler, e.g. from lower / upper in \code{\link{createBayesianSetup}}), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior. Use more particles (several thousand) for many parameters, multimodal or very informative posteriors; "DE" needs at least 4 particles.
+#' @param initialParticles either the number of particles, which are then drawn from the prior (this requires a prior with a sampler, e.g. from lower / upper in \code{\link{createBayesianSetup}}), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior. Use more particles (several thousand) for many parameters, multimodal or very informative posteriors; "DE" needs at least 6, "Metropolis" at least 2 particles. An initial density must be positive wherever the posterior is positive; otherwise the intermediate distributions and logZ are biased.
 #' @param ess.limit target effective sample size after each reweighting step, as a fraction of the number of particles, in (0, 1). The next tempering exponent is chosen so that the effective sample size drops to this value. Larger values (e.g. 0.9) give more, smaller tempering steps and more likelihood evaluations; smaller values fewer iterations, but a higher risk of particle degeneracy.
 #' @param resamplingSteps number of MCMC mutation steps after each resampling. 0 turns the mutation off. Increase it for high-dimensional or strongly correlated posteriors, in particular when the acceptance rate is low.
 #' @param lastMutateSteps number of additional mutation steps on the posterior after the last iteration, to increase the diversity of the final particles.
 #' @param mutate.method MCMC kernel for the mutation steps: "DE" (default; differential evolution with snooker update, ter Braak and Vrugt, 2008), which proposes moves from the differences between particles and thus adapts to the shape of the particle cloud, or "Metropolis" (multivariate normal proposal), which can use a user-defined \code{proposal}.
 #' @param proposalScale multiplicative factor for the step size of the mutation. 1 (default) corresponds to 2.38 / sqrt(2d) times the difference of two particles for "DE", and to a normal proposal with covariance 2.38^2 / d times the covariance of the particles for "Metropolis" (d = number of parameters). Reduce it (e.g. to 0.5) if the acceptance rate is very low.
 #' @param adaptive for "Metropolis" only: should the proposal covariance be updated from the particles before each round of mutation steps?
-#' @param proposal for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used.
+#' @param proposal for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used. The proposal must be symmetric; with \code{adaptive = TRUE}, its covariance is replaced by the covariance of the particles.
 #' @param sampling resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".
-#' @param b for "DE" only: half-width of the uniform noise added to the differential evolution proposals (on the scale of the parameters).
+#' @param b for "DE" only: half-width of the uniform noise added to the differential evolution proposals, relative to the standard deviation of each parameter in the other half of the particles (absolute if that is 0).
 #' @param diagnostics optional function with arguments particles and reference that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles, reference) getSampleDistance(reference, particles, type = "D")}. The results are stored in \code{info$diagnostics}.
 #' @param reference optional object passed to \code{diagnostics}, e.g. a reference sample.
 #' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.
@@ -22,7 +22,7 @@
 #' \enumerate{
 #' \item the next exponent beta is chosen so that the effective sample size of the reweighted particles equals \code{ess.limit} times the number of particles,
 #' \item the particles are reweighted and resampled,
-#' \item the particles are moved by \code{resamplingSteps} MCMC steps that leave the current intermediate distribution invariant.
+#' \item the particles are moved by \code{resamplingSteps} MCMC steps that leave the current intermediate distribution invariant. For "DE", each step updates the two halves of the particles in turn, with the differences taken from the other half, so that the update is exact for the whole population.
 #' }
 #' When beta has reached 1, \code{lastMutateSteps} further MCMC steps on the posterior are made. One run needs at most N x (1 + I x resamplingSteps + lastMutateSteps) likelihood evaluations (N = number of particles, I = number of iterations = length(info$exponents)); proposals outside the prior range are not evaluated.
 #'
@@ -34,7 +34,7 @@
 #'
 #' \strong{Importance resampling} (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved. This replaces the former settings \code{iterations = 1, resampling = FALSE}.
 #'
-#' \strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}. The estimate has a Monte Carlo error, which can be judged by repeating the run. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
+#' \strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}. The estimate has a Monte Carlo error, which can be judged by repeating the run, and is biased downwards for small numbers of particles. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
 #'
 #' @return an object of class smcSampler, a list with
 #' \item{particles}{the final particles (matrix, rows = particles), see also \code{\link{getSample}}}
@@ -79,14 +79,14 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     initialParticles <- initialParticles$particles
   }
   ptm <- proc.time()
-  if(is.numeric(initialParticles) && length(initialParticles) == 1) initialParticles <- setup$prior$sampler(initialParticles)
+  if(is.numeric(initialParticles) && length(initialParticles) == 1 && !is.matrix(initialParticles)) initialParticles <- setup$prior$sampler(initialParticles)
   initialParticles <- as.matrix(initialParticles)
   if(ncol(initialParticles) != setup$numPars) stop("smcSampler: the number of columns of initialParticles must equal the number of parameters")
 
   particles <- initialParticles
   N <- nrow(particles)
-  if(mutate.method == "DE" && N < 4) stop("smcSampler: mutate.method = \"DE\" needs at least 4 particles")
-  post <- setup$posterior$density(particles, returnAll = TRUE)
+  if(N < (if(mutate.method == "DE") 6 else 2)) stop("smcSampler: mutate.method = \"DE\" needs at least 6, \"Metropolis\" at least 2 particles")
+  post <- smcPosterior(setup, particles)
   if(all(post[,1] == -Inf)) stop("smcSampler: all particles have zero posterior density")
   imp <- importanceDensity(particles)
   if(any(!is.finite(imp))) stop("smcSampler: initialParticles outside the support of the prior / initial density")
@@ -104,7 +104,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     inc <- post[,1] - imp # log weight increment per unit of beta
     reweight <- function(newBeta){
       lw <- if(newBeta == beta) logw else logw + (newBeta - beta) * inc
-      lw[is.nan(lw)] <- -Inf
+      lw[is.na(lw)] <- -Inf
       lw
     }
     ess <- function(newBeta){
@@ -113,6 +113,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
       1 / sum(exp(2 * lw))
     }
     newBeta <- if(ess(1) >= ess.limit * N) 1 else stats::uniroot(function(x) ess(x) - ess.limit * N, c(beta, 1), tol = 1e-10)$root
+    if(1 - newBeta < 1e-8) newBeta <- 1
 
     # 2) reweight and resample; the normalizing constant of the weights estimates the marginal likelihood
     lw <- reweight(newBeta)
@@ -176,48 +177,68 @@ smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, step
 
   if(method == "Metropolis" && adaptive) proposal <- updateProposalGenerator(proposal, particles)
 
+  # DE: the two halves are updated in turn with differences from the other half; moving all
+  # particles at once with differences from the same population is not exact for small N
+  groups <- if(method == "DE"){half <- sample.int(N) <= N %/% 2; list(which(half), which(!half))} else list(seq_len(N))
   for(s in seq_len(steps)){
-    if(method == "Metropolis"){
-      prop <- proposal$returnProposalMatrix(particles, scale = scale)
-      logHastings <- 0
-    } else {
-      de <- smcDEProposals(particles, gamma = scale * 2.38 / sqrt(2 * d), b = b)
-      prop <- de$proposals
-      logHastings <- de$logHastings
+    nAccepted <- 0
+    for(g in seq_along(groups)){
+      idx <- groups[[g]]
+      if(method == "Metropolis"){
+        prop <- proposal$returnProposalMatrix(particles, scale = scale)
+        logHastings <- 0
+      } else {
+        de <- smcDEProposals(particles[idx, , drop = FALSE], particles[groups[[3 - g]], , drop = FALSE],
+                             gamma = scale * 2.38 / sqrt(2 * d), b = b)
+        prop <- de$proposals
+        logHastings <- de$logHastings
+      }
+      propPost <- smcPosterior(setup, prop)
+      propImp <- if(beta == 1) rep(NA, length(idx)) else importanceDensity(prop)
+      logRatio <- target(propPost[,1], propImp) - target(post[idx, 1], imp[idx]) + logHastings
+      accepted <- !is.na(logRatio) & log(stats::runif(length(idx))) < logRatio
+      particles[idx[accepted], ] <- prop[accepted, ]
+      post[idx[accepted], ] <- propPost[accepted, ]
+      imp[idx[accepted]] <- propImp[accepted]
+      nAccepted <- nAccepted + sum(accepted)
     }
-    propPost <- setup$posterior$density(prop, returnAll = TRUE)
-    propImp <- if(beta == 1) rep(NA, N) else importanceDensity(prop)
-    logRatio <- target(propPost[,1], propImp) - target(post[,1], imp) + logHastings
-    accepted <- !is.na(logRatio) & log(stats::runif(N)) < logRatio
-    particles[accepted, ] <- prop[accepted, ]
-    post[accepted, ] <- propPost[accepted, ]
-    imp[accepted] <- propImp[accepted]
-    acceptance[s] <- mean(accepted)
+    acceptance[s] <- nAccepted / N
   }
   list(particles = particles, post = post, imp = imp, proposal = proposal, acceptance = acceptance)
 }
 
 
-# Differential evolution proposals: x_i + gamma * (x_j - x_k) + noise, with j, k different from i;
-# for 10% of the particles a snooker update (ter Braak & Vrugt, 2008) with its Hastings correction
-smcDEProposals <- function(particles, gamma, b, pSnooker = 0.1){
-  N <- nrow(particles)
-  d <- ncol(particles)
-  partners <- t(vapply(seq_len(N), function(i){x <- sample.int(N - 1L, 3L); x + (x >= i)}, integer(3)))
-  proposals <- particles + gamma * (particles[partners[,1], , drop = FALSE] - particles[partners[,2], , drop = FALSE]) +
-    matrix(stats::runif(N * d, -b, b), ncol = d)
+# Differential evolution proposals for the rows of x: x_i + gamma * (y_j - y_k) + noise, with distinct
+# j, k from the other particles y; the noise is relative to the sd of y. For 10% of the particles a
+# snooker update (ter Braak & Vrugt, 2008) with its Hastings correction
+smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1){
+  N <- nrow(x)
+  d <- ncol(x)
+  partners <- t(vapply(seq_len(N), function(i) sample.int(nrow(y), 3L), integer(3)))
+  sdY <- apply(y, 2, stats::sd)
+  sdY[!(sdY > 0)] <- 1
+  proposals <- x + gamma * (y[partners[,1], , drop = FALSE] - y[partners[,2], , drop = FALSE]) +
+    matrix(stats::runif(N * d, -b, b) * rep(sdY, each = N), ncol = d)
   logHastings <- rep(0, N)
 
   for(i in which(stats::runif(N) < pSnooker)){
-    z <- particles[partners[i,3], ]
-    xz <- particles[i, ] - z
+    z <- y[partners[i,3], ]
+    xz <- x[i, ] - z
     D2 <- max(sum(xz^2), 1e-300)
-    projection <- sum((particles[partners[i,1], ] - particles[partners[i,2], ]) * xz) / D2
-    proposals[i, ] <- particles[i, ] + stats::runif(1, 1.2, 2.2) * projection * xz
+    projection <- sum((y[partners[i,1], ] - y[partners[i,2], ]) * xz) / D2
+    proposals[i, ] <- x[i, ] + stats::runif(1, 1.2, 2.2) * projection * xz
     D2prop <- max(sum((proposals[i, ] - z)^2), 1e-300)
     logHastings[i] <- (d - 1) / 2 * (log(D2prop) - log(D2))
   }
   list(proposals = proposals, logHastings = logHastings)
+}
+
+
+# posterior density of a matrix of parameters; NA, NaN and +Inf are treated as -Inf
+smcPosterior <- function(setup, particles){
+  post <- setup$posterior$density(particles, returnAll = TRUE)
+  post[is.na(post[,1]) | post[,1] == Inf, 1] <- -Inf
+  post
 }
 
 
