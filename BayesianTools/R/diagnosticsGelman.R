@@ -34,7 +34,7 @@
 gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   if(inherits(sampler, c("smcSampler", "smcSamplerList"))) stop("gelmanDiagnostics() compares MCMC chains and cannot be applied to SMC output.")
   sample = getSample(sampler, coda = T, thin = thin, ...)
-  if(! ("mcmc.list" == class(sample))) stop("Trying to apply gelmanDiagnostics to an object that doesn't return an mcmc.list. Make sure you have a sampler that runs several chains, or an mcmcSamlerList")
+  if(! ("mcmc.list" == class(sample))) stop("Trying to apply gelmanDiagnostics to an object that doesn't return an mcmc.list. Make sure you have a sampler that runs several chains, or an mcmcSamplerList")
   pars = ncol(sample[[1]])
   diag = NULL
   try({diag  = coda::gelman.diag(sample)}, silent = T)

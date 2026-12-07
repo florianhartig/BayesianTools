@@ -26,7 +26,7 @@ plotDiagnostic(
 
 \item{window}{plot range to show, vector of percents or only one value as start value for the window}
 
-\item{plotWAIC}{logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}})}
+\item{plotWAIC}{logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.}
 
 \item{plotPSRF}{logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.}
 

@@ -5,7 +5,7 @@
 #' @param start start value for calculating DIC, WAIC, mPSRF and PSRF, default = 50
 #' @param numSamples for calculating WAIC, default = 100 because of high computational costs
 #' @param window plot range to show, vector of percents or only one value as start value for the window
-#' @param plotWAIC logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}})
+#' @param plotWAIC logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.
 #' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.
 #' @param plotDIC logical, whether to calculate and plot DIC or not, default = T 
 #' @param plotTrace logical, whether to show trace plots or not, default = T
