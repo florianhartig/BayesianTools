@@ -199,7 +199,7 @@ VSEMcreateLikelihood <- function(likelihoodOnly = F, plot = F, selection =  c(1:
   
   # Create likelihood for reference data
   
-  likelihood <- function(x){
+  likelihood <- function(x, sum = TRUE){
     mix = refPars$best
     mix[selection] = x
     

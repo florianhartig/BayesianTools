@@ -7,10 +7,10 @@
 DEzs(
   bayesianSetup,
   settings = list(iterations = 10000, Z = NULL, startValue = NULL, pSnooker = 0.1, burnin
-    = 0, thin = 1, f = 2.38, eps = 0, parallel = NULL, pGamma1 = 0.1, eps.mult = 0.2,
-    eps.add = 0, consoleUpdates = 100, zUpdateFrequency = 1, currentChain = 1,
-    blockUpdate = list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, groupStart
-    = 1000, groupIntervall = 1000), message = TRUE)
+    = 0, thin = 1, f = 2.38, parallel = NULL, pGamma1 = 0.1, eps.mult = 0.2, eps.add = 0,
+    consoleUpdates = 100, zUpdateFrequency = 1, currentChain = 1, blockUpdate =
+    list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, groupStart = 1000,
+    groupIntervall = 1000), message = TRUE)
 )
 }
 \arguments{
@@ -30,17 +30,15 @@ DEzs(
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 
-\item{eps}{small number to avoid singularity}
-
 \item{f}{scaling factor for gamma}
 
 \item{parallel}{logical, determines weather parallel computing should be attempted (see details)}
 
 \item{pGamma1}{probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)}
 
-\item{eps.mult}{random term (multiplicative error)}
+\item{eps.mult}{multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)}
 
-\item{eps.add}{random term}
+\item{eps.add}{additive random term: standard deviation of a normal term added to each dimension of the proposal}
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see Details.}
 
@@ -62,6 +60,8 @@ Possible choices are
 }
 Further, seven parameters can be specified. "k" defines the number of groups, "h" the strength
 of the correlation used to group parameter and "groups" is used for user defined groups.
+If neither k nor h is given, "correlation" uses h = 0.5 (groups are formed such that all parameters
+within a group have an absolute correlation of at least 0.5) and "random" uses k = 2.
 "groups" is a vector containing the group number for each parameter. E.g. for three parameters
 with the first two in one group, "groups" would be c(1,1,2).
 Moreover, pSel and pGroup can be used to influence the choice of groups. In the sampling process
@@ -70,9 +70,16 @@ for updating the respective number of groups. E.g. To update one group at a time
 For updating one or two groups with the same probability pSel = c(1,1). By default all numbers
 have the same probability.
 The same principle is used in pGroup. Here, the user can influence the probability of each group
-to be updated. By default all groups have the same probability.
-Finally, "groupStart" defines the starting point of the groupUpdate and "groupIntervall" - the interval
-in which the groups are evaluated.
+to be updated, in the order of the sorted group numbers. By default all groups have the same probability.
+Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are
+updated together) and "groupIntervall" the number of generations after which the groups are recomputed
+(relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number
+of iterations divided by the number of internal chains (3 by default). The groups to be updated are drawn
+anew for every proposal (with parallel computing, once per generation for all internal chains).
+For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a
+randomly chosen internal chain; the first computation is postponed until at least 3 samples (after the
+burn-in) have been recorded. Choose groupStart well after the burn-in to base
+the groups on more samples. Snooker updates (pSnooker) are restricted to the selected block.
 }
 \examples{
 library(BayesianTools)

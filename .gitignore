@@ -6,8 +6,6 @@ BayesianTools.Rcheck/
 soobench/
 
 *.html
-!docs/*.html
-!docs/*/*.html
 *.gz
 *.dll
 *.DS_Store
@@ -55,3 +53,4 @@ BayesianTools/vignettes/InterfacingAModel.R
 BayesianTools/data-raw/.Rapp.history
 Publications/SpeichEtAl-SMCForModelCalibration/6_plots/data
 Publications/SpeichEtAl-SMCForModelCalibration/6_plots/readme_cache
+.claude/

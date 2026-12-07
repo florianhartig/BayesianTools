@@ -10,12 +10,11 @@
 #' @param pSnooker probability of Snooker update
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
-#' @param eps small number to avoid singularity
 #' @param f scaling factor for gamma
 #' @param parallel logical, determines weather parallel computing should be attempted (see details)
 #' @param pGamma1 probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)
-#' @param eps.mult random term (multiplicative error)
-#' @param eps.add random term
+#' @param eps.mult multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)
+#' @param eps.add additive random term: standard deviation of a normal term added to each dimension of the proposal
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see Details.
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @references ter  Braak C. J. F., and Vrugt J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing http://dx.doi.org/10.1007/s11222-008-9104-9 
@@ -34,6 +33,8 @@
 #'  }
 #'  Further, seven parameters can be specified. "k" defines the number of groups, "h" the strength
 #'  of the correlation used to group parameter and "groups" is used for user defined groups.
+#'  If neither k nor h is given, "correlation" uses h = 0.5 (groups are formed such that all parameters
+#'  within a group have an absolute correlation of at least 0.5) and "random" uses k = 2.
 #'  "groups" is a vector containing the group number for each parameter. E.g. for three parameters 
 #'  with the first two in one group, "groups" would be c(1,1,2).
 #'  Moreover, pSel and pGroup can be used to influence the choice of groups. In the sampling process
@@ -42,9 +43,16 @@
 #'  For updating one or two groups with the same probability pSel = c(1,1). By default all numbers
 #'  have the same probability.
 #'  The same principle is used in pGroup. Here, the user can influence the probability of each group
-#'  to be updated. By default all groups have the same probability.
-#'  Finally, "groupStart" defines the starting point of the groupUpdate and "groupIntervall" - the interval
-#'  in which the groups are evaluated.
+#'  to be updated, in the order of the sorted group numbers. By default all groups have the same probability.
+#'  Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are
+#'  updated together) and "groupIntervall" the number of generations after which the groups are recomputed
+#'  (relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number
+#'  of iterations divided by the number of internal chains (3 by default). The groups to be updated are drawn
+#'  anew for every proposal (with parallel computing, once per generation for all internal chains).
+#'  For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a
+#'  randomly chosen internal chain; the first computation is postponed until at least 3 samples (after the
+#'  burn-in) have been recorded. Choose groupStart well after the burn-in to base
+#'  the groups on more samples. Snooker updates (pSnooker) are restricted to the selected block.
 DEzs <- function(bayesianSetup, 
                     settings = list(iterations=10000, 
                                     Z = NULL, 
@@ -53,7 +61,6 @@ DEzs <- function(bayesianSetup,
                                     burnin = 0, 
                                     thin = 1,
                                     f = 2.38,
-                                    eps = 0,
                                     parallel = NULL,
                                     pGamma1 = 0.1,
                                     eps.mult =0.2,
@@ -151,7 +158,7 @@ DEzs <- function(bayesianSetup,
     blocks = TRUE
     ## Initialize BlockStart
     BlockStart = FALSE
-    Bcount = 0
+    nextGroupUpdate = groupStart
     }
   }else{
     blockUpdateType <- "none"
@@ -176,7 +183,6 @@ DEzs <- function(bayesianSetup,
   lChainOld <- 0 
   
   Npar <- ncol(X)
-  Npar12 <- (Npar - 1)/2 # factor for Metropolis ratio DE Snooker update
   
   # M0 is initial population size of Z is the size of Z, it's the same number, only kept 2 to stay consistent with the ter Brakk & Vrugt 2008 
   M = M0 = nrow(Z)
@@ -206,7 +212,7 @@ DEzs <- function(bayesianSetup,
   
   # assign memory for Z
   Zold <- Z
-  Z <- matrix(NA, nrow= M0 + floor((n.iter-1) /zUpdateFrequency) * Npop, ncol=Npar)
+  Z <- matrix(NA, nrow= M0 + sum((2:n.iter) %% zUpdateFrequency == 0) * Npop, ncol=Npar) # fixes #299 (one row block per Z update)
   
   Z[1:M,] <- Zold
   
@@ -230,10 +236,13 @@ DEzs <- function(bayesianSetup,
     
     if(blocks){
       ### Update the groups. 
-      if(iter == groupStart+ Bcount*groupIntervall){
-        blockSettings <- updateGroups(chain = pChain[1:counter,, ], blockUpdate)
+      # fixes #209: correlation groups are postponed until 3 samples (after the burn-in) are recorded;
+      # after a burn-in, row 1 (start values) is not part of the sample
+      first <- if(burnin > 0 && counter > 1) 2 else 1
+      if(iter >= nextGroupUpdate && (blockUpdateType != "correlation" || counter - first >= 2)){
+        blockSettings <- updateGroups(chain = pChain[first:counter,, , drop = FALSE], blockUpdate)
         BlockStart <- TRUE
-        Bcount <- Bcount + 1
+        nextGroupUpdate <- if(groupIntervall > 0) groupStart + (floor((iter - groupStart)/groupIntervall) + 1)*groupIntervall else Inf # groupIntervall = 0: groups are computed once
       }
     }
     
@@ -241,7 +250,8 @@ DEzs <- function(bayesianSetup,
     if(parallel == TRUE | parallel == "external"){
       x_prop <- matrix(NA, nrow= Npop, ncol=Npar)
       r_extra <- numeric(Npop)
-      
+      # one block for all chains of this generation, drawn before the proposals (snooker needs it)
+      Member <- if(BlockStart) getBlock(blockSettings) else 1:Npar
       
       for(i in 1:Npop){
         # select to random different individuals (and different from i) in rr, a 2-vector
@@ -249,14 +259,16 @@ DEzs <- function(bayesianSetup,
         if(runif(1) < pSnooker) {
           z <- Z[rr[3],]
           x_z <- X[i,] - z  
+          x_z[-Member] <- 0 # fixes #283 (snooker move restricted to the block)
           D2 <- max(sum(x_z*x_z), 1.0e-300)
           projdiff <- sum((Z[rr[1],] -Z[rr[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z
           gamma_snooker <- runif(1, min=1.2,max=2.2)
           
           x_prop[i,] <-  X[i,] + gamma_snooker * projdiff * x_z
           x_z <- x_prop[i,] - z
+          x_z[-Member] <- 0
           D2prop <- max(sum(x_z*x_z), 1.0e-300)
-          r_extra[i] <- Npar12 * (log(D2prop) - log(D2))
+          r_extra[i] <- (length(Member) - 1)/2 * (log(D2prop) - log(D2))
           
         } else {
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
@@ -270,14 +282,12 @@ DEzs <- function(bayesianSetup,
           } else {
             x_prop[i,] = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])  +  eps.add*rnorm(Npar,0,1)
           }
-          r_extra = rep(0, Npop)
         }
       }
       # end proposal creation
       
       if(BlockStart){
-        # Get the current group and update the proposal accordingly
-        Member <- getBlock(blockSettings)
+        # restrict the proposal to the current block
         x_prop[,-Member] <- X[,-Member]
         ####
       }
@@ -301,18 +311,21 @@ DEzs <- function(bayesianSetup,
     # if not parallel
       
       for (i in 1:Npop){
+        Member <- if(BlockStart) getBlock(blockSettings) else 1:Npar
         # select to random different individuals (and different from i) in rr, a 2-vector
         rr <- sample.int(M, 3, replace = FALSE)
         if(runif(1) < pSnooker) {
           z <- Z[rr[3],]
           x_z <- X[i,] - z  
+          x_z[-Member] <- 0 # fixes #283 (snooker move restricted to the block)
           D2 <- max(sum(x_z*x_z), 1.0e-300)
           projdiff <- sum((Z[rr[1],] -Z[rr[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z
           gamma_snooker <- runif(1, min=1.2,max=2.2)
           x_prop <- X[i,] + gamma_snooker * projdiff * x_z
           x_z <- x_prop - z
+          x_z[-Member] <- 0
           D2prop <- max(sum(x_z*x_z), 1.0e-300)
-          r_extra <- Npar12 * (log(D2prop) - log(D2))
+          r_extra <- (length(Member) - 1)/2 * (log(D2prop) - log(D2))
         } else {
           
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
@@ -329,8 +342,7 @@ DEzs <- function(bayesianSetup,
           
         }
         if(BlockStart){
-          # Get the current group and update the proposal accordingly
-          Member <- getBlock(blockSettings)
+          # restrict the proposal to the current block
           x_prop[-Member] <- X[i,-Member]
           ####
         }

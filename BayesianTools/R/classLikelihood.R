@@ -51,25 +51,24 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
   parallelDensity<- function(x, ...){
     if (is.vector(x)) return(catchingLikelihood(x, ...))
     else if(is.matrix(x)){
+      # a single row is evaluated serially with error catching, as a vector was before the posterior kept matrix input
+      if (parallel == T && nrow(x) == 1) return(catchingLikelihood(x[1, ], ...))
       if(catchDuplicates == TRUE){
         # Check for the rows that are not duplicated
         wn <- which(!duplicated(x))
-        if(length(wn) <2) {
-          return(parallelLikelihood(x, ...)) }
-        else {
         # Define a output vector 
         out1 <- rep(0,length=nrow(x))
        
         # Run the likelihood function for unique values
         if (parallel == "external"){ 
-          out1[wn]<-likelihood(x[wn,], ...)
+          out1[wn]<-likelihood(x[wn, , drop = FALSE], ...)
           }
         else{
           if (parallel == T){ 
-            out1[wn]<-parallelLikelihood(x[wn,], ...)
+            out1[wn]<-parallelLikelihood(x[wn, , drop = FALSE], ...)
           }
             else{
-              out1[wn]<-apply(x[wn,], 1, likelihood, ...)   
+              out1[wn]<-apply(x[wn, , drop = FALSE], 1, catchingLikelihood, ...)   
             }
         }
         # Copy the values for the duplicates
@@ -87,13 +86,13 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
         }
       
         return(out1)
-        }}
+        }
       
       else{
       if (parallel == "external") return(likelihood(x, ...))
       else if (parallel == T){
       return(parallelLikelihood(x, ...))}
-      else return(apply(x, 1, likelihood, ...))   
+      else return(apply(x, 1, catchingLikelihood, ...))   
  
       }
     }
@@ -127,9 +126,9 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' @author Florian Hartig
 #' @param predicted vector of predicted values
 #' @param observed vector of observed values
-#' @param sd standard deviation of the iid normal likelihood
+#' @param sd standard deviation of the innovations (the iid normal white noise E), not of the residuals themselves. The marginal (stationary) standard deviation of the residuals is sd / sqrt(1 - a^2).
 #' @param a temporal correlation in the AR1 model
-#' @note The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr e = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+#' @note The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
 #' @export
 likelihoodAR1 <- function(predicted, observed, sd, a){
   if (any(is.na(observed))) stop("AR1 likelihood cannot work with NAs included, split up the likelihood")

@@ -108,8 +108,8 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
                                      confidenceBand = pred$posteriorPredictiveCredibleInterval[c(1,3),],
                                      predictionBand = pred$posteriorPredictivePredictionInterval[c(1,3),],
                                      ...)
-  else plotTimeSeries(observed = observed, predicted = pred$posteriorPredictiveSimulations,
-                      confidenceBand = pred$posteriorPredictiveSimulations[c(1,3),],
+  else plotTimeSeries(observed = observed, predicted = pred$posteriorPredictiveCredibleInterval[2,],
+                      confidenceBand = pred$posteriorPredictiveCredibleInterval[c(1,3),],
                       ...)
   
   if (plotResiduals && !is.null(error)) {
@@ -152,6 +152,8 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
 # #' @export
 getDharmaResiduals <- function(model, parMatrix, numSamples, observed, error, plot = TRUE){
 
+  # thin here, so that predictions and error parameters come from the same rows (#298)
+  parMatrix = thinParMatrix(parMatrix, numSamples)
   predDistr <- getPredictiveDistribution(parMatrix = parMatrix,
                                          model = model,
                                          numSamples = numSamples)

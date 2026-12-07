@@ -1,16 +1,6 @@
-navbar:
-  title: BayesianTools
-  type: default
-  left:
-  - icon: fa-home fa-lg
-    href: index.html
-  - text: Get Started
-    href: articles/BayesianTools.html
-  - text: Reference
-    href: reference/index.html
-  right:
-  - icon: fa-github fa-lg
-    href: https://github.com/florianhartig/BayesianTools
+url: https://florianhartig.github.io/BayesianTools/
+template:
+  bootstrap: 5
 
 reference:
 - title: All functions
@@ -19,6 +9,7 @@ reference:
   - '`applySettingsDefault`'
   - '`BayesianTools`'
   - '`bridgesample`'
+  - '`calibrationTest`'
   - '`checkBayesianSetup`'
   - '`convertCoda`'
   - '`correlationPlot`'
@@ -56,9 +47,19 @@ reference:
   - '`MAP`'
   - '`marginalLikelihood`'
   - '`marginalPlot`'
+  - '`mergeChains`'
   - '`Metropolis`'
   - '`metropolisRatio`'
   - '`createMixWithDefaults`'
+  - '`plotDiagnostic`'
+  - '`plot.mcmcSampler`'
+  - '`plot.smcSamplerList`'
+  - '`print.BayesianSetup`'
+  - '`print.mcmcSampler`'
+  - '`print.prior`'
+  - '`print.smcSamplerList`'
+  - '`summary.mcmcSampler`'
+  - '`summary.smcSamplerList`'
   - '`plotSensitivity`'
   - '`plotTimeSeries`'
   - '`plotTimeSeriesResiduals`'
@@ -68,6 +69,7 @@ reference:
   - '`smcSampler`'
   - '`stopParallel`'
   - '`testDensityBanana`'
+  - '`testDensityGelmanMeng`'
   - '`testDensityInfinity`'
   - '`testDensityMultiNormal`'
   - '`testDensityNormal`'
@@ -85,5 +87,8 @@ reference:
 articles:
 - title: All vignettes
   desc: ~
-  contents: '`BayesianTools`'
+  contents: 
+  - '`BayesianTools`'
+  - '`InterfacingAModel`'
+  - '`PracticalTutorial`'
 

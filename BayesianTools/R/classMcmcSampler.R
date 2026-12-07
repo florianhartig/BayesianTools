@@ -140,7 +140,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   psf <- FALSE
   
   mcmcsampler <- sampler$settings$sampler
-  runtime <- sampler$settings$runtime[3]
+  runtime <- getRuntime(sampler)[3]
 
   chain <- getSample(sampler, parametersOnly = T, coda = T, ...)
   # chain <- getSample(sampler, parametersOnly = T, coda = T)
@@ -203,7 +203,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
                                    round(mean(sapply(chain, coda::rejectionRate)),3),
                                    round(mean(coda::rejectionRate(chain)),3) ), "\n")
   cat("# Effective sample size: ", ifelse(sampler$setup$numPars == 1, round(coda::effectiveSize(chain),0), round(mean(coda::effectiveSize(chain)),0) ) , "\n")
-  cat("# Runtime: ", runtime, " sec.","\n", "\n")
+  if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.","\n", "\n") # objects not created by runMCMC have no runtime (#152)
   cat("# Parameters\n")
   print(parOutDF)
   cat("\n")
@@ -246,4 +246,9 @@ print.mcmcSampler <- function(x, ...){
 #' @seealso \code{\link{getSample.mcmcSampler}}
 plot.mcmcSampler <- function(x, ...){
   tracePlot(x, ...)
+}
+
+# runtime of a run; objects of older versions stored it in settings (#152)
+getRuntime <- function(sampler){
+  if(!is.null(sampler$info$runtime)) sampler$info$runtime else sampler$settings$runtime
 }

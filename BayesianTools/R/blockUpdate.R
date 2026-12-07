@@ -9,28 +9,35 @@ updateGroups <- function(chain,blockSettings){
   
   settings <- getBlockSettings(blockSettings)
   blockUpdateType  <- settings$blockUpdateType
+  nPar <- ncol(chain)-3
+  if(nPar == 1) blockUpdateType <- "single" # a single parameter forms one group
   
   switch(blockUpdateType,
+         "single" = {cT <- 1},
          "correlation" = {
          ## (Pair wise) Correlation in the parameters
-         cormat <- abs(cor(chain[,1:(ncol(chain)-3),sample(1:dim(chain)[3],1)]))
+         cormat <- abs(suppressWarnings(cor(chain[,1:(ncol(chain)-3),sample(1:dim(chain)[3],1)]))) # constant parameters give NA, set to 0 below
          diag(cormat) <- 0
          # Correct for NA and Inf values as this could cause error in as.dist()
          cormat[c(which(is.na(cormat)),which(cormat == Inf),which(cormat == -Inf)) ] <- 0
          tree <- hclust(as.dist(1-cormat))  # get tree based on distance(dissimilarity = 1-cor).
+         if(is.null(settings$k) && is.null(settings$h)) settings$h <- 0.5 # default (#209): group parameters with |cor| >= 0.5
          cT <- cutree(tree, k = settings$k, h = settings$h) # get groups. With h we can manipulate the strength of the interaction.
          },
          "user" = { 
           cT <-  settings$groups
+          if(length(cT) != nPar || anyNA(cT)) stop("blockUpdate: groups must give a group (not NA) for each parameter")
            },
          "random" = {
-           pool <- c(1:settings$k, sample(1:settings$k, (ncol(chain)-3-settings$k)))
+           k <- if(is.null(settings$k)) min(2, nPar) else settings$k # default (#209): two groups
+           if(k > nPar) stop("blockUpdate: k must not be larger than the number of parameters")
+           pool <- c(1:k, sample(1:k, nPar - k, replace = TRUE))
            cT <- sample(pool)
          }
   )
   
   pSel <- settings$pSel
-  if(is.null(pSel) && is.null(settings$pGroup)) pSel = rep(1,ncol(chain)-3)
+  if(is.null(pSel)) pSel = rep(1,nPar)
   return(list(cT = cT, pGroup = settings$pGroup, pSel = pSel))
 }
 
@@ -45,14 +52,15 @@ getBlock <- function(blockSettings){
   pSel <- blockSettings$pSel
   
   
-  nGroups = max(groups)
+  groupIds = sort(unique(groups)) # group numbers need not be consecutive, e.g. c(1,1,3)
+  nGroups = length(groupIds)
   if(nGroups == 1) return(1:length(groups))
   if (is.null(pGroup)) pGroup = rep(1,nGroups)
   if(length(pSel) > nGroups) pSel <- pSel[1:nGroups]
   pSel = c(pSel, rep(0,nGroups - length(pSel)))
   groupsToSample = sample.int(nGroups, 1, prob = pSel)
   
-  selectedGroups = sample.int(nGroups,groupsToSample, prob = pGroup[1:nGroups])
+  selectedGroups = groupIds[sample.int(nGroups,groupsToSample, prob = pGroup[1:nGroups])]
   GroupMember  <- which(is.element(groups,selectedGroups))
   return(GroupMember)
   
@@ -73,17 +81,15 @@ getBlockSettings <- function(blockUpdate){
            "correlation" = {
              h <- blockUpdate$h
              k <- blockUpdate$k
-             pSel <- blockUpdate$pSel
-             pGroup <- blockUpdate$pGroup 
            },
            "random"={
              k <- blockUpdate$k 
            },
            "user"= {
              groups <- blockUpdate$groups
-             pSel <- blockUpdate$pSel
-             pGroup <- blockUpdate$pGroup 
            })
+    pSel <- blockUpdate$pSel
+    pGroup <- blockUpdate$pGroup
     
   return(list(blockUpdateType = blockUpdateType, h = h, k = k, pSel = pSel,
               pGroup = pGroup, groups = groups))

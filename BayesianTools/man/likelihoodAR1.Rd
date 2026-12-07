@@ -11,7 +11,7 @@ likelihoodAR1(predicted, observed, sd, a)
 
 \item{observed}{vector of observed values}
 
-\item{sd}{standard deviation of the iid normal likelihood}
+\item{sd}{standard deviation of the innovations (the iid normal white noise E), not of the residuals themselves. The marginal (stationary) standard deviation of the residuals is sd / sqrt(1 - a^2).}
 
 \item{a}{temporal correlation in the AR1 model}
 }
@@ -19,7 +19,7 @@ likelihoodAR1(predicted, observed, sd, a)
 AR1 type likelihood function
 }
 \note{
-The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr e = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
 }
 \author{
 Florian Hartig

@@ -27,7 +27,7 @@ getPredictiveIntervals(
 Calculates Bayesian credible (confidence) and predictive intervals based on parameter sample
 }
 \details{
-If numSamples is greater than the number of rows in parMatrix, or NULL, or FALSE, or less than 1 all samples in parMatrix will be used.
+If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
 }
 \seealso{
 \code{\link{getPredictiveDistribution}} \cr

@@ -23,7 +23,7 @@ createPosterior <- function(prior, likelihood){
       feasible <- (! priorResult == -Inf)
       if (dim(x)[2] == 1) llResult <- likelihood$density(matrix(x[feasible, ], ncol = 1))
       else{
-        if(TRUE %in% feasible) llResult <- likelihood$density(x[feasible, ])
+        if(TRUE %in% feasible) llResult <- likelihood$density(x[feasible, , drop = FALSE]) # keep a matrix if only one row is feasible
         else llResult <- -Inf 
       }
       post = priorResult

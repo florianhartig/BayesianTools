@@ -4,21 +4,23 @@
 \alias{AdaptpCR}
 \title{Adapts pCR values}
 \usage{
-AdaptpCR(CR, delta, lCR, settings, Npop)
+AdaptpCR(CR, delta, lCR, settings, Npop, pCR)
 }
 \arguments{
-\item{CR}{vector of crossover probabilities. Needs to be of length nCR.}
+\item{CR}{matrix of crossover values used since the last update (chains x generations)}
 
-\item{delta}{vector with differences}
+\item{delta}{vector with the summed standardized squared jump distances per crossover value}
 
-\item{lCR}{values to weight delta}
+\item{lCR}{number of times each crossover value was used so far}
 
 \item{settings}{list of settings}
 
 \item{Npop}{number of chains.}
+
+\item{pCR}{current crossover probabilities, returned unchanged until every crossover value has produced a jump}
 }
 \value{
-Matrix with CR values
+list with the new pCR and lCR
 }
 \description{
 Adapts pCR values

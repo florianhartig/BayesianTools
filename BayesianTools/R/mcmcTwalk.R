@@ -8,7 +8,7 @@
 #' @param pn1 probability determining the number of parameters that are changed
 #' @param Ptrav move probability of "traverse" moves, default to 0.4918
 #' @param Pwalk move probability of "walk" moves, default to 0.4918
-#' @param Pblow move probability of "traverse" moves, default to 0.0082
+#' @param Pblow move probability of "blow" moves, default to 0.0082
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param startValue matrix with start values
@@ -89,8 +89,10 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   }
   
   # Initialize chains
-  chain <- matrix(NA, nrow = floor((iterations+1-burnin)/thin), ncol = Npar+3)
-  chain2 <-  matrix(NA, nrow = floor((iterations+1-burnin)/thin), ncol = Npar+3)
+  nKeep <- floor(iterations/thin) - floor(burnin/thin)
+  if(nKeep < 1) stop("Twalk: no samples are retained. Note that burnin and thin count the iterations of each of the two walkers (iterations / 2).")
+  chain <- matrix(NA, nrow = nKeep, ncol = Npar+3)
+  chain2 <-  matrix(NA, nrow = nKeep, ncol = Npar+3)
   
   # Fill first values in chain
   chain[1,] <- c(x,Eval)
@@ -136,14 +138,14 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   colnames(chain) <- c(setup$names,"LP", "LL", "LPr")
   colnames(chain2) <- c(setup$names,"LP", "LL", "LPr")
   
-  if(restart){ # Combine chains
+  # Make sure chains have the right size
+  chain <- chain[seq_len(counter), , drop = FALSE]
+  chain2 <- chain2[seq_len(counter), , drop = FALSE]
+  
+  if(restart){ # Combine chains (after truncation, fixes #291)
     chain <- rbind(bayesianSetup$chain[[1]], chain)
     chain2 <- rbind(bayesianSetup$chain[[2]], chain2)
   }
-  
-  # Make sure chains have the right size
-  chain <- chain[1:counter,] 
-  chain2 <- chain2[1:counter,] 
   
   chain <- coda::mcmc.list(coda::mcmc(chain), coda::mcmc(chain2))
   

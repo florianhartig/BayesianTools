@@ -278,6 +278,36 @@ res <- createMcmcSamplerList(list(out1, out2))
 plot(res)
 ```
 
+If you run the MCMCs on parallel workers, the likelihood must be available on each worker. A likelihood function that refers to external data as a closure may fail with "object not found" on the workers (see issue #275). A solution is to build the likelihood and the `bayesianSetup` inside the worker, e.g. with a factory function that takes the data as an argument. Each worker runs one MCMC (`nrChains = 1`), and the results are combined afterwards with `createMcmcSamplerList`.
+
+```{r, eval = F}
+library(BayesianTools)
+library(doParallel)
+library(foreach)
+
+x <- c(1, 2, 3) # external data
+
+# factory function that creates the likelihood for given data
+ll_factory <- function(my_x) {
+  function(param) sum(dnorm(param - my_x, log = TRUE))
+}
+
+cl <- makeCluster(3)
+registerDoParallel(cl)
+
+results <- foreach(i = 1:3, .packages = "BayesianTools") %dopar% {
+  # inside the worker: rebuild the likelihood so that it finds the data
+  ll <- ll_factory(x)
+  bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
+  runMCMC(bayesianSetup, sampler = "DEzs", settings = list(iterations = 1000, nrChains = 1))
+}
+
+stopCluster(cl)
+
+out <- createMcmcSamplerList(results)
+summary(out)
+```
+
 ### Thread safety
 
 Thread safety generally means that you can run multiple instances of your code on your hardware. There are several things that can limit thread safety, such as

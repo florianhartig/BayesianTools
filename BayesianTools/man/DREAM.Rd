@@ -6,8 +6,8 @@
 \usage{
 DREAM(
   bayesianSetup,
-  settings = list(iterations = 10000, nCR = 3, gamma = NULL, eps = 0, e = 0.05, pCRupdate
-    = TRUE, updateInterval = 10, burnin = 0, thin = 1, adaptation = 0.2, parallel = NULL,
+  settings = list(iterations = 10000, nCR = 3, f = 2.38, eps = 0, e = 0.05, pCRupdate =
+    TRUE, updateInterval = 10, burnin = 0, thin = 1, adaptation = 0.2, parallel = NULL,
     DEpairs = 2, consoleUpdates = 10, startValue = NULL, currentChain = 1, message =
     TRUE)
 )
@@ -21,21 +21,21 @@ DREAM(
 
 \item{nCR}{parameter determining the number of cross-over proposals. If nCR = 1 all parameters are updated jointly.}
 
-\item{updateInterval}{determines the interval for the pCR update}
+\item{updateInterval}{number of generations after which the crossover values are drawn anew; during the adaptation phase, the crossover probabilities are then updated and outlier chains replaced}
 
-\item{gamma}{Kurtosis parameter Bayesian Inference Scheme}
+\item{f}{scaling factor of the jump rate gamma = f / sqrt(2 * DEpairs * d), where d is the number of parameters updated in the proposal (Vrugt et al. 2009). f / 2.38 corresponds to beta0 in Vrugt (2016); decrease f to increase the acceptance rate. With probability 0.2, gamma is set to 1 to allow jumps between modes.}
 
-\item{eps}{Ergodicity term}
+\item{eps}{standard deviation of a normal term added to each updated parameter of the proposal}
 
-\item{e}{Ergodicity term}
+\item{e}{the jump in each updated parameter is multiplied by 1 + u, with u drawn from U(-e, e) (Vrugt et al. 2009)}
 
-\item{pCRupdate}{logical, if T, crossover probabilities will be updated}
+\item{pCRupdate}{logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see Details)}
 
 \item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain.}
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 
-\item{adaptation}{number or percentage of samples that are used for the adaptation in DREAM (see Details).}
+\item{adaptation}{number of iterations, or if < 1 fraction of the iterations, at the start of the run during which the crossover probabilities are adapted and outlier chains are replaced (see Details)}
 
 \item{DEpairs}{number of pairs used to generate proposal}
 
@@ -65,7 +65,9 @@ Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not i
 During the adaptation phase DREAM is running two mechanisms to enhance the sampler's efficiency.
 First, the disribution of crossover values is tuned to favor large jumps in the parameter space.
 The crossover probabilities determine how many parameters are updated simultaneously.
-Second, outlier chains are replaced as they can largely deteriorate the sampler's performance.
+Second, outlier chains are replaced as they can largely deteriorate the sampler's performance:
+every updateInterval generations, a chain whose mean log posterior over the last half of the generations is below
+Q1 - 2 * IQR of these means over all chains is moved to the current state of the best chain (Vrugt et al. 2009).
 However, these steps destroy the detailed balance of the chain. Consequently these parts of the chain
 should be discarded when summarizing posterior moments. This can be done automatically during the
 sampling process (i.e. burn-in > adaptation) or subsequently by the user. We chose to distinguish between
@@ -112,6 +114,8 @@ summary(out)
 }
 \references{
 Vrugt, Jasper A., et al. "Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling." International Journal of Nonlinear Sciences and Numerical Simulation 10.3 (2009): 273-290.
+
+Vrugt, J. A. (2016). Markov chain Monte Carlo simulation using the DREAM software package: Theory, concepts, and MATLAB implementation. Environmental Modelling & Software 75, 273-316. https://doi.org/10.1016/j.envsoft.2015.08.013
 }
 \seealso{
 \code{\link{DREAMzs}}

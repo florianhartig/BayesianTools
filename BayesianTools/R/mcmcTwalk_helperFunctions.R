@@ -284,12 +284,12 @@ Gfun <- function(case, npSel, pSel, h, x, x2){
   switch(case, 
          "blow"= {
            sigma <- max(pSel*abs(x2 - x))
-           if(npSel > 0) return((npSel/2)*log(2*pi) + npSel*log(sigma) + 0.5*sumSquare(h - x2)/(sigma^2))
+           if(npSel > 0) return((npSel/2)*log(2*pi) + npSel*log(sigma) + 0.5*sumSquare(pSel*(h - x2))/(sigma^2)) # fixes #291 (only selected parameters are drawn)
            else return(0)
          },
          "hop" = {
            sigma <- max(pSel*abs(x2 - x))/3 
-           if (npSel > 0) return((npSel/2)*log(2*pi) - npSel*log(3) + npSel*log(sigma) + 0.5*9*sumSquare((h - x))/(sigma^2))
+           if (npSel > 0) return((npSel/2)*log(2*pi) + npSel*log(sigma) + 0.5*sumSquare(h - x)/(sigma^2)) # fixes #291 (sigma already contains the factor 1/3)
            else return(0)
          })
   
