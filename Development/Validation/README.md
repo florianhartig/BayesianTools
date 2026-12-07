@@ -39,7 +39,7 @@ Bias of x1.sd unless stated, standard error in brackets.
 | DREAMzs (pSnooker 0.1, 0.5) | biased on mvn3 | -0.020 (0.003); pSnooker 0.5: -0.068 (0.001) | #290, fixed in 0985006 |
 | Twalk (default) | no significant bias | iid6 +0.020 (0.007, p = 0.015) | #291 (3 % too wide with burn-in removed), fixed in c3e64d0 |
 | Twalk, hop only / blow 0.5 | biased | hop only: normal1 sd 2.58 instead of 1 (Issues/291.md); blow 0.5: iid6 +0.10 (0.003) | #291, fixed in c3e64d0 |
-| SMC | biased with informative prior | conjugate2 sd 0.270 instead of 0.312 | comment on PR #212 |
+| SMC | biased with informative prior | conjugate2 sd 0.270 instead of 0.312 | comment on PR #212; rewritten in PR #315, re-run 7 Dec 2026 on all 6 targets (incl. 1-d): all p > 0.06, 38 s per run |
 
 The cases added in Dec 2026 (DEzs with blocks, serial and parallel; parallel DEzs on iid6; DEzs zUpdateFrequency 10; DREAMzs pCRupdate and thin 5) need master 22a6e4b or later and have only had a short check that they run.
 

@@ -1,7 +1,7 @@
 #' Main wrapper function to start MCMCs, particle MCMCs and SMCs
 #' @author Florian Hartig
 #' @param bayesianSetup either a BayesianSetup (see \code{\link{createBayesianSetup}}), a function, or a BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. See details for how to restart a sampler. 
-#' @param sampler sampling algorithm to be run. Default is DEzs. Options are "Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "SMC". For details see the help of the individual functions. 
+#' @param sampler sampling algorithm to be run. Default is DEzs. Options are "Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk", "SMC". For details see the help of the individual functions. For "SMC", the settings are the arguments of \code{\link{smcSampler}} (e.g. initialParticles, ess.limit, resamplingSteps); iterations, burnin, thin and startValue do not apply, and nrChains runs independent SMCs. 
 #' @param settings list with settings for each sampler. If a setting is not provided, defaults (see \code{\link{applySettingsDefault}}) will be used. When continuing a run, settings that are not provided or given as NULL keep the values of the previous run.
 #' @details The runMCMC function can be started with either one of 
 #' 
@@ -24,7 +24,7 @@
 #' 
 #' Note that even if you specify parallel = T, this will only turn on internal parallelization of the samplers. The independent samplers controlled by nrChains are not evaluated in parallel, so if time is an issue it will be better to run the MCMCs individually and then combine them via \code{\link{createMcmcSamplerList}} into one joint object. 
 #' 
-#' Note that, DE and DREAM variants as well as SMC and T-walk require a population to start, which should be provided as a matrix. Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide a list with startvalue$X and startvalue$Z. 
+#' Note that, DE and DREAM variants as well as T-walk require a population to start (for SMC, use the setting initialParticles), which should be provided as a matrix. Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide a list with startvalue$X and startvalue$Z. 
 #' 
 #' setting startValue for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide them as a list
 #' 
@@ -250,7 +250,8 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     
     if (sampler == "SMC"){
 
-      mcmcSampler <- smcSampler(bayesianSetup = bayesianSetup, initialParticles = settings$initialParticles, iterations = settings$iterations, resampling = settings$resampling, resamplingSteps = settings$resamplingSteps, proposal = settings$proposal, adaptive = settings$adaptive, proposalScale = settings$proposalScale )
+      smcSettings <- settings[intersect(names(settings), names(formals(smcSampler)))]
+      mcmcSampler <- do.call(smcSampler, c(list(bayesianSetup = setup), smcSettings))
       mcmcSampler$settings = settings
     }
 
@@ -420,14 +421,10 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   #### SMC ####
   
   if (settings$sampler == "SMC"){
-    defaultSettings = list(iterations = 10, 
-                           resampling = T, 
-                           resamplingSteps = 2, 
-                           proposal = NULL, 
-                           adaptive = T, 
-                           proposalScale = 0.5, 
-                           initialParticles = 1000
-                           )
+    # defaults are taken from smcSampler, so that both stay identical
+    # defaults must be literals; the deprecated arguments are not added
+    defaultSettings = c(lapply(formals(smcSampler)[setdiff(names(formals(smcSampler)), c("bayesianSetup", "iterations", "resampling"))], eval),
+                        list(message = TRUE, currentChain = 1))
   }
   
 
@@ -437,6 +434,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   if(check){
     nam = c(names(defaultSettings), "sampler", "nrChains",
             "runtime", "sessionInfo", "parallel") # runtime, sessionInfo: settings of older versions (#152)
+    if(settings$sampler == "SMC") nam <- c(nam, "iterations", "resampling") # deprecated, smcSampler warns
     
     ind <- which((names(settings) %in% nam == FALSE))
     
@@ -462,7 +460,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   }    
 
   
-  if (! is.null(settings$burnin)){
+  if (! is.null(settings$burnin) && ! is.null(settings$iterations)){ # SMC has no iterations
     if (settings$burnin > settings$iterations) stop("BayesianToools::applySettingsDefault - setting burnin cannnot be larger than setting iteration")
     if (! is.null(settings$adaptationNotBefore)){
       if (settings$burnin >= settings$adaptationNotBefore) stop("BayesianToools::applySettingsDefault - setting burnin cannnot be larger than setting adaptationNotBefore") 
@@ -549,7 +547,7 @@ getPossibleSamplerTypes <- function(){
     possibleSettings = list() ,
     possibleSettingsName = list() ,
     
-    univariatePossible = c(T, T, T, T, T, T, T, T, T, F),
+    univariatePossible = c(T, T, T, T, T, T, T, T, T, T),
     restartable = c(T, T, T, T, T, T, T, T, T, F)
   )
 

@@ -52,10 +52,10 @@ test_that("samplers not created by runMCMC: summary skips the runtime", {
 })
 
 test_that("SMC: runtime is added to the existing info", {
-  out <- runMCMC(bs, sampler = "SMC", settings = list(initialParticles = 100, iterations = 2, message = FALSE))
+  out <- runMCMC(bs, sampler = "SMC", settings = list(initialParticles = 100, resamplingSteps = 2, message = FALSE))
   expect_true(out$info$runtime[3] >= 0)
   expect_false(is.null(out$info$survivingParticles))
   expect_output(summary(out))
-  outS <- smcSampler(bs, initialParticles = 100, iterations = 2)
+  outS <- smcSampler(bs, initialParticles = 100, resamplingSteps = 2)
   expect_output(summary(outS))
 })

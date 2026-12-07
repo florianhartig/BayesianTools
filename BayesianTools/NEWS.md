@@ -33,6 +33,7 @@ Bugfixes
 - getVolume(prior = TRUE) failed for an mcmcSamplerList.
 - marginalLikelihood(): method "HM" returned -Inf for log-likelihoods below about -709; "NN" and invalid methods now give the intended error.
 - Posterior density with returnAll: likelihood of infeasible matrix rows is -Inf instead of NA.
+- createSmcSamplerList() failed for smcSampler objects.
 
 Major changes
 
@@ -44,11 +45,15 @@ Major changes
 - getSample(coda = TRUE): SMC samplers now return coda objects (#294).
 - getSample(): start < 1 or start > end now stop with an error; start, end and thin are rounded down.
 - gelmanDiagnostics(): thin is now passed to getSample(), changing psrf values for chains with 10000 or more samples.
+- smcSampler(): rewritten after Speich et al. (2021); mutation now targets the tempered distribution (posteriors were too narrow); new defaults (DE, 10 steps) change results (#23, #215).
+- smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
+- New getSampleDistance() for distances between two samples.
 
 Minor changes
 
 - runMCMC(sampler = "Twalk") no longer warns (#67).
 - Help and vignette improvements (#259, #275).
+- runMCMC(sampler = "SMC") now works for models with one parameter.
 
 # BayesianTools 0.1.9
 

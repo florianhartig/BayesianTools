@@ -19,15 +19,19 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
 #' @export
 summary.smcSampler<- function(object, ...){
   sampler <- object
-  print("SMC sampler output")
+  cat(paste0("# SMC sampler output: ", nrow(sampler$particles), " particles",
+             if(!is.null(sampler$info$exponents)) paste0(", ", length(sampler$info$exponents), " iterations")), "\n")
+  if(!is.null(sampler$info$logZ)) cat("# Log marginal likelihood (info$logZ):", round(sampler$info$logZ, 3), "\n")
+  runtime <- getRuntime(sampler)[3]
+  if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.", "\n")
   summary(getSample(sampler, ...))
 }
 
 #' Plots of smcSampler output
 #' 
 #' @description Plots smcSampler output
-#' @param x object of class mcmcSampler or mcmcSamplerList
-#' @param ... additional options passed to tracePlot
+#' @param x object of class smcSampler or smcSamplerList
+#' @param ... additional options passed to marginalPlot
 #' @method plot smcSampler
 #' @export
 #' 
@@ -38,7 +42,7 @@ plot.smcSampler<- function(x, ...){
 #' Print of smcSampler output
 #' @description
 #' Print smcSampler output
-#' @param x object of class mcmcSampler or mcmcSamplerList
+#' @param x object of class smcSampler or smcSamplerList
 #' @param ... additional options 
 #' @author Florian Hartig
 #' @method print smcSampler

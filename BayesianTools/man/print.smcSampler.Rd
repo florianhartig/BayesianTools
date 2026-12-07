@@ -10,7 +10,7 @@
 \method{print}{smcSampler}(x, ...)
 }
 \arguments{
-\item{x}{object of class mcmcSampler or mcmcSamplerList}
+\item{x}{object of class smcSampler or smcSamplerList}
 
 \item{...}{additional options}
 }
@@ -19,7 +19,7 @@ Print smcSampler output
 }
 \section{Functions}{
 \itemize{
-\item \code{print(smcSamplerList)}: 
+\item \code{print(smcSamplerList)}: print for a list of SMC samplers
 
 }}
 \author{

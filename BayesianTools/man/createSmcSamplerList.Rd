@@ -2,18 +2,18 @@
 % Please edit documentation in R/classSMCSamplerList.R
 \name{createSmcSamplerList}
 \alias{createSmcSamplerList}
-\title{Convenience function to create an object of class SMCSamplerList from a list of mcmc samplers}
+\title{Convenience function to create an object of class SMCSamplerList from a list of SMC samplers}
 \usage{
 createSmcSamplerList(...)
 }
 \arguments{
-\item{...}{a list of MCMC samplers}
+\item{...}{a list of SMC samplers}
 }
 \value{
 a list of class smcSamplerList with objects of smcSampler
 }
 \description{
-Convenience function to create an object of class SMCSamplerList from a list of mcmc samplers
+Convenience function to create an object of class SMCSamplerList from a list of SMC samplers
 }
 \author{
 Florian Hartig

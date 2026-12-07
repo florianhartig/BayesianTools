@@ -38,7 +38,7 @@
 #' 
 #' Dormann et al. 2018. Model averaging in ecology: a review of Bayesian, information-theoretic, and tactical approaches for predictive inference. Ecological Monographs
 #' 
-#' @seealso \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}
+#' @seealso \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})
 #' @export
 marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...){
   

@@ -11,16 +11,30 @@ output:
 
 # Speich et al., Sequential Monte-Carlo algorithms for Bayesian model calibration
 
-**Summary:** This folder documents the scripts used to generate the simulations described in the manuscript “Sequential Monte-Carlo algorithms for Bayesian model calibration – a review and method comparison” by M. Speich, C.F. Dormann and F. Hartig, currently in revision.
+**Summary:** This folder documents the scripts used to generate the simulations described in the manuscript “Sequential Monte-Carlo algorithms for Bayesian model calibration – a review and method comparison” by M. Speich, C.F. Dormann and F. Hartig, Ecological Modelling 455 (2021) 109608, https://doi.org/10.1016/j.ecolmodel.2021.109608.
+
+## Update (December 2026): mutation step of the SMC
+
+The paper describes the mutation step as accepting moves with the Metropolis ratio of the posterior p(θ|y) (Section 1). In an SMC with tempering, the moves must instead leave the current intermediate distribution p0(θ)^(1−β) p(θ|y)^β invariant, i.e. be accepted with the ratio of that distribution. With the posterior ratio, the particles are moved towards the posterior too early, and the final sample is too narrow. In addition, the code used for the paper (commit 84980d1) did not reorder the stored posterior values after the last resampling.
+
+We re-ran the multivariate normal case and the VSEMa case with the code of the paper and with both errors corrected (scripts and numbers in [8_update_2026](8_update_2026/)):
+
+- With the code of the paper, the posterior standard deviations were too small by up to 11 % (multivariate normal) and 8–15 % (VSEMa). With the corrections, they were within 2 % for 10 mutation steps.
+- With the corrections, the distance D_S to the reference was lower (e.g. VSEMa with a = 0.9, γ = 0.333, S = 10: 0.038 instead of 0.109), and the runtime was up to 4 times (multivariate normal) and 2.3 times (VSEMa) longer.
+- The qualitative conclusions for these cases hold: sample quality improves with more mutation steps and larger γ, and for VSEM the SMC still does not outperform the DEzs MCMC. The 3-PGN case was not re-run.
+
+The smcSampler in BayesianTools 0.2.0 and later implements the corrected mutation step (see ?smcSampler).
 
 ## How to use the SMC function in your own work
 
-To **use the SMC function in your own work**, install the following development branch, which will soon be merged with the main BT branch and included in CRAN. This branch includes updated documentation and further integration of the SMC function in the BT environment. 
+To **use the SMC function in your own work**, install BayesianTools 0.2.0 or later (until its release on CRAN, the development version from GitHub). 
+
+Note that the current smcSampler differs from the version used in the paper: the mutation step is corrected (see the update above), ess.limit is now a fraction of the number of particles, and the default mutation is DE. See ?smcSampler and the NEWS of version 0.2.0.
 
 
 ```r
 devtools::install_github(repo = "florianhartig/BayesianTools", subdir = "BayesianTools", 
-                                 ref = "SMC-Merge", dependencies = T, build_vignettes = F)
+                                 dependencies = T, build_vignettes = F)
 ```
 
 Here a short example on how to calibrate a model with this function. In this case, the calibration target is a simple multivariate normal likelihood (created by generateTestDensityMultiNormal), multiplied with wide uniform priors (provided by the lower / upper argument). If calibrating your own model, you would have to switch this to your desired likelihood / prior. 
@@ -38,16 +52,16 @@ marginalPlot(SMCout, type = "d", singlePanel = T)
 
 ![](readme_files/figure-html/unnamed-chunk-3-1.png)<!-- -->
 
-To understand how other calibration targets can be specified, see the help of ?createBayesianSetup, as well as the [general tutorial / vignette of the BT package](https://cran.r-project.org/web/packages/BayesianTools/vignettes/BayesianTools.html). For a realistic example (calibration of small ecosystem model), see ?VSEM. Note that the online vignette does not yet include the latest changes to the SMC sampler which is described in Speich et al. To get help on those settings, run ?smcSampler (provided that the development version was installed as explained above). 
+To understand how other calibration targets can be specified, see the help of ?createBayesianSetup, as well as the [general tutorial / vignette of the BT package](https://cran.r-project.org/web/packages/BayesianTools/vignettes/BayesianTools.html). For a realistic example (calibration of small ecosystem model), see ?VSEM. For the settings of the SMC sampler, see ?smcSampler.
 
 ## How to reproduce the results in the paper
 
-To exactly reproduce the results in the paper, you should install the (older) branch that contains the BT version with which results were created. You can do this via
+To exactly reproduce the results in the paper, you should install the BT version with which the results were created: commit 84980d1 (22 Nov 2018) of the former branch SMC, which is kept in PR #212. You can do this via
 
 
 ```r
 devtools::install_github(repo = "florianhartig/BayesianTools", subdir = "BayesianTools", 
-                                 ref = "SMC", dependencies = T, build_vignettes = F)
+                                 ref = "84980d1831fa085900a7dcb4c034a49039b1dde0", dependencies = T, build_vignettes = F)
 ```
 
 Also, you will need to install the threePGN R package from [https://github.com/ForModLabUHel/threePGN-package](https://github.com/ForModLabUHel/threePGN-package)

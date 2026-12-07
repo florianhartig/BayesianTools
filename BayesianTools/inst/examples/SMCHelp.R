@@ -1,38 +1,48 @@
-## Example for the use of SMC 
-# First we need a bayesianSetup - SMC makes most sense if we can  for demonstration,
-# we'll write a function that puts out the number of model calls
+## Example for the use of SMC
+# The SMC evaluates the likelihood for all particles at once, which makes it
+# useful for parallel computing. With parallel = "external", the likelihood
+# receives a matrix of parameters (rows = particles) and returns one value per
+# row; here we also count how often it is called
 
 MultiNomialNoCor <- generateTestDensityMultiNormal(sigma = "no correlation")
 
+nCalls <- 0
 parallelLL <- function(parMatrix){
-  print(paste("Calling likelihood with", nrow(parMatrix), "parameter combinations"))
-  out = apply(parMatrix, 1, MultiNomialNoCor)
-  return(out)
+  nCalls <<- nCalls + 1
+  apply(parMatrix, 1, MultiNomialNoCor)
 }
 
 bayesianSetup <- createBayesianSetup(likelihood = parallelLL, lower = rep(-10, 3),
                                      upper = rep(10, 3), parallel = "external")
 
-# Defining settings for the sampler
-# First we use the sampler for rejection sampling
-settings <- list(initialParticles = 1000, iterations = 1, resampling = FALSE)  
-   
-# Running the sampler
+# Sequential Monte Carlo with default settings
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC",
+               settings = list(initialParticles = 500))
+summary(out)
+nCalls # number of calls of the likelihood (each with a matrix of particles)
+
+# Information on the run
+plot(out$info$exponents, type = "b") # tempering exponents of the iterations
+out$info$acceptance # acceptance rates of the mutation steps, should not be close to 0
+out$info$survivingParticles # unique particles after resampling
+out$info$logZ # estimated log marginal likelihood; the likelihood is normalized
+              # and the prior uniform on [-10, 10]^3, so the true value is log(1/20^3) = -8.99
+
+# Importance resampling from the prior (SIR): one step to the posterior,
+# no mutation steps
+settings <- list(initialParticles = 1000, ess.limit = 1e-10,
+                 resamplingSteps = 0, lastMutateSteps = 0)
 out1 <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-#plot(out1)
-
-
-# Now for sequential Monte Carlo
-settings <- list(initialParticles = 100, iterations = 5, resamplingSteps = 1)
-out2 <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-#plot(out2)
+summary(out1)
+# distance between the SMC and the SIR sample, see ?getSampleDistance
+getSampleDistance(out$particles, out1$particles, type = "D")
 
 \dontrun{
 
-## Example for starting a new SMC run with results from a previous SMC run
+## Example for updating a calibration with new data
 
 # Generate example data (time series)
-# x1 and x2 are predictory, yObs is the response
+# x1 and x2 are predictors, yObs is the response
 t <- seq(1, 365)
 x1 <- (sin( 1 / 160 * 2 * pi * t) + pi) * 5
 x2 <- cos( 1 / 182.5 * 1.25 * pi * t) * 12
@@ -51,44 +61,26 @@ yObs <- mod(c(par1, par2)) + rnorm(length(x1), 0, 2)
 plot(yObs ~ t)
 abline(v = 182, col = "red", lty = 2)
 
-# First half of the data
+# Fit the first half of the time series
 ll_1 <- function(x, sum = TRUE) {
   out <- dnorm(mod(x, 1, 182) - yObs[1:182], 0, 2, log = TRUE)
   if (sum == TRUE) sum(out) else out
 }
-
-# Fit the first half of the time series
-# (e.g. fit the model to the data soon as you collect the data)
 setup_1 <- createBayesianSetup(ll_1, lower = c(-10, -10), upper = c(10, 10))
-settings_1 <- list(initialParticles = 1000)
-out_1 <- runMCMC(setup_1, "SMC", settings_1)
+out_1 <- runMCMC(setup_1, "SMC", list(initialParticles = 1000))
 summary(out_1)
 
-
-# Second half of the data
+# Fit the second half, with the posterior of the first fit as prior
 ll_2 <- function(x, sum = TRUE) {
   out <- dnorm(mod(x, 183, 365) - yObs[183:365], 0, 2, log = TRUE)
   if (sum == TRUE) sum(out) else out
 }
-
-# Fit the second half of the time series
-# (e.g. fit the model to the data soon as you collect the data)
-setup_2 <- createBayesianSetup(ll_2, lower = c(-10, -10), upper = c(10, 10))
-
-# This is the important step, we use the final particles from the
-# previous SMC run to initialize the new SMC run
-settings_2 <- list(initialParticles = out_1$particles)
-out_2 <- runMCMC(setup_2, "SMC", settings_2)
+newPrior <- createPriorDensity(out_1, lower = c(-10, -10), upper = c(10, 10))
+setup_2 <- createBayesianSetup(ll_2, prior = newPrior)
+out_2 <- runMCMC(setup_2, "SMC", list(initialParticles = 1000))
 summary(out_2)
 
 par_pred <- apply(out_2$particles, 2, median)
 pred <- mod(par_pred)
 plotTimeSeries(yObs, pred)
-
 }
-
-
-
-
-
-

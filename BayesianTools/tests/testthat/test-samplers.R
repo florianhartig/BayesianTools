@@ -9,13 +9,12 @@ test_that("Samplers work in principle", {
   setup = createBayesianSetup(ll, lower = c(-10,-10), upper = c(10,10))
   
   iter = 200
-  iterSMC = 1
   
   samp = getPossibleSamplerTypes()
   
   for(i in 1:(length(samp$BTname))){
     
-     if(samp$BTname[i] == "SMC") settings = list(iterations = iterSMC, initialParticles = 100, consoleUpdates = 1e+8) else settings = list(iterations = iter, consoleUpdates = 1e+8)
+     if(samp$BTname[i] == "SMC") settings = list(resamplingSteps = 2, initialParticles = 100, consoleUpdates = 1e+8) else settings = list(iterations = iter, consoleUpdates = 1e+8)
      invisible(capture.output(suppressMessages(suppressWarnings(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings)))))
 
       expect_true("bayesianOutput" %in% class(out))
@@ -35,7 +34,6 @@ testExact = F
 if(testExact){
   iter = 500000
   start = 500
-  iterSMC = 400
   library(msm) 
   # library(Matching) # Because this is only needed for manual testing I removed it from
   # the package dependencies. If you are running the manual tests please install
@@ -96,7 +94,7 @@ if(testExact){
         invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = out, sampler = samp$BTname[i], settings = settings))))
       }else{
         settings = list(iterations = iter, consoleUpdates = 1e+8)
-        if(samp$BTname[i] == "SMC") settings = list(iterations = iterSMC, 
+        if(samp$BTname[i] == "SMC") settings = list(resamplingSteps = 2, 
                                                     initialParticles = 10000, consoleUpdates = 1e+8)
         invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
       } 
@@ -133,7 +131,7 @@ if(testExact){
     for(i in 1:(length(samp$BTname)-1)){
       
       settings = list(nrChains = 3, iterations = iter, consoleUpdates = 1e+8)
-      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, iterations = iterSMC, consoleUpdates = 1e+8)
+      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, resamplingSteps = 2, consoleUpdates = 1e+8)
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings)))) 
       
       
@@ -169,7 +167,7 @@ if(testExact){
       
       if (samp$restartable[i] == T){
         settings = list(nrChains = 3, iterations = iter/2, consoleUpdates = 1e+8)
-        if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, iterations = iterSMC, consoleUpdates = 1e+8)
+        if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, resamplingSteps = 2, consoleUpdates = 1e+8)
         invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
         invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = out, sampler = samp$BTname[i], settings = settings))))
       }else{
@@ -228,7 +226,7 @@ if(testExact){
       
       if (samp$restartable[i] == T){
         settings = list(nrChains = 1, iterations = iter/2, consoleUpdates = 1e+8)
-        if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, iterations = iterSMC, consoleUpdates = 1e+8)
+        if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, resamplingSteps = 2, consoleUpdates = 1e+8)
         invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
         invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = out, sampler = samp$BTname[i], settings = settings))))
       }else{
