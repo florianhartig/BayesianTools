@@ -22,6 +22,7 @@ Rejected: patching each method separately (the duplicated code is what caused th
 - Before: matrices and coda objects used `floor(n * 0.001)` (about 1000 rows), BT samplers `floor(n / 5000)` per internal chain (e.g. 15000 rows for DEzs with 3 x 10000). `getSample(getSample(out, thin = "auto"), thin = "auto")` thinned again (30000-row DEzs run: 15000, then 1000 rows).
 - Now: 5001 and 5001 rows for the same example; the rule is idempotent because a result with fewer than 10000 rows is not thinned again.
 - 5000 follows the existing rule of the samplers and Florian's comment in #57 ("a sample size of 5000 would be a save number").
+- The maintainer confirmed this behaviour change (7 Dec 2026).
 - Per chain for coda = TRUE so that convergence diagnostics on several chains keep about 5000 samples per chain, as before for BT samplers.
 
 ## Decision 3: thin and numSamples (#154, #176)
@@ -57,12 +58,13 @@ SMC samplers return the particles as a coda::mcmc object (smcSamplerList: mcmc.l
 
 - `WAIC()` and `bridgesample()` (marginalLikelihood, method "Bridge") get `drop = FALSE`.
 - `thinMatrix()` in R/utils.R was unused and is removed.
-- `getPredictiveDistribution()` (R/mcmcConfidence.R, `parMatrix[sel,]`) also lacks `drop = FALSE` but belongs to the predictions bundle working on that file; reported to the coordination session instead of fixed here.
+- `getPredictiveDistribution()` (R/mcmcConfidence.R, `parMatrix[sel,]`) also lacks `drop = FALSE` but belongs to the predictions bundle working on that file; fixed there (PR #310).
+- `gelmanDiagnostics(thin = "auto")` declared thin but did not pass it to getSample(), so it always used all samples. The maintainer decided (7 Dec 2026) to pass it on: with "auto", chains with 10000 or more samples are thinned (5000 to 7500 rows per chain, counted after start/end), which changes the psrf and mpsrf values of gelmanDiagnostics() and summary() for long runs (in NEWS). Rejected: leaving the argument without effect, or removing it (API change).
+- The plot wrapper in gelmanDiagnostics() passed the unevaluated call (including the function name) to coda::gelman.plot() via do.call(), so named gelman.plot arguments such as bin.width failed; it now passes `...` directly.
 - `getSample.smcSampler` read `sampler$posterior`, which only worked by partial matching of `posteriorValues`; it now uses `posteriorValues`.
 
 ## Kept as is
 
 - The four sampler methods (mcmcSampler, mcmcSamplerList, smcSampler, smcSamplerList) keep their own one-line bodies instead of being aliases of getSample.mcmcSampler: an alias in another file would depend on the collation order of R/.
 - Default thin stays 1 for BT samplers and "auto" for matrices and coda objects (changing defaults is beyond these issues).
-- `gelmanDiagnostics(thin = "auto")` declares thin but does not pass it to getSample() (pre-existing). Forwarding it would change gelmanDiagnostics() results, so it is left as an open point.
 - Row order for mcmcSamplerList with coda = FALSE: all internal chains of all samplers are interleaved at once (before: per sampler, then across samplers). Not statistically relevant; listed in NEWS.

@@ -32,15 +32,17 @@ Bugfixes
 - getSample(whichParameters) with parametersOnly = FALSE dropped the Lposterior, Llikelihood and Lprior columns (#219). whichParameters now also accepts names, and unknown parameters stop with a clear error
 - getSample(): numSamples was ignored for data.frames, for coda objects with coda = TRUE, and whenever thin was not 1, including the default thin = "auto" of matrices and coda objects with 2000 or more rows (#176, #154)
 - getSample(numSamples): samplers with several chains (e.g. DEzs) and mcmcSamplerLists returned more samples than requested (e.g. 1008 instead of 1000); with coda = FALSE exactly numSamples are now returned. The message about rounding for coda = TRUE is shown once (#154)
+- gelmanDiagnostics(plot = TRUE) stopped with "invalid 'type' (closure) of argument" when bin.width was given for coda::gelman.plot()
 
 Major changes
 
 - runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152)
 - DREAM, DREAMzs: the jump rate is now f / sqrt(2 * DEpairs * d) as in Vrugt et al. (2009), with the new setting f = 2.38 (before, jumps were sqrt(2) times larger); the multiplicative term e is drawn for each updated parameter from U(-e, e) instead of being a constant factor 1 + e. The setting gamma was never used and now gives a warning (#192)
 - DEzs: the setting eps was never used and is removed; the help explains eps.mult and eps.add (#223)
-- getSample(): thin = "auto" now keeps about 5000 samples for all classes (in total, or per chain with coda = TRUE). Before, matrices and coda objects kept about 1000 and BT samplers about 5000 per internal chain, so applying "auto" twice thinned again. This changes the default output of getSample(), marginalPlot() and getVolume() for matrices and coda objects with 2000 or more rows, of tracePlot() for matrices and coda objects, of correlationPlot(), and of getSample(thin = "auto") for BT samplers with several chains (e.g. 5000 instead of 15000 rows for DEzs with 3 x 10000) (#57)
+- getSample(): thin = "auto" now keeps about 5000 samples for all classes (in total, or per chain with coda = TRUE). Before, matrices and coda objects kept about 1000 and BT samplers about 5000 per internal chain, so applying "auto" twice thinned again. This changes the default output of getSample(), marginalPlot() and getVolume() for matrices and coda objects with 2000 or more rows, of gelmanDiagnostics() for coda objects with 2000 or more rows per chain, of tracePlot() for matrices and coda objects, of correlationPlot(), and of getSample(thin = "auto") for BT samplers with several chains (e.g. 5000 instead of 15000 rows for DEzs with 3 x 10000) (#57)
 - getSample(): if thin and numSamples are both given, the sample is first thinned and numSamples are then drawn from it (#154). For mcmcSamplerLists, the internal chains of all samplers are now interleaved at once, which changes the row order of the output
 - getSample(coda = TRUE) for SMC samplers now returns a coda object instead of a matrix (#294). For all classes, end beyond the number of samples is set to the last sample with a warning
+- gelmanDiagnostics() now passes thin to getSample(); before, it was ignored. With the default thin = "auto", this changes the psrf and mpsrf values of gelmanDiagnostics() and summary() for chains with 10000 or more samples
 
 Minor changes
 

@@ -85,3 +85,12 @@ test_that("numSamples and thin interact consistently, with one warning (#154)", 
   expect_message(x <- getSample(l, coda = TRUE, numSamples = 1000), "changed to 1008")
   expect_equal(sum(sapply(x, nrow)), 1008)
 })
+
+test_that("gelmanDiagnostics passes thin to getSample", {
+  g <- gelmanDiagnostics(dz, thin = 10)$psrf
+  expect_equal(g, coda::gelman.diag(getSample(dz, coda = TRUE, thin = 10))$psrf)
+  expect_false(isTRUE(all.equal(g, gelmanDiagnostics(dz, thin = 1)$psrf)))
+  pdf(NULL)
+  expect_no_error(gelmanDiagnostics(dz, plot = TRUE, start = 101, bin.width = 20))
+  dev.off()
+})
