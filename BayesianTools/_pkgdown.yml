@@ -2,6 +2,14 @@ url: https://florianhartig.github.io/BayesianTools/
 template:
   bootstrap: 5
 
+navbar:
+  structure:
+    left: [intro, reference, articles, tutorials, news, publications]
+  components:
+    publications:
+      text: Publications
+      href: https://github.com/florianhartig/BayesianTools/tree/master/Publications
+
 reference:
 - title: All functions
   desc: ~
