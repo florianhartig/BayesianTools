@@ -29,16 +29,21 @@ NumericMatrix vsemC(NumericVector par, NumericVector PAR){
   double G;
   double NEE;
   double NPP;
+  double fV, fR, fS;
   
   NumericMatrix out(numObs, 4);
   
   for (int i = 0; i < numObs; ++i){
     G   = PAR[i] * LUE * (1 - exp(-KEXT*LAR*Cv)) ;
     NPP = (1-GAMMA)*G;
-    Cv  = Cv + Av*NPP - Cv/tauV;
-    Cr  = Cr + (1.0-Av)*NPP - Cr/tauR;
-    Cs  = Cs + Cr/tauR + Cv/tauV - Cs/tauS;
-    NEE = (Cs/tauS + GAMMA*G) - G;    
+    // explicit Euler step: turnover from the pools at the start of the day, so the carbon balance closes
+    fV  = Cv/tauV;
+    fR  = Cr/tauR;
+    fS  = Cs/tauS;
+    Cv  = Cv + Av*NPP - fV;
+    Cr  = Cr + (1.0-Av)*NPP - fR;
+    Cs  = Cs + fR + fV - fS;
+    NEE = (fS + GAMMA*G) - G;
     out(i,0) = NEE;
     out(i,1) = Cv;
     out(i,2) = Cs;

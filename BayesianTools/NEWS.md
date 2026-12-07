@@ -34,6 +34,9 @@ Bugfixes
 - marginalLikelihood(): method "HM" returned -Inf for log-likelihoods below about -709 (and +Inf above about 709); "NN" and invalid methods gave the wrong error.
 - Posterior density with returnAll: likelihood of infeasible matrix rows is -Inf instead of NA.
 - createSmcSamplerList() failed for smcSampler objects.
+- createBayesianSetup(parallel = 1) started all cores but one instead of one worker.
+- summary(): start and end were ignored for MAP, DIC, correlations and Gelman-Rubin (#295).
+- MAP() and summary() failed or returned empty values for convertCoda() objects without posterior values; the MAP is now NA with a warning.
 
 Major changes
 
@@ -48,6 +51,9 @@ Major changes
 - smcSampler(): rewritten after Speich et al. (2021); mutation now targets the tempered distribution (posteriors were too narrow); new defaults (DE, 10 steps) change results (#23, #215).
 - smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
 - New getSampleDistance() for distances between two samples.
+- summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
+- createPrior(): a density returning NA or NaN now gives -Inf with a warning instead of an error.
+- VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change by about 1e-4 of their mean values.
 
 Minor changes
 

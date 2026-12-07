@@ -30,12 +30,12 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
     #library(foreach)
     #library(iterators)
    # library(parallel)
-    if (parallel == T | parallel == "auto"){
-      cores <- parallel::detectCores() - 1
-    } else if (is.numeric(parallel)){
+    if (is.numeric(parallel)){ # checked first, because 1 == TRUE
       cores <- parallel
       if (cores > parallel::detectCores()) stop("BayesianTools: error - more cores specified than available on this machine")
-    } else stop("BayesianTools: error wrong argument to parallel") 
+    } else if (isTRUE(parallel) || identical(parallel, "auto")){
+      cores <- parallel::detectCores() - 1
+    } else stop("BayesianTools: error wrong argument to parallel")
     
     # get variables, packages, dlls in current workspace here if defaults are set in parameters
     

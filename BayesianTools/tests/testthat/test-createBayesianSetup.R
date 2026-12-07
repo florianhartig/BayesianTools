@@ -104,3 +104,12 @@ testthat::test_that("posterior with returnAll gives -Inf likelihood for infeasib
   res <- bs$posterior$density(rbind(c(0, 0), c(10, 10)), returnAll = TRUE)
   testthat::expect_equal(unname(res[2, "likelihood"]), -Inf)
 })
+
+test_that("parallel = 1 starts one worker, not detectCores() - 1", {
+  skip_on_cran()
+  ll <- function(x) sum(dnorm(x, log = TRUE))
+  b <- createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5), parallel = 1)
+  on.exit(stopParallel(b))
+  expect_length(b$likelihood$cl, 1)
+  expect_equal(b$likelihood$density(rbind(c(0, 0), c(1, 1))), c(ll(c(0, 0)), ll(c(1, 1))))
+})

@@ -13,7 +13,11 @@ MAP <- function(bayesianOutput, ...){
   else nPars = bayesianOutput$setup$numPars
   
   best = which.max(samples[,nPars + 1])
-  
+  if (length(best) == 0){ # all posterior values NA, e.g. convertCoda() without info
+    warning("MAP: no posterior values in the sample, returning NA")
+    best = NA_integer_
+  }
+
   return(list(parametersMAP = samples[best, 1:nPars], valuesMAP = samples[best, (nPars + 1):(nPars + 3)] ))
 
 }

@@ -46,7 +46,7 @@ The model equations are
 \deqn{dCr/dt  = (1.0-Av) * NPP - Cr/tauR}
 \deqn{dCs/dt  = Cr/tauR + Cv/tauV - Cs/tauS}
 
-The model time-step is daily.
+The model time-step is daily; the state equations are solved with an explicit Euler step, using the pools at the start of the day.
 
 -- VSEM inputs:
 

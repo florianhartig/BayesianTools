@@ -14,10 +14,13 @@
 
 \item{printCorrelation}{if set to TRUE, prints correlation among samples}
 
-\item{...}{not implemented}
+\item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values}
 }
 \description{
 Creates a summary table of a MCMC output
+}
+\details{
+For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
 }
 \section{Functions}{
 \itemize{
