@@ -35,6 +35,8 @@ Bugfixes
 - Posterior density with returnAll: likelihood of infeasible matrix rows is -Inf instead of NA.
 - createSmcSamplerList() failed for smcSampler objects.
 - createBayesianSetup(parallel = 1) started all cores but one instead of one worker.
+- Likelihood on a parameter matrix with parallel = TRUE or "external": NA, NaN and +Inf now give -Inf; duplicates are copied faster (#313).
+- parallel = TRUE or a number of cores: a likelihood error on a worker stopped the run; it now gives -Inf with a message (#300).
 - summary(): start and end were ignored for MAP, DIC, correlations and Gelman-Rubin (#295).
 - MAP() and summary() failed or returned empty values for convertCoda() objects without posterior values; the MAP is now NA with a warning.
 
@@ -53,7 +55,7 @@ Major changes
 - New getSampleDistance() for distances between two samples.
 - summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
 - createPrior(): a density returning NA or NaN now gives -Inf with a warning instead of an error.
-- VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change by about 1e-4 of their mean values.
+- VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change slightly (Cs by at most about 1e-4 of its mean).
 
 Minor changes
 

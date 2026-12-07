@@ -113,3 +113,28 @@ test_that("parallel = 1 starts one worker, not detectCores() - 1", {
   expect_length(b$likelihood$cl, 1)
   expect_equal(b$likelihood$density(rbind(c(0, 0), c(1, 1))), c(ll(c(0, 0)), ll(c(1, 1))))
 })
+
+test_that("NA, NaN and +Inf from a likelihood evaluated on a matrix give -Inf (#313)", {
+  ll <- function(x) apply(x, 1, function(p) if (p[1] > 1) NA else if (p[1] < -1) Inf else sum(dnorm(p, log = TRUE)))
+  bs <- createBayesianSetup(ll, lower = c(-3, -3), upper = c(3, 3), parallel = "external")
+  expect_message(d <- bs$posterior$density(rbind(c(0, 0), c(2, 0), c(-2, 0))), "Setting likelihood to -Inf")
+  expect_equal(d[2:3], c(-Inf, -Inf))
+  l <- createLikelihood(ll, parallel = "external") # catchDuplicates = TRUE
+  expect_message(d <- l$density(rbind(c(0, 0), c(2, 0), c(0, 0))))
+  expect_equal(d, c(ll(rbind(c(0, 0))), -Inf, ll(rbind(c(0, 0)))))
+  expect_message(d <- l$density(rbind(c(2, 0), c(2, 0), c(0L, 0L))))
+  expect_equal(d[1:2], c(-Inf, -Inf))
+  # pointwise values with duplicate rows
+  pw <- createLikelihood(function(x, sum = TRUE) { v <- dnorm(1:3, x[1], log = TRUE); if (sum) sum(v) else v })
+  v0 <- dnorm(1:3, 0, log = TRUE)
+  expect_equal(pw$density(rbind(c(0, 0), c(0, 0)), sum = FALSE), matrix(v0, nrow = 3, ncol = 2))
+})
+
+test_that("an error on a cluster worker gives -Inf with a message (#300)", {
+  skip_on_cran()
+  ll <- function(x) { if (x[1] > 0.5) stop("model failed"); sum(dnorm(x, log = TRUE)) }
+  bs <- createBayesianSetup(ll, lower = c(-1, -1), upper = c(1, 1), parallel = 2)
+  on.exit(stopParallel(bs))
+  expect_message(d <- bs$likelihood$density(rbind(c(0.8, 0), c(0, 0))), "model failed")
+  expect_equal(d, c(-Inf, ll(c(0, 0))))
+})
