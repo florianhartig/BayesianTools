@@ -11,7 +11,7 @@
 #' @param coda if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.
 #' @param start for mcmc samplers, start value in the chain. For SMC samplers, start particle
 #' @param end for mcmc samplers end value in the chain. For SMC samplers, end particle
-#' @param thin thinning parameter. Either an integer determining the thinning interval (default is 1) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.
+#' @param thin thinning parameter. Either an integer determining the thinning interval (default is 1; other numbers are rounded down) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.
 #' @param numSamples number of samples, drawn equally spaced from the (thinned) sample. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.
 #' @param whichParameters possibility to select parameters by index or name. With parametersOnly = F, the likelihood, posterior and prior columns are kept.
 #' @param reportDiagnostics logical, determines whether settings should be included in the output
@@ -144,6 +144,7 @@ selectSample <- function(x, coda = FALSE, start = 1, end = NULL, thin = 1, numSa
 
   n <- vapply(x$chains, nrow, 1L)
   if (coda && any(n != n[1])) stop("coda = TRUE needs chains of equal length; use coda = FALSE.")
+  if (start < 1 || (!is.null(end) && end < start)) stop("start must be at least 1 and not greater than end.")
   if (start > min(n)) stop("start is greater than the number of samples (of the shortest chain).")
   if (!is.null(end) && end > min(n)) {
     warning("end is greater than the number of samples; chains end at their last sample.")

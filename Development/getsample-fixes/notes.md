@@ -1,6 +1,6 @@
 # getSample() fixes (#294, #219, #176, #57, #154): design decisions
 
-Base: master 8fa5af8. Reprexes: the issues; regression tests: `BayesianTools/tests/testthat/test-getSample.R` (every test block fails on 8fa5af8).
+Base: master 8fa5af8 (rebased onto de0f809 before the PR). Reprexes: the issues; regression tests: `BayesianTools/tests/testthat/test-getSample.R` (every test block except the last fails on 8fa5af8; the last one tests checks added after the review).
 
 ## Cause
 

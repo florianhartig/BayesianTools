@@ -124,9 +124,12 @@ correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
     thin = max(floor(nAuto / 5000), 1)
   } else if (is.null(thin) || thin == F || thin < 1 || is.nan(thin)) {
     thin = 1
-  } else if (thin > nTotalSamples) {
-    warning("thin is greater than the total number of samples! Only the first sample/row was selected.")
-    thin = nTotalSamples
+  } else {
+    thin = floor(thin) # integer interval, so that coda time attributes are integers
+    if (thin > nTotalSamples) {
+      warning("thin is greater than the total number of samples! Only the first sample/row was selected.")
+      thin = nTotalSamples
+    }
   }
   
   return(thin)

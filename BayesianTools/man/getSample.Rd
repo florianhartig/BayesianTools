@@ -197,7 +197,7 @@ getSample(
 
 \item{end}{for mcmc samplers end value in the chain. For SMC samplers, end particle}
 
-\item{thin}{thinning parameter. Either an integer determining the thinning interval (default is 1) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.}
+\item{thin}{thinning parameter. Either an integer determining the thinning interval (default is 1; other numbers are rounded down) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given.}
 
 \item{numSamples}{number of samples, drawn equally spaced from the (thinned) sample. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.}
 

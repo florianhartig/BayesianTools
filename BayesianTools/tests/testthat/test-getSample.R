@@ -94,3 +94,12 @@ test_that("gelmanDiagnostics passes thin to getSample", {
   expect_no_error(gelmanDiagnostics(dz, plot = TRUE, start = 101, bin.width = 20))
   dev.off()
 })
+
+test_that("start, end and thin are checked", {
+  expect_error(getSample(out2, start = 0), "at least 1")
+  expect_error(getSample(out2, start = 100, end = 50), "not greater than end")
+  x <- getSample(out2, coda = TRUE, thin = 2.5)
+  expect_equal(coda::thin(x), 2)
+  l <- createMcmcSamplerList(list(out2, runMCMC(bs2, "Metropolis", list(iterations = 1000, message = FALSE))))
+  expect_error(getSample(l, coda = TRUE), "equal length")
+})
