@@ -16,7 +16,6 @@ set.seed(1)
 library(BayesianTools)
 
 iter = 1000
-iterSMC = 2 # TODO implement tests for SMC 
 
 
 runEverything <- function(bayesianOutput){
@@ -113,7 +112,7 @@ test_that("2-D samplers with restarting works", {
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = out, sampler = samp$BTname[i], settings = settings))))
     }else{
       settings = list(iterations = iter, consoleUpdates = 1e+8)
-      if(samp$BTname[i] == "SMC") settings = list(iterations = iterSMC, 
+      if(samp$BTname[i] == "SMC") settings = list(
                                                   initialParticles = 10000, consoleUpdates = 1e+8)
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
     } 
@@ -140,7 +139,7 @@ test_that("2-d with parallel chains works", {
   for(i in 1:(length(samp$BTname)-1)){
 
     settings = list(nrChains = 3, iterations = iter, consoleUpdates = 1e+8)
-    if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, iterations = iterSMC, consoleUpdates = 1e+8)
+    if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, consoleUpdates = 1e+8)
     invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
 
 
@@ -168,7 +167,7 @@ test_that("2-d with parallel chains and restart works", {
 
     if (samp$restartable[i] == T){
       settings = list(nrChains = 3, iterations = iter/2, consoleUpdates = 1e+8)
-      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, iterations = iterSMC, consoleUpdates = 1e+8)
+      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, consoleUpdates = 1e+8)
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = out, sampler = samp$BTname[i], settings = settings))))
     }else{
@@ -217,7 +216,7 @@ test_that("2-d with external parallelization and restart works", {
 
     if (samp$restartable[i] == T){
       settings = list(nrChains = 1, iterations = iter/2, consoleUpdates = 1e+8)
-      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, iterations = iterSMC, consoleUpdates = 1e+8)
+      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, consoleUpdates = 1e+8)
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = out, sampler = samp$BTname[i], settings = settings))))
     }else{
@@ -265,7 +264,7 @@ test_that("2-d with external parallelization, restart and multiple chains works"
 
     if (samp$restartable[i] == T){
       settings = list(nrChains = 3, iterations = iter/2, consoleUpdates = 1e+8)
-      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, iterations = iterSMC, consoleUpdates = 1e+8)
+      if(samp$BTname[i] == "SMC") settings = list(nrChains = 3, consoleUpdates = 1e+8)
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = setup, sampler = samp$BTname[i], settings = settings))))
       invisible(capture.output(suppressMessages(out <- runMCMC(bayesianSetup = out, sampler = samp$BTname[i], settings = settings))))
     }else{

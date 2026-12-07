@@ -31,7 +31,7 @@ BSMultiNomialNoCorD <- createBayesianSetup(likelihood = MultiNomialNoCor,
 tn <- td <- numeric(10)
 
 for(i in 1:10){
-settings = list(initialParticles = 10000, iterations = 2)
+settings = list(initialParticles = 10000)
 tn[i]<-system.time(out <- runMCMC(bayesianSetup = BSMultiNomialNoCorN, sampler = "SMC", settings =
                  settings))[3]
 
@@ -104,7 +104,7 @@ BSVSEMD <- createBayesianSetup(likelihood, prior, best = refPars$best[parSel],
 
 tVn <- tVd <- numeric(10)
 
-settings = list(initialParticles = 10000, iterations = 2, resampling=T)
+settings = list(initialParticles = 10000)
 
 
 for(i in 1:10){

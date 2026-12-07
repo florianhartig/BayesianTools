@@ -59,7 +59,7 @@ chk("plotSensitivity values equal posterior density", {
   ps <- plotSensitivity(bs2)
   c(a = isTRUE(all.equal(ps$a$resp, sapply(ps$a$par, function(p) bs2$posterior$density(c(p, 0))))),
     b = isTRUE(all.equal(ps$b$resp, sapply(ps$b$par, function(p) bs2$posterior$density(c(0, p))))))})
-chk("plot(mcmcSampler), plot(smc)", {plot(d2); plot(runMCMC(bs2, "SMC", settings = list(initialParticles = 300, iterations = 3))); "ok"})
+chk("plot(mcmcSampler), plot(smc)", {plot(d2); plot(runMCMC(bs2, "SMC", settings = list(initialParticles = 300))); "ok"})
 
 ## plotTimeSeries / predictive intervals --------------------------------------
 model <- function(p) p[1] * (1:10) / 10

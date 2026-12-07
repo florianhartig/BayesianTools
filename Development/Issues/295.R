@@ -126,7 +126,7 @@ outD1 <- runMCMC(bs1, "DEzs", settings = list(iterations = 3000, message = FALSE
 cat("\n===== summary(DEzs, 1 par) =====\n")
 print(tryCatch(cat(capture.output(summary(outD1)), sep = "\n"), error = function(e) paste("ERROR:", conditionMessage(e))))
 cat("\n===== summary(smcSampler) =====\n")
-outS <- runMCMC(bs, "SMC", settings = list(initialParticles = 500, iterations = 5))
+outS <- runMCMC(bs, "SMC", settings = list(initialParticles = 500))
 print(summary(outS))
 
 ## getVolume ----------------------------------------------------------------

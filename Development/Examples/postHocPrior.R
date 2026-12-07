@@ -18,7 +18,7 @@ summary(out)
 prior = function(x) sum(dnorm(x, log = TRUE, mean = 2))
 setup2 = createBayesianSetup(prior, lower = c(-100,-100), upper = c(100,100))
 
-out2 = smcSampler(setup2, initialParticles = getSample(out, start = 1000, numSamples = 2000), iterations = 30)
+out2 = smcSampler(setup2, initialParticles = getSample(out, start = 1000, numSamples = 2000))
 
 plot(out2)
 

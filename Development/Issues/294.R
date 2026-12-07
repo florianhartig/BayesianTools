@@ -30,7 +30,7 @@ m2 <- runMCMC(bs2, "Metropolis", settings = list(iterations = 1000, message = FA
 m1 <- runMCMC(bs1, "Metropolis", settings = list(iterations = 1000, message = FALSE))
 d2 <- runMCMC(bs2, "DEzs", settings = list(iterations = 3000, message = FALSE))
 d1 <- runMCMC(bs1, "DEzs", settings = list(iterations = 3000, message = FALSE))
-s2 <- runMCMC(bs2, "SMC", settings = list(initialParticles = 400, iterations = 3))
+s2 <- runMCMC(bs2, "SMC", settings = list(initialParticles = 400))
 # SMC refuses 1-parameter problems ("can not be applied to a univariate distribution"), so no s1
 
 ## Metropolis, single chain --------------------------------------------------
