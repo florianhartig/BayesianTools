@@ -19,7 +19,7 @@ VSEM(
 \item{C}{switch to choose whether to use the C or R version of the model. C is much faster.}
 }
 \value{
-a matrix with columns NEE, CV, CR and CS units and explanations see details
+a matrix with columns NEE, Cv, Cs and CR (in this order), units and explanations see details
 }
 \description{
 A very simple ecosystem model, based on three carbon pools and a basic LUE model
@@ -61,6 +61,8 @@ LAR    Leaf area ratio m2 leaf area / kg aboveground vegetation
 LUE    Light-Use Efficiency (kg C MJ-1 PAR)
 
 GAMMA  Autotrophic respiration as a fraction of GPP
+
+Av     Allocation of NPP to aboveground vegetation (fraction; the rest goes to belowground vegetation)
 
 tauV   Longevity of aboveground vegetation days
 
