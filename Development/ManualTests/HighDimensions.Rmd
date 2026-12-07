@@ -4,7 +4,7 @@ output: html_document
 ---
 
 Each sampler is run on independent normal targets (sd 1, random means) with a growing number of
-parameters. Shown are the acceptance rate per dimension and, for each dimension, the trace and the
+parameters. Shown are the acceptance rate per dimension and, for each dimension, the
 density of the first parameter; the density should match N(mean, 1). Merged from three tests of
 June 2016 (S. Paul) for DE/DEzs, DREAM/DREAMzs and Metropolis/adaptive Metropolis.
 
@@ -34,7 +34,8 @@ for (nm in names(samplers)) for (d in parVec) {
   bs <- createBayesianSetup(ll, lower = mu - 10, upper = mu + 10)
   s <- modifyList(list(iterations = iterations, message = FALSE), samplers[[nm]][[2]])
   out <- runMCMC(bs, sampler = samplers[[nm]][[1]], settings = s)
-  x <- getSample(out, start = 1 + round(0.3 * iterations / max(1, length(out$chain))))
+  nCh <- if (inherits(out$chain, "mcmc.list")) length(out$chain) else 1
+  x <- getSample(out, start = 1 + round(0.3 * iterations / nCh))
   ch1 <- if (inherits(out$chain, "mcmc.list")) out$chain[[1]] else out$chain
   res[[paste(nm, d)]] <- list(sampler = nm, d = d, x1 = x[, 1] - mu[1],
                              acc = mean(diff(ch1[, 1]) != 0))

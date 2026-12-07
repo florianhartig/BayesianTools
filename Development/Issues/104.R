@@ -1,4 +1,4 @@
-# Issue: #104 (Chib estimator, comment of Nov 2026); also HM underflow and NN message (not posted).
+# Issue: #104 (Chib estimator, comment of 1 Dec 2026); also HM underflow and NN message (not posted).
 # Run from Development/Issues: BT_LIB=<lib> Rscript 104.R (writes to output/, not committed).
 # Purpose: check marginalLikelihood() (methods "Chib", "HM", "Prior", "Bridge", plus
 #          "NN" and an invalid method) against the closed-form evidence of a conjugate

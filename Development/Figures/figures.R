@@ -1,6 +1,7 @@
-# Creates the PNG figures in BayesianTools/man/figures. Run from the repository root.
+# Creates the PNG figures in BayesianTools/man/figures. Run from the repository root: Rscript Development/Figures/figures.R.
 # plotSensitivity-*.png are used in R/plotSensitivityOAT.R; the density PNGs are not referenced
 # by any help page. No seed (figures only).
+suppressMessages(devtools::load_all("BayesianTools", quiet = TRUE))
 
 ##### plotSensitivity #####
 

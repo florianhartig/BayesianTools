@@ -1,5 +1,6 @@
 # Reprex for #298 (pairing of predictions and error parameters after thinning) for getPredictiveIntervals() and getDharmaResiduals(); the issue text has only the first. Fixed in master de0f809 (PR #310), decisions in 298.md.
-# Run from repo root with the package installed or loaded via devtools::load_all("BayesianTools").
+# Run from the repository root: Rscript Development/Issues/298.R. R 4.6.2.
+suppressMessages(devtools::load_all("BayesianTools", quiet = TRUE))
 set.seed(22)
 model <- function(p) p[1] * (1:10) / 10
 errorFun <- function(mean, par) rnorm(length(mean), mean, par[2])

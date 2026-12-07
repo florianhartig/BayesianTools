@@ -22,7 +22,7 @@ summary(out)
 # implemented for this output
 
 plot(out)
-correlationPlot(out)
+try(correlationPlot(out))  # errors for one parameter since it was written
 marginalPlot(out)
 
 gelmanDiagnostics(out)

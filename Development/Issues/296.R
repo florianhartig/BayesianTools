@@ -2,7 +2,8 @@
 # and an overconfident posterior. Model: theta ~ N(0,1), y_j ~ N(theta, 1), j = 1..5;
 # exact posterior N(sum(y)/6, 1/6). 50 data sets x 100 posterior draws, 200 replicates.
 # Seed 1. BayesianTools: master de0f809 (PR #310). R 4.6.2.
-# Run from the repository root after devtools::load_all("BayesianTools"). Rejection rates are recorded in 296.md.
+# Run from the repository root: Rscript Development/Issues/296.R. Rejection rates are recorded in 296.md.
+suppressMessages(devtools::load_all("BayesianTools", quiet = TRUE))
 set.seed(1)
 oneTest <- function(sdFactor, nData = 50, nDraws = 100) {
   th <- rnorm(nData)
