@@ -28,7 +28,7 @@ createPosterior <- function(prior, likelihood){
       }
       post = priorResult
       ll = priorResult
-      ll[!feasible] = NA
+      ll[!feasible] = -Inf
       ll[feasible] = llResult
       post[feasible] = post[feasible] + llResult
       post[!feasible] = -Inf

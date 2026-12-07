@@ -4,7 +4,7 @@
 #' @param pars a parameter vector with parameters and initial states
 #' @param PAR Forcing, photosynthetically active radiation (PAR) MJ /m2 /day
 #' @param C switch to choose whether to use the C or R version of the model. C is much faster. 
-#' @return a matrix with columns NEE, CV, CR and CS units and explanations see details
+#' @return a matrix with columns NEE, Cv, Cs and CR (in this order), units and explanations see details
 #' @import Rcpp
 #' @useDynLib BayesianTools, .registration = TRUE
 #' @details This Very Simple Ecosystem Model (VSEM) is a 'toy' model designed to be very simple but yet bear some resemblance to deterministic processed based ecosystem models (PBMs) that are commonly used in forest modelling.
@@ -43,6 +43,8 @@
 #' LUE    Light-Use Efficiency (kg C MJ-1 PAR)
 #' 
 #' GAMMA  Autotrophic respiration as a fraction of GPP
+#' 
+#' Av     Allocation of NPP to aboveground vegetation (fraction; the rest goes to belowground vegetation)
 #' 
 #' tauV   Longevity of aboveground vegetation days
 #' 
@@ -176,7 +178,6 @@ VSEMcreateLikelihood <- function(likelihoodOnly = F, plot = F, selection =  c(1:
   
   # create radiation input 
   PAR <- VSEMcreatePAR(1:1000)
-  plotTimeSeries(observed = PAR)
   
   # create reference parameters and add one row for the SD of the observed data
   

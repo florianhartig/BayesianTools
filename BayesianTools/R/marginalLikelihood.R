@@ -105,8 +105,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     
     chain <- getSample(sampler = sampler, parametersOnly = F, ...)
     lik <- chain[, setup$numPars + 2]
-    ml <- log(1 / mean(1 / exp(lik)))
-    # ml = 1 / logSumExp(-lik, mean = T) function needs to be adjusted
+    ml <- if (any(lik == -Inf)) -Inf else -logSumExp(-lik, mean = TRUE) # harmonic mean is 0 if one likelihood is 0
     out <- list(ln.ML=ml, method ="HM")
     
   } else if (method == "Prior"){
@@ -128,7 +127,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     
     out <- list(ln.ML = bridgesample(chain ,nParams, lower, upper, posterior)$logml, method ="Bridge")
     
-  } else if ("NN") {
+  } else if (method == "NN") {
     
     # TODO: implement nearest neighbour method:
     # https://arxiv.org/abs/1704.03472
