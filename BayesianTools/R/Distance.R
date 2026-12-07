@@ -4,7 +4,7 @@
 #'
 #' @param sample1 a matrix or data.frame (rows = draws, columns = parameters). For distances that are not symmetric, this is the sample from the target (reference) distribution.
 #' @param sample2 a matrix or data.frame with the same columns, the sample to be compared with sample1.
-#' @param type the distance, see details.
+#' @param type the distance, see details. Default "D".
 #'
 #' @details The following distances are implemented:
 #'
@@ -25,7 +25,9 @@
 #' @example /inst/examples/getSampleDistanceHelp.R
 #' @author Florian Hartig
 #' @export
-getSampleDistance <- function(sample1, sample2, type = "KL"){
+getSampleDistance <- function(sample1, sample2, type = c("D", "KL", "BH", "BHs")){
+
+  type <- match.arg(type)
 
   sample1 <- as.matrix(sample1)
   sample2 <- as.matrix(sample2)
@@ -40,7 +42,8 @@ getSampleDistance <- function(sample1, sample2, type = "KL"){
     aggregatesigma <- (Sigma1 + Sigma2) / 2
     # the tolerance avoids errors in solve() for very small covariances
     d1 <- stats::mahalanobis(colMeans(sample1), colMeans(sample2), aggregatesigma, tol = .Machine$double.xmin) / 8
-    d2 <- log(det(aggregatesigma) / sqrt(det(Sigma1) * det(Sigma2))) / 2
+    logDet <- function(S) as.numeric(determinant(S, logarithm = TRUE)$modulus) # det() underflows in high dimensions
+    d2 <- (logDet(aggregatesigma) - (logDet(Sigma1) + logDet(Sigma2)) / 2) / 2
     out <- if(type == "BH") d1 + d2 else c(d1, d2)
 
   } else if(type == "D"){
@@ -48,8 +51,7 @@ getSampleDistance <- function(sample1, sample2, type = "KL"){
     sd2 <- apply(sample2, 2, stats::sd)
     dev <- sum(((colMeans(sample1) - colMeans(sample2)) / sd1)^2 + ((sd1 - sd2) / sd1)^2)
     out <- sqrt(dev / (2 * ncol(sample1)))
-
-  } else stop("getSampleDistance: unknown type")
+  }
 
   return(out)
 }

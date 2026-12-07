@@ -90,7 +90,7 @@ makeTarget <- function(name, parallel = FALSE) {
     },
 
     # 2-d version of the conjugate model (two independent means, same data);
-    # needed because SMC refuses 1-d targets
+    # added when SMC refused 1-d targets (before PR #315)
     conjugate2 = {
       y <- c(1.37, 0.44, 1.86, 1.13, 0.96, 0.24, 1.55, 0.87, 2.01, 0.63)
       n <- length(y); tau0 <- 2

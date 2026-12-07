@@ -71,7 +71,7 @@ test_that("SIR, runMCMC interface, deprecated arguments and lists", {
   out <- smcSampler(setupConj, initialParticles = 300, ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0)
   expect_length(out$info$exponents, 1)
 
-  expect_message(smcSampler(setupConj, initialParticles = 100, resamplingSteps = 1, iterations = 10), "deprecated")
+  expect_warning(smcSampler(setupConj, initialParticles = 100, resamplingSteps = 1, iterations = 10), "deprecated")
 
   out1 <- runMCMC(setupConj, "SMC", list(initialParticles = 100, resamplingSteps = 1, mutate.method = "Metropolis", message = FALSE))
   expect_equal(out1$settings$mutate.method, "Metropolis")
@@ -81,6 +81,21 @@ test_that("SIR, runMCMC interface, deprecated arguments and lists", {
   expect_equal(dim(getSample(out2)), c(200, 2))
 })
 
+test_that("initial density, user proposal and diagnostics", {
+  # start from N(1, 0.5^2) instead of the prior: same posterior and logZ
+  set.seed(8)
+  P <- matrix(rnorm(4000, 1, 0.5), ncol = 2)
+  dens <- function(x) rowSums(dnorm(x, 1, 0.5, log = TRUE))
+  out <- smcSampler(setupConj, initialParticles = list(particles = P, density = dens), resamplingSteps = 5,
+                    diagnostics = function(particles) mean(particles))
+  expect_equal(mean(out$particles), unname(truth["mean"]), tolerance = 0.05, scale = 1)
+  expect_equal(out$info$logZ, unname(truth["logZ"]), tolerance = 0.3, scale = 1)
+  expect_length(out$info$diagnostics, length(out$info$exponents))
+  out <- smcSampler(setupConj, initialParticles = 200, resamplingSteps = 2, mutate.method = "Metropolis",
+                    adaptive = FALSE, proposal = createProposalGenerator(c(0.1, 0.1)))
+  expect_equal(dim(out$particles), c(200, 2))
+})
+
 test_that("getSampleDistance", {
   set.seed(6)
   x <- matrix(rnorm(4000), ncol = 2)
@@ -88,6 +103,8 @@ test_that("getSampleDistance", {
   expect_equal(getSampleDistance(x, x, type = "BH"), 0)
   expect_gt(getSampleDistance(x, x + 1, type = "D"), 0.5)
   expect_length(getSampleDistance(x, x + 1, type = "BHs"), 2)
+  z <- matrix(rnorm(500 * 50, sd = 1e-4), ncol = 50) # det() underflows here
+  expect_true(is.finite(getSampleDistance(z, z[sample(500), ], type = "BH")))
   skip_if_not_installed("FNN")
   expect_gt(getSampleDistance(x, x + 1, type = "KL"), getSampleDistance(x, matrix(rnorm(4000), ncol = 2), type = "KL"))
 })

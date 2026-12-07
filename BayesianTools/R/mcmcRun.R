@@ -422,7 +422,9 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   
   if (settings$sampler == "SMC"){
     # defaults are taken from smcSampler, so that both stay identical
-    defaultSettings = c(lapply(formals(smcSampler)[-1], eval), list(message = TRUE, currentChain = 1))
+    # defaults must be literals; the deprecated arguments are not added
+    defaultSettings = c(lapply(formals(smcSampler)[setdiff(names(formals(smcSampler)), c("bayesianSetup", "iterations", "resampling"))], eval),
+                        list(message = TRUE, currentChain = 1))
   }
   
 
@@ -432,6 +434,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   if(check){
     nam = c(names(defaultSettings), "sampler", "nrChains",
             "runtime", "sessionInfo", "parallel") # runtime, sessionInfo: settings of older versions (#152)
+    if(settings$sampler == "SMC") nam <- c(nam, "iterations", "resampling") # deprecated, smcSampler warns
     
     ind <- which((names(settings) %in% nam == FALSE))
     

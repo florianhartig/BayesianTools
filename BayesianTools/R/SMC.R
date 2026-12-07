@@ -13,8 +13,7 @@
 #' @param proposal for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used. The proposal must be symmetric; with \code{adaptive = TRUE}, its covariance is replaced by the covariance of the particles.
 #' @param sampling resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".
 #' @param b for "DE" only: half-width of the uniform noise added to the differential evolution proposals, relative to the standard deviation of each parameter in the other half of the particles (absolute if that is 0).
-#' @param diagnostics optional function with arguments particles and reference that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles, reference) getSampleDistance(reference, particles, type = "D")}. The results are stored in \code{info$diagnostics}.
-#' @param reference optional object passed to \code{diagnostics}, e.g. a reference sample.
+#' @param diagnostics optional function of the particles (matrix) that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles) getSampleDistance(referenceSample, particles)}. The results are stored in \code{info$diagnostics}.
 #' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.
 #' @param resampling deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off, and see details for importance resampling.
 #'
@@ -60,11 +59,11 @@
 #' @example /inst/examples/SMCHelp.R
 smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, resamplingSteps = 10, lastMutateSteps = 5,
                        mutate.method = "DE", proposalScale = 1, adaptive = TRUE, proposal = NULL,
-                       sampling = "systematic", b = 1e-04, diagnostics = NULL, reference = NULL,
+                       sampling = "systematic", b = 1e-04, diagnostics = NULL,
                        iterations = NULL, resampling = NULL){
 
-  if(!is.null(iterations)) message("smcSampler: iterations is deprecated and ignored, the number of iterations is determined by ess.limit")
-  if(!is.null(resampling)) message("smcSampler: resampling is deprecated and ignored, use resamplingSteps = 0 to turn off the mutation steps")
+  if(!is.null(iterations) || !is.null(resampling)) warning("smcSampler: iterations and resampling are deprecated and ignored; the number of iterations is determined by ess.limit. ",
+    "For importance resampling (before: iterations = 1, resampling = FALSE) use ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0", call. = FALSE)
   if(ess.limit <= 0 || ess.limit >= 1) stop("smcSampler: ess.limit must be between 0 and 1")
   if(resamplingSteps < 0 || lastMutateSteps < 0) stop("smcSampler: resamplingSteps and lastMutateSteps must be >= 0")
   mutate.method <- match.arg(mutate.method, c("DE", "Metropolis"))
@@ -135,7 +134,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     particles <- m$particles; post <- m$post; imp <- m$imp; proposal <- m$proposal
     info$acceptance <- c(info$acceptance, mean(m$acceptance))
 
-    if(!is.null(diagnostics)) info$diagnostics[[length(info$exponents)]] <- diagnostics(particles, reference)
+    if(!is.null(diagnostics)) info$diagnostics[[length(info$exponents)]] <- diagnostics(particles)
   }
 
   m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b)

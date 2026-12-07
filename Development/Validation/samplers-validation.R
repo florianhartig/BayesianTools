@@ -43,7 +43,7 @@ cases <- list(
   Twalk           = list("Twalk", list(), c(allT, "iid6"), 2e5),
   Twalk_hopOnly   = list("Twalk", list(Ptrav = 0, Pwalk = 0, Pblow = 0), c("normal1", "mvn3"), 1e5),
   Twalk_blowHalf  = list("Twalk", list(Ptrav = 0.25, Pwalk = 0.25, Pblow = 0.5), c("iid6", "mvn3"), 2e5),
-  SMC             = list("SMC", list(initialParticles = 5000), c("mvn3", "conjugate2"), NA),
+  SMC             = list("SMC", list(initialParticles = 5000), c(allT, "conjugate2"), NA),
   # added Dec 2026: settings that showed bugs in #274, #283, #192, #193, #299 (need master 22a6e4b or later)
   DEzs_block      = list("DEzs", list(pSnooker = 0.5, blockUpdate = list("user", groups = c(1, 1, 2),
                          groupStart = 100, groupIntervall = 1e6)), "mvn3", 1.5e5),

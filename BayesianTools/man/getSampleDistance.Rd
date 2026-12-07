@@ -4,14 +4,14 @@
 \alias{getSampleDistance}
 \title{Calculate the distance between two samples}
 \usage{
-getSampleDistance(sample1, sample2, type = "KL")
+getSampleDistance(sample1, sample2, type = c("D", "KL", "BH", "BHs"))
 }
 \arguments{
 \item{sample1}{a matrix or data.frame (rows = draws, columns = parameters). For distances that are not symmetric, this is the sample from the target (reference) distribution.}
 
 \item{sample2}{a matrix or data.frame with the same columns, the sample to be compared with sample1.}
 
-\item{type}{the distance, see details.}
+\item{type}{the distance, see details. Default "D".}
 }
 \value{
 the distance (for "BHs" a vector with two values)

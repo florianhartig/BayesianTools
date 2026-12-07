@@ -42,7 +42,7 @@ Major changes
 - getSample(): start < 1 or start > end now stop with an error; start, end and thin are rounded down.
 - gelmanDiagnostics(): thin is now passed to getSample(), changing psrf values for chains with 10000 or more samples.
 - smcSampler(): rewritten after Speich et al. (2021); mutation now targets the tempered distribution (posteriors were too narrow); new defaults (DE, 10 steps) change results (#23, #215).
-- smcSampler(): iterations and resampling are deprecated; out$info contains the log marginal likelihood (logZ) and the runtime (#152).
+- smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
 - New getSampleDistance() for distances between two samples.
 
 Minor changes

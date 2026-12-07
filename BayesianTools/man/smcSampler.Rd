@@ -17,7 +17,6 @@ smcSampler(
   sampling = "systematic",
   b = 1e-04,
   diagnostics = NULL,
-  reference = NULL,
   iterations = NULL,
   resampling = NULL
 )
@@ -45,9 +44,7 @@ smcSampler(
 
 \item{b}{for "DE" only: half-width of the uniform noise added to the differential evolution proposals, relative to the standard deviation of each parameter in the other half of the particles (absolute if that is 0).}
 
-\item{diagnostics}{optional function with arguments particles and reference that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles, reference) getSampleDistance(reference, particles, type = "D")}. The results are stored in \code{info$diagnostics}.}
-
-\item{reference}{optional object passed to \code{diagnostics}, e.g. a reference sample.}
+\item{diagnostics}{optional function of the particles (matrix) that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles) getSampleDistance(referenceSample, particles)}. The results are stored in \code{info$diagnostics}.}
 
 \item{iterations}{deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.}
 
