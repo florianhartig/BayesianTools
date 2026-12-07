@@ -16,6 +16,9 @@ createUniformPrior(lower, upper, best = NULL)
 \description{
 Convenience function to create a simple uniform prior distribution
 }
+\details{
+Arguments of length 1 are recycled to the number of parameters.
+}
 \note{
 for details see \code{\link{createPrior}}
 }
