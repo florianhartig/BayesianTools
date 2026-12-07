@@ -14,7 +14,7 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
     if(!is.null(sampler$setup$names)) colnames(out) = sampler$setup$names
   }
   else {
-    out = cbind(sampler$particles[start:end, , drop = FALSE], sampler$posterior[start:end, , drop = FALSE])
+    out = cbind(sampler$particles[start:end, , drop = FALSE], sampler$posteriorValues[start:end, , drop = FALSE])
     if(!is.null(sampler$setup$names)) colnames(out) = c(sampler$setup$names, "Lposterior", "Llikelihood", "Lprior")
   }
   
@@ -58,7 +58,8 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
 #' @export
 summary.smcSampler<- function(object, ...){
   sampler <- object
-  cat("# SMC sampler output:", nrow(sampler$particles), "particles,", length(sampler$info$exponents), "iterations\n")
+  cat(paste0("# SMC sampler output: ", nrow(sampler$particles), " particles",
+             if(!is.null(sampler$info$exponents)) paste0(", ", length(sampler$info$exponents), " iterations")), "\n")
   if(!is.null(sampler$info$logZ)) cat("# Log marginal likelihood (info$logZ):", round(sampler$info$logZ, 3), "\n")
   runtime <- getRuntime(sampler)[3]
   if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.", "\n")

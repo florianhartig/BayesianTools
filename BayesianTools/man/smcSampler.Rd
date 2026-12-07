@@ -56,7 +56,7 @@ smcSampler(
 \value{
 an object of class smcSampler, a list with
 \item{particles}{the final particles (matrix, rows = particles), see also \code{\link{getSample}}}
-\item{posterior}{matrix with the log posterior, log likelihood and log prior of the particles}
+\item{posteriorValues}{matrix with the log posterior, log likelihood and log prior of the particles}
 \item{info}{information on the run, with the following elements (vectors with one value per iteration unless stated otherwise):
 \code{exponents} (tempering exponents beta, increasing to 1; the number of iterations is their length),
 \code{ess} (effective sample size after reweighting),

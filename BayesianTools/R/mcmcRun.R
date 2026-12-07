@@ -457,7 +457,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   }    
 
   
-  if (! is.null(settings$burnin)){
+  if (! is.null(settings$burnin) && ! is.null(settings$iterations)){ # SMC has no iterations
     if (settings$burnin > settings$iterations) stop("BayesianToools::applySettingsDefault - setting burnin cannnot be larger than setting iteration")
     if (! is.null(settings$adaptationNotBefore)){
       if (settings$burnin >= settings$adaptationNotBefore) stop("BayesianToools::applySettingsDefault - setting burnin cannnot be larger than setting adaptationNotBefore") 
