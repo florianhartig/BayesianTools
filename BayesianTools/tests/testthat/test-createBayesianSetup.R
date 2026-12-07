@@ -98,3 +98,9 @@ test_that("likelihood properly handles exceptions", {
 })
 
 
+
+testthat::test_that("posterior with returnAll gives -Inf likelihood for infeasible matrix rows", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  res <- bs$posterior$density(rbind(c(0, 0), c(10, 10)), returnAll = TRUE)
+  testthat::expect_equal(unname(res[2, "likelihood"]), -Inf)
+})

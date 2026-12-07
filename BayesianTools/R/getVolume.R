@@ -22,7 +22,8 @@ getVolume <- function(sampler, prior = F, method = "MVN", ...){
     }else stop("BayesianTools: unknown method argument in getVolume")
       
     if(prior == T){
-      x = sampler$setup$prior$sampler(5000)
+      setup = if (is.null(sampler$setup)) sampler[[1]]$setup else sampler$setup
+      x = setup$prior$sampler(5000)
       
       if(method == "MVN"){
         nPars = ncol(x)

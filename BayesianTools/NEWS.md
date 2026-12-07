@@ -29,6 +29,10 @@ Bugfixes
 - Prior constructors recycle arguments of length 1; print() works for priors without bounds.
 - DE, DEzs, DREAM, DREAMzs: an integer startValue (e.g. 10L) failed.
 - VSEMcreateLikelihood() always failed.
+- VSEMcreateLikelihood() no longer draws a plot with plot = FALSE.
+- getVolume(prior = TRUE) failed for an mcmcSamplerList.
+- marginalLikelihood(): method "HM" returned -Inf for log-likelihoods below about -709; "NN" and invalid methods now give the intended error.
+- Posterior density with returnAll: likelihood of infeasible matrix rows is -Inf instead of NA.
 
 Major changes
 

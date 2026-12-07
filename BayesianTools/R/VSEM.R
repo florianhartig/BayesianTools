@@ -178,7 +178,6 @@ VSEMcreateLikelihood <- function(likelihoodOnly = F, plot = F, selection =  c(1:
   
   # create radiation input 
   PAR <- VSEMcreatePAR(1:1000)
-  plotTimeSeries(observed = PAR)
   
   # create reference parameters and add one row for the SD of the observed data
   
