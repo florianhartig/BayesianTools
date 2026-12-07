@@ -49,6 +49,7 @@ test_that("createPrior builds a uniform sampler with one value per parameter", {
 test_that("createPrior without density is a normalised uniform density", {
   expect_equal(createPrior(lower = c(0, 0), upper = c(10, 2))$density(c(3, 1)), -log(20))
   expect_equal(createPrior(lower = 0, upper = Inf)$density(3), 0)
+  expect_equal(createPrior(lower = c(0, 1), upper = c(10, 1))$density(c(5, 1)), -log(10)) # fixed parameter
 })
 
 test_that("no uniform sampler is built for infinite bounds", {

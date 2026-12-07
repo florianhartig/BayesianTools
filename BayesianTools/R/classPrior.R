@@ -45,7 +45,10 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   # if no density is provided: uniform on lower / upper, normalised if the bounds are finite
   if (is.null(density)){
     logDensity = 0
-    if(! is.null(lower) & ! is.null(upper)) if(all(is.finite(upper - lower) & upper > lower)) logDensity = - sum(log(upper - lower))
+    if(! is.null(lower) & ! is.null(upper)){
+      range = upper - lower
+      if(all(is.finite(range))) logDensity = - sum(log(range[range > 0])) # fixed parameters (lower == upper) are not normalised
+    }
     density <- function(x){
       return(logDensity) 
     }
@@ -139,8 +142,6 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
 createUniformPrior<- function(lower, upper, best = NULL){
   if(any(!is.finite(c(lower, upper)))) stop("createUniformPrior requires finite lower and upper bounds")
   len = getPriorLength(lower, upper)
-  lower = rep(lower, length.out = len)
-  upper = rep(upper, length.out = len)
   density <- function(x){
     if (length(x) != len) stop("parameter vector does not match prior")
     else return(sum(dunif(x, min = lower, max = upper, log = T)))
