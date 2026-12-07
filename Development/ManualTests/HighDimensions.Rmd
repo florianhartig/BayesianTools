@@ -1,0 +1,58 @@
+---
+title: "Scaling and mixing of the samplers in high dimensions"
+output: html_document
+---
+
+Each sampler is run on independent normal targets (sd 1, random means) with a growing number of
+parameters. Shown are the acceptance rate per dimension and, for each dimension, the
+density of the first parameter; the density should match N(mean, 1). Merged from three tests of
+June 2016 (S. Paul) for DE/DEzs, DREAM/DREAMzs and Metropolis/adaptive Metropolis.
+
+Run time grows with `iterations` and `parVec`; the 2016 runs used `iterations = 1e5` and
+`parVec = c(3, 5, 10, 20, 50, 100, 200)`.
+
+```{r setup}
+library(BayesianTools)
+set.seed(1)
+parVec <- c(3, 10, 50)
+iterations <- 3e4
+samplers <- list(
+  Metropolis  = list("Metropolis", list(adapt = FALSE, optimize = FALSE)),
+  AdaptiveMH  = list("Metropolis", list(adapt = TRUE, optimize = FALSE)),
+  DE          = list("DE", list()),
+  DEzs        = list("DEzs", list()),
+  DREAM       = list("DREAM", list()),
+  DREAMzs     = list("DREAMzs", list())
+)
+```
+
+```{r run, results = "hide"}
+res <- list()
+for (nm in names(samplers)) for (d in parVec) {
+  mu <- sample(1:2000, d)
+  ll <- function(x) sum(dnorm(x, mean = mu, sd = 1, log = TRUE))
+  bs <- createBayesianSetup(ll, lower = mu - 10, upper = mu + 10)
+  s <- modifyList(list(iterations = iterations, message = FALSE), samplers[[nm]][[2]])
+  out <- runMCMC(bs, sampler = samplers[[nm]][[1]], settings = s)
+  nCh <- if (inherits(out$chain, "mcmc.list")) length(out$chain) else 1
+  x <- getSample(out, start = 1 + round(0.3 * iterations / nCh))
+  ch1 <- if (inherits(out$chain, "mcmc.list")) out$chain[[1]] else out$chain
+  res[[paste(nm, d)]] <- list(sampler = nm, d = d, x1 = x[, 1] - mu[1],
+                             acc = mean(diff(ch1[, 1]) != 0))
+}
+```
+
+```{r acceptance}
+acc <- sapply(names(samplers), function(nm) sapply(res[sapply(res, `[[`, "sampler") == nm], `[[`, "acc"))
+matplot(parVec, acc, type = "b", log = "x", pch = 1:ncol(acc), xlab = "Number of parameters",
+        ylab = "Acceptance rate (chain 1)")
+legend("topright", colnames(acc), pch = 1:ncol(acc), col = 1:ncol(acc), bty = "n")
+```
+
+```{r densities, fig.height = 2.5 * length(samplers)}
+par(mfrow = c(length(samplers), length(parVec)), mar = c(3, 3, 2, 1))
+for (r in res) {
+  plot(density(r$x1), main = paste(r$sampler, "d =", r$d), xlim = c(-4, 4), xlab = "")
+  curve(dnorm(x), add = TRUE, col = "red", lty = 2)
+}
+```

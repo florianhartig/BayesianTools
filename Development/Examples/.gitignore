@@ -1,0 +1,6 @@
+# rendered output
+*.html
+*.md
+!README.md
+*_files/
+*_cache/

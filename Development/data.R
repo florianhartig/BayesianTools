@@ -1,3 +1,0 @@
-#' Example MCMC output
-#'
-#"mcmcOutput"

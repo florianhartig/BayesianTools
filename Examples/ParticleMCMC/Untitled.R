@@ -1,2 +1,0 @@
-# particle MCMC with BT
-
