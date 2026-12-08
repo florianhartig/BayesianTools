@@ -11,7 +11,7 @@
 #' @param eps standard deviation of a normal term added to each updated parameter of the proposal
 #' @param e the jump in each updated parameter is multiplied by 1 + u, with u drawn from U(-e, e) (Vrugt et al. 2009)
 #' @param pCRupdate logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see Details)
-#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
+#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param adaptation number of iterations, or if < 1 fraction of the iterations, at the start of the run during which the crossover probabilities are adapted and outlier chains are replaced (see Details)
 #' @param DEpairs number of pairs used to generate proposal
@@ -163,8 +163,10 @@ DREAMzs <- function(bayesianSetup,
   if (n.iter < 2) stop ("The total number of iterations must be greater than 3")
   settings$burnin <- settings$burnin/Npop
   settings$adaptation <- settings$adaptation/Npop # in generations, as the burn-in
-  lChain <- ceiling((n.iter - settings$burnin)/settings$thin)+1
-  pChain <- array(NA, dim=c(lChain, Npar+3, Npop))
+  rec <- recordSchedule(n.iter, settings$burnin, settings$thin) # generation 1 is the start population
+  firstIter <- if(restart) 1 else 2 # a continued run adds n.iter generations (#306)
+  keepStart <- !restart && settings$burnin == 0 # start values are only recorded without burn-in (#289)
+  pChain <- array(NA, dim=c(keepStart + sum(rec[firstIter:n.iter]), Npar+3, Npop))
 
   
   # assign memory for Z and write first values in Z
@@ -179,14 +181,14 @@ DREAMzs <- function(bayesianSetup,
   
   # Evaluate start values and write them in the chain
   logfitness_X <- FUN(X, returnAll = T)
-  pChain[1,,] <- t(cbind(X,logfitness_X))
+  if(keepStart) pChain[1,,] <- t(cbind(X,logfitness_X))
   # log posterior of all generations, used to detect outlier chains (independent of burn-in and thinning, #193)
   lpHist <- matrix(NA, nrow = n.iter, ncol = Npop)
   lpHist[1,] <- logfitness_X[,1]
   
   
   # Set counter
-  counter <- 1
+  counter <- as.integer(keepStart)
   iseq <- 1:Npop
   
   
@@ -217,7 +219,7 @@ DREAMzs <- function(bayesianSetup,
   
   
   ##################### Start iterations ##############################
-  for(iter in 2:n.iter){
+  for(iter in firstIter:n.iter){
     
     xOld <- X
     counter_update <- counter_update + 1 # column of CR used in this generation
@@ -368,7 +370,7 @@ DREAMzs <- function(bayesianSetup,
     ## Write values in chain
     lpHist[iter,] <- logfitness_X[,1]
     
-    if((iter > settings$burnin) && (iter %% settings$thin == 0)){
+    if(rec[iter]){
       counter <- counter+1
       pChain[counter,,] <- t(cbind(X,logfitness_X))
     }
@@ -422,12 +424,9 @@ DREAMzs <- function(bayesianSetup,
     
   } # niter
   
-  iterationsOld <- 0
-  
-  pChain <- pChain[1:counter,,]
   
   if(restart){ # Combine chains
-    newchains <- array(NA, dim = c((counter+nrow(bayesianSetup$chain[[1]])), (Npar+3), Npop))
+    newchains <- array(NA, dim = c((counter+nrow(bayesianSetup$chain[[1]])), (Npar+3), Npop), dimnames = list(NULL, colnames(pChain), NULL))
     
     for(i in 1:Npop){
       for(k in 1:(Npar+3)){
@@ -439,7 +438,7 @@ DREAMzs <- function(bayesianSetup,
   
   
   
-  pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(pChain[,1:(Npar+3),i])))
+  pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(matrix(pChain[,1:(Npar+3),i], ncol = Npar+3, dimnames = dimnames(pChain)[1:2])))) # a single recorded row stays a matrix
   
   
   list(chains = pChain, X = as.matrix(X[,1:Npar]), Z = Z, pCR = pCR)

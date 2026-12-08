@@ -41,9 +41,9 @@ Bias of x1.sd unless stated, standard error in brackets.
 | Twalk, hop only / blow 0.5 | biased | hop only: normal1 sd 2.58 instead of 1 (Issues/291.md); blow 0.5: iid6 +0.10 (0.003) | #291, fixed in c3e64d0 |
 | SMC | biased with informative prior | conjugate2 sd 0.270 instead of 0.312 | comment on PR #212; rewritten in PR #315, re-run 7 Dec 2026 on all 6 targets (incl. 1-d): all p > 0.06, 38 s per run |
 
-The cases added in Dec 2026 (DEzs with blocks, serial and parallel; parallel DEzs on iid6; DEzs zUpdateFrequency 10; DREAMzs pCRupdate and thin 5) need master 22a6e4b or later and have only had a short check that they run.
+The cases added in Dec 2026 (DEzs with blocks, serial and parallel; parallel DEzs on iid6; DEzs zUpdateFrequency 10; DREAMzs pCRupdate and thin 5) need master 22a6e4b or later; AM thin 10 needs the fix of #288 point 1. They have only had a short check that they run.
 
-Found by reading the code, not fixed, no measurable effect: `sampleMetropolis()` restarts compute `CounterAccept = nrow(chain) * acceptanceRate` from a rate per function evaluation (only the reported acceptance rate is affected); DE and DREAM default `eps = 0` does not meet the ergodicity condition of ter Braak (2006), no bias observed.
+Found by reading the code, not fixed, no measurable effect: DE and DREAM default `eps = 0` does not meet the ergodicity condition of ter Braak (2006), no bias observed.
 
 ## Other exported functions (review of master ffa631c)
 

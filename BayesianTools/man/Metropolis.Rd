@@ -26,13 +26,13 @@ Metropolis(
 
 \item{proposalScaling}{additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(mcmcSampler$settings$DRlevels -1)}
 
-\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain.}
+\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.}
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 
 \item{consoleUpdates}{integer, determines the frequency with which sampler progress is printed to the console}
 
-\item{adapt}{logical, determines whether an adaptive algorithm should be implemented. Default is TRUE.}
+\item{adapt}{logical, determines whether an adaptive algorithm should be implemented. Default is TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.}
 
 \item{adaptationInterval}{integer, determines the interval  of the adaption if adapt = TRUE.}
 

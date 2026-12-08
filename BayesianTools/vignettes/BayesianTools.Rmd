@@ -107,7 +107,7 @@ The returned object is of class `mcmcSampler`, superclass  `bayesianOutput` and 
 out2 <- runMCMC(bayesianSetup = out)
 ```
 
-In this case, the sampling continues with the same parameters as before, which means that we will sample for another 1000 iterations. However, you can change all parameters in settings at this point. 
+In this case, the sampling continues with the same parameters as before, which means that we will sample for another 1000 iterations, as if the first run had been longer: the burn-in is not applied again unless a new burnin is given in settings. However, you can change all parameters in settings at this point. 
 
 If you want to extract the MCMC chain from such an output, you can use the `getSample()` function. The `getSample()` function allows to specify which parameters to extract, start and end points (e.g. to discard burn-in), thinning, and can return the chain either as a matrix or as a coda object. Note that the `getSample()` function is also used by most downstream function and its parameters can thus be provided in `...` in those downstream functions.
 
