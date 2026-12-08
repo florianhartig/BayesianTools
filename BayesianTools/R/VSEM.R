@@ -28,7 +28,7 @@
 #' \deqn{dCr/dt  = (1.0-Av) * NPP - Cr/tauR}
 #' \deqn{dCs/dt  = Cr/tauR + Cv/tauV - Cs/tauS}
 #' 
-#' The model time-step is daily.
+#' The model time-step is daily; the state equations are solved with an explicit Euler step, using the pools at the start of the day.
 #' 
 #' -- VSEM inputs:
 #' 
@@ -109,10 +109,14 @@ VSEM <- function(pars =  c(KEXT = 0.5,
     for (i in 1:numObs){
       G   = PAR[i] * LUE * (1 - exp(-KEXT*LAR*Cv)) 
       NPP = (1-GAMMA)*G
-      Cv  = Cv + Av*NPP - Cv/tauV
-      Cr  = Cr + (1.0-Av)*NPP - Cr/tauR
-      Cs  = Cs + Cr/tauR + Cv/tauV - Cs/tauS
-      NEE = (Cs/tauS + GAMMA*G) - G    
+      # explicit Euler step: turnover from the pools at the start of the day, so the carbon balance closes
+      fV  = Cv/tauV
+      fR  = Cr/tauR
+      fS  = Cs/tauS
+      Cv  = Cv + Av*NPP - fV
+      Cr  = Cr + (1.0-Av)*NPP - fR
+      Cs  = Cs + fR + fV - fS
+      NEE = (fS + GAMMA*G) - G
       out[i, ] = c(NEE, Cv, Cs, Cr)
     }
     return(out)

@@ -29,10 +29,10 @@ summary.mcmcSamplerList <- function(object, ...){
 
   sampler <- object
 
-  DInf <- DIC(sampler)
-  MAPvals <- round(MAP(sampler)$parametersMAP,3)
+  DInf <- DIC(sampler, ...)
+  MAPvals <- round(MAP(sampler, ...)$parametersMAP,3)
 
-  gelDiag <- gelmanDiagnostics(sampler)
+  gelDiag <- gelmanDiagnostics(sampler, ...)
   psf <- round(gelDiag$psrf[,1], 3)
 
   mcmcsampler <- sampler[[1]]$settings$sampler
@@ -40,7 +40,7 @@ summary.mcmcSamplerList <- function(object, ...){
   runtime <- 0
   for(i in 1:length(sampler)) runtime <- runtime + getRuntime(sampler[[i]])[3]
 
-  correlations <- round(cor(getSample(sampler)),3)
+  correlations <- round(cor(getSample(sampler, ...)),3)
 
 
   sampler <- getSample(sampler, parametersOnly = T, coda = T, ...)

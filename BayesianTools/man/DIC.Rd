@@ -7,7 +7,7 @@
 DIC(sampler, ...)
 }
 \arguments{
-\item{sampler}{An object of class bayesianOutput (mcmcSampler, smcSampler, or mcmcList)}
+\item{sampler}{An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList)}
 
 \item{...}{further arguments passed to \code{\link{getSample}}}
 }

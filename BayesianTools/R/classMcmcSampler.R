@@ -13,7 +13,8 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 #' Creates a summary table of a MCMC output
 #' @param object object of class mcmcSampler or mcmcSamplerList
 #' @param printCorrelation if set to TRUE, prints correlation among samples
-#' @param ... not implemented  
+#' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values
+#' @details For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
 #' @method summary mcmcSampler
 #' @author Stefan Paul
 #' @export
@@ -30,8 +31,8 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   
   sampler <- object
   
-  try(DInf <- DIC(sampler), silent = TRUE)
-  MAPvals <- round(MAP(sampler)$parametersMAP,3)
+  try(DInf <- DIC(sampler, ...), silent = TRUE)
+  MAPvals <- round(MAP(sampler, ...)$parametersMAP,3)
   psf <- FALSE
   
   mcmcsampler <- sampler$settings$sampler
@@ -40,10 +41,16 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   chain <- getSample(sampler, parametersOnly = T, coda = T, ...)
   # chain <- getSample(sampler, parametersOnly = T, coda = T)
   if("mcmc.list" %in% class(chain)){
-    psf <- TRUE
     nrChain <- length(chain)
     nrIter <- nrow(chain[[1]])
-    conv <- ifelse(chain$setup$numPars > 1, round(coda::gelman.diag(chain)$mpsrf,3), round(coda::gelman.diag(chain)$mpsrf,3)$psrf[1])
+    # The internal chains of one population sampler run (DE, DEzs, DREAM, DREAMzs, Twalk) share
+    # the population and are not independent, so Gelman-Rubin is not reliable for them (#295).
+    # Chains from convertCoda() (no sampler settings) are treated as independent runs.
+    if(is.null(mcmcsampler)){
+      psf <- TRUE
+      gelDiag <- gelmanDiagnostics(sampler, ...)
+      conv <- round(gelDiag$mpsrf, 3)
+    } else conv <- "not computed for the internal chains of one population sampler; run several independent samplers, see ?gelmanDiagnostics"
     npar <- sampler$setup$numPars
     lowerq <- upperq <- numeric(npar)
     medi <- numeric(npar)
@@ -83,7 +90,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   parOutDF <- cbind(MAPvals, lowerq, medi, upperq)
   colnames(parOutDF) <- c("MAP", "2.5%", "median", "97.5%")
   if (psf == TRUE) {
-    psf <- round(gelmanDiagnostics(sampler)$psrf[,1], 3)
+    psf <- round(gelDiag$psrf[,1], 3)
     parOutDF <- cbind(psf, parOutDF)
   }
   row.names(parOutDF) <- parnames
@@ -106,7 +113,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   try(cat("## DIC: ", round(DInf$DIC,3), "\n"), silent = TRUE)
   cat("## Convergence" ,"\n", "Gelman Rubin multivariate psrf: ", conv, "\n","\n")
   if(printCorrelation == TRUE){
-    correlations <- round(cor(getSample(sampler)),3)
+    correlations <- round(cor(getSample(sampler, ...)),3)
     cat("## Correlations", "\n")
     print(correlations)    
   }
