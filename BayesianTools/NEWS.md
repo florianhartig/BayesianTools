@@ -67,6 +67,7 @@ Major changes
 - summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
 - createPrior(): a density returning NA or NaN now gives -Inf with a warning instead of an error.
 - VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change slightly (Cs by at most about 1e-4 of its mean).
+- createMixWithDefaults() removed after deprecation (#48).
 
 Minor changes
 

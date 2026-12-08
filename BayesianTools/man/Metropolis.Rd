@@ -50,7 +50,7 @@ Metropolis(
 Creates a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering
 }
 \details{
-The 'Metropolis' function is the main function for all Metropolis based samplers in this package. To call the derivatives from the basic Metropolis-Hastings MCMC, you can either use the corresponding function (e.g. \code{\link{AM}} for an adaptive Metropolis sampler) or use the parameters to adapt the basic Metropolis-Hastings. The advantage of the latter case is that you can easily combine different properties (e.g. adapive sampling and delayed rejection sampling) without changing the function.
+The 'Metropolis' function is the main function for all Metropolis based samplers in this package. The derivatives of the basic Metropolis-Hastings MCMC are selected via the parameters of this function. You can easily combine different properties (e.g. adaptive sampling and delayed rejection sampling) without changing the function.
 }
 \examples{
 

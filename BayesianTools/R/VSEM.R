@@ -146,20 +146,6 @@ VSEMgetDefaults <- function(){
   return(def)
 }
 
-#' Allows to mix a given parameter vector with a default parameter vector
-#' @param pars vector with new parameter values
-#' @param defaults vector with default parameter values
-#' @param locations indices of the new parameter values
-#' @rdname package-deprecated
-#' @description This function is deprecated and will be removed by v0.2. 
-#' @export
-createMixWithDefaults <- function(pars, defaults, locations){
-  .Deprecated(package = "BayesianTools")
-  out = defaults
-  out[locations] = pars
-  return(out)
-}
-
 
 #' Create a random radiation (PAR) time series
 #' @author David Cameron, R implementation by Florian Hartig
