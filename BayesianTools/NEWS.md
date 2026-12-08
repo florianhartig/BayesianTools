@@ -56,6 +56,7 @@ Major changes
 - smcSampler(): rewritten after Speich et al. (2021); mutation now targets the tempered distribution (posteriors were too narrow); new defaults (DE, 10 steps) change results (#23, #215).
 - smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
 - New getSampleDistance() for distances between two samples.
+- createMixWithDefaults() removed after deprecation (#48).
 
 Minor changes
 
