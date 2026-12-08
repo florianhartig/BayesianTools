@@ -48,6 +48,7 @@ Major changes
 - DEzs: unused setting eps removed (#223).
 - runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152).
 - Metropolis, AM, DR, DRAM: without burn-in and thinning, n iterations now give n + 1 rows (start value plus all iterations) (#289).
+- Metropolis, AM, DR, DRAM: continued runs count thinning, tempering and adaptation across calls, so they give the rows of one long run (#306).
 - getSample(thin = "auto"): now keeps about 5000 samples for all classes (before about 1000 for matrices and coda objects), changing default plots and diagnostics (#57).
 - getSample(): thin is applied before numSamples; the row order of mcmcSamplerList output changes (#154).
 - getSample(coda = TRUE): SMC samplers now return coda objects (#294).

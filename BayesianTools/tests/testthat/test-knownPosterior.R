@@ -7,7 +7,7 @@ library(BayesianTools)
 # Development/Issues/311.R (rounded up). False-alarm rate about 0.05 % per statistic.
 # DR and DRAM follow with the fix of the delayed-rejection acceptance (#288 point 2).
 cases <- list(
-  # prior range +-50: start proposal sd about 3.4, acceptance about 0.14; master gave sd 1.17-1.20 here (#288)
+  # prior range +-50: start proposal sd about 3.4, acceptance about 0.14; before the fix of #288 the sd was 1.17-1.29 here
   Metropolis_thin10 = list("Metropolis", list(iterations = 2e5, thin = 10, burnin = 2000, optimize = FALSE), range = 50, se = c(mean = 0.0095, sd = 0.007)),
   AM_thin10 = list("AM", list(iterations = 2e5, thin = 10, burnin = 2000), range = 10, se = c(mean = 0.0095, sd = 0.005))
 )
