@@ -32,7 +32,7 @@ Bugfixes
 - gelmanDiagnostics(plot = TRUE): failed when gelman.plot() arguments such as bin.width were given.
 - createBetaPrior() and createPrior(lower, upper) without density: prior not normalised; prior densities and marginal likelihoods change (#293).
 - createPrior(lower, upper) without sampler: the sampler returned one value, so runMCMC ran in one dimension (#293).
-- createPrior(density, lower, upper) without sampler: draws were uniform between lower and upper instead of following the density, which affected prior plots, marginalLikelihood() and SMC start particles; they now come from rejection sampling (#63).
+- createPrior(density, lower, upper) without sampler: draws now follow the density (rejection sampling) instead of being uniform between the bounds (#63).
 - checkStart() ignored start vectors (#293).
 - Prior constructors recycle arguments of length 1; print() works for priors without bounds.
 - DE, DEzs, DREAM, DREAMzs: an integer startValue (e.g. 10L) failed.
