@@ -18,17 +18,17 @@ plotDiagnostic(
 )
 }
 \arguments{
-\item{out}{object of class "bayesianOutput"}
+\item{out}{object of class "bayesianOutput" from an MCMC sampler (SMC output is refused)}
 
 \item{start}{start value for calculating DIC, WAIC, mPSRF and PSRF, default = 50}
 
-\item{numSamples}{for calculating WAIC, default = 10 because of high computational costs}
+\item{numSamples}{for calculating WAIC, default = 100 because of high computational costs}
 
 \item{window}{plot range to show, vector of percents or only one value as start value for the window}
 
-\item{plotWAIC}{logical, whether to calculate WAIC or not, default = T}
+\item{plotWAIC}{logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.}
 
-\item{plotPSRF}{logical, whether to calculate and plot mPSRF/PSRF or not, default = T}
+\item{plotPSRF}{logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.}
 
 \item{plotDIC}{logical, whether to calculate and plot DIC or not, default = T}
 

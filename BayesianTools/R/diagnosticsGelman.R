@@ -3,7 +3,7 @@
 #' Runs Gelman Diagnotics for an object of class BayesianOutput
 #' 
 #' @author Florian Hartig
-#' @param sampler an object of class mcmcSampler or mcmcSamplerList
+#' @param sampler an object of class mcmcSampler or mcmcSamplerList (SMC output is refused)
 #' @param thin thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.
 #' @param plot should a Gelman plot be generated
 #' @param ... further arguments passed to \code{\link{getSample}}
@@ -32,8 +32,9 @@
 #' 
 #' @export
 gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
+  if(inherits(sampler, c("smcSampler", "smcSamplerList"))) stop("gelmanDiagnostics() compares MCMC chains and cannot be applied to SMC output.")
   sample = getSample(sampler, coda = T, thin = thin, ...)
-  if(! ("mcmc.list" == class(sample))) stop("Trying to apply gelmanDiagnostics to an object that doesn't return an mcmc.list. Make sure you have a sampler that runs several chains, or an mcmcSamlerList")
+  if(! ("mcmc.list" == class(sample))) stop("Trying to apply gelmanDiagnostics to an object that doesn't return an mcmc.list. Make sure you have a sampler that runs several chains, or an mcmcSamplerList")
   pars = ncol(sample[[1]])
   diag = NULL
   try({diag  = coda::gelman.diag(sample)}, silent = T)

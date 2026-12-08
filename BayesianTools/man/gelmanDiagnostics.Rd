@@ -7,7 +7,7 @@
 gelmanDiagnostics(sampler, thin = "auto", plot = F, ...)
 }
 \arguments{
-\item{sampler}{an object of class mcmcSampler or mcmcSamplerList}
+\item{sampler}{an object of class mcmcSampler or mcmcSamplerList (SMC output is refused)}
 
 \item{thin}{thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.}
 
