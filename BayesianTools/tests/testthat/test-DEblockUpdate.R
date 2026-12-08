@@ -13,7 +13,7 @@ test_that("block updates computed during the burn-in do not crash (#209)", {
     # burn-in of 1000 generations covers the default groupStart = 1000
     settings <- list(iterations = 1100 * nChains, burnin = 1000 * nChains, message = FALSE, blockUpdate = b)
     expect_error(out <- runMCMC(setup, sampler, settings = settings), NA)
-    expect_equal(nrow(out$chain[[1]]), 101)
+    expect_equal(nrow(out$chain[[1]]), 100) # without the start values (#289)
   }
 })
 

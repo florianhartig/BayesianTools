@@ -8,7 +8,7 @@
 #' @param Z starting Z population
 #' @param iterations number of iterations to run
 #' @param pSnooker probability of Snooker update
-#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
+#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param f scaling factor for gamma
 #' @param parallel logical, determines weather parallel computing should be attempted (see details)
@@ -179,8 +179,6 @@ DEzs <- function(bayesianSetup,
   eps.mult <- settings$eps.mult
   eps.add <- settings$eps.add
   
-  # Initialization of previous chain length (= 0 if restart = F)
-  lChainOld <- 0 
   
   Npar <- ncol(X)
   
@@ -199,9 +197,11 @@ DEzs <- function(bayesianSetup,
   n.iter <- ceiling(settings$iterations/Npop)
   if (n.iter < 2) stop ("The total number of iterations must be greater than 3")
   
-  lChain <- ceiling((n.iter - burnin)/settings$thin)+1
+  rec <- recordSchedule(n.iter, burnin, settings$thin) # generation 1 is the start population
+  firstIter <- if(restart) 1 else 2 # a continued run adds n.iter generations (#306)
+  keepStart <- !restart && burnin == 0 # start values are only recorded without burn-in (#289)
 
-  pChain <- array(NA, dim=c(lChain, Npar+3, Npop))
+  pChain <- array(NA, dim=c(keepStart + sum(rec[firstIter:n.iter]), Npar+3, Npop))
   
   colnames(pChain) <- c(setup$names, "LP", "LL", "LPr")
   
@@ -212,12 +212,12 @@ DEzs <- function(bayesianSetup,
   
   # assign memory for Z
   Zold <- Z
-  Z <- matrix(NA, nrow= M0 + sum((2:n.iter) %% zUpdateFrequency == 0) * Npop, ncol=Npar) # fixes #299 (one row block per Z update)
+  Z <- matrix(NA, nrow= M0 + sum((firstIter:n.iter) %% zUpdateFrequency == 0) * Npop, ncol=Npar) # fixes #299 (one row block per Z update)
   
   Z[1:M,] <- Zold
   
   
-  counter <- 1
+  counter <- as.integer(keepStart)
   counterZ <- 0
 
  # accept.prob <- 0
@@ -225,22 +225,20 @@ DEzs <- function(bayesianSetup,
   
   
   # Write first values in chain
-  pChain[1,,] <- t(cbind(X,logfitness_X))
+  if(keepStart) pChain[1,,] <- t(cbind(X,logfitness_X))
   
   
   
-  for (iter in 2:n.iter) {
+  for (iter in firstIter:n.iter) {
     f <- ifelse(iter%%10 == 0, 0.98, F1)
     #accept <- 0
     
     
     if(blocks){
       ### Update the groups. 
-      # fixes #209: correlation groups are postponed until 3 samples (after the burn-in) are recorded;
-      # after a burn-in, row 1 (start values) is not part of the sample
-      first <- if(burnin > 0 && counter > 1) 2 else 1
-      if(iter >= nextGroupUpdate && (blockUpdateType != "correlation" || counter - first >= 2)){
-        blockSettings <- updateGroups(chain = pChain[first:counter,, , drop = FALSE], blockUpdate)
+      # fixes #209: correlation groups are postponed until 3 samples (after the burn-in) are recorded
+      if(iter >= nextGroupUpdate && (blockUpdateType != "correlation" || counter >= 3)){
+        blockSettings <- updateGroups(chain = pChain[seq_len(counter),, , drop = FALSE], blockUpdate)
         BlockStart <- TRUE
         nextGroupUpdate <- if(groupIntervall > 0) groupStart + (floor((iter - groupStart)/groupIntervall) + 1)*groupIntervall else Inf # groupIntervall = 0: groups are computed once
       }
@@ -364,7 +362,7 @@ DEzs <- function(bayesianSetup,
       
     }
     
-    if ((iter > burnin) && (iter %% settings$thin == 0) ) { # retain sample
+    if(rec[iter]){ # retain sample
       counter <- counter+1
       pChain[counter,,] <- t(cbind(X,logfitness_X))
       
@@ -387,10 +385,9 @@ DEzs <- function(bayesianSetup,
   } # n.iter
 
 
-  pChain <- pChain[1:counter,,]
   
   if(restart){ # Combine chains
-    newchains <- array(NA, dim = c((counter+nrow(bayesianSetup$chain[[1]])), (Npar+3), Npop))
+    newchains <- array(NA, dim = c((counter+nrow(bayesianSetup$chain[[1]])), (Npar+3), Npop), dimnames = list(NULL, colnames(pChain), NULL))
     
     for(i in 1:Npop){
       for(k in 1:(Npar+3)){
@@ -401,7 +398,7 @@ DEzs <- function(bayesianSetup,
   }
   
   
-  pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(pChain[,1:(Npar+3),i])))
+  pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(matrix(pChain[,1:(Npar+3),i], ncol = Npar+3, dimnames = dimnames(pChain)[1:2])))) # a single recorded row stays a matrix
   
   
 

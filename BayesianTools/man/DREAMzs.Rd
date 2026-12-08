@@ -31,7 +31,7 @@ DREAMzs(
 
 \item{pCRupdate}{logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see Details)}
 
-\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain.}
+\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.}
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 

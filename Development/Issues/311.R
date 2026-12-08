@@ -1,0 +1,51 @@
+# Issue #311 (with #288 point 1): standard errors for the known-posterior tests in
+# BayesianTools/tests/testthat/test-knownPosterior.R.
+# Runs each test case 40 times with different seeds and reports, per statistic, the
+# mean over replicates (should be close to the truth) and the standard deviation over
+# replicates (= the standard error stored in the test file).
+# Run from the repository root: Rscript Development/Issues/311.R <nWorkers> <caseRegex>
+# Package: devtools::load_all("BayesianTools") of the branch that fixes #288 point 1.
+# Seeds: 1:40 per case. R 4.6.2.
+
+args <- commandArgs(trailingOnly = TRUE)
+nWorkers <- if (length(args) >= 1) as.integer(args[1]) else 4
+caseFilter <- if (length(args) >= 2) args[2] else "." # regex on case names
+
+# keep in sync with the cases in test-knownPosterior.R
+cases <- list(
+  # range +-50: the start proposal (sd = range / 50 * 2.38 / sqrt(2), about 3.4) has acceptance 0.14, where master is clearly biased (#288)
+  Metropolis_thin10 = list("Metropolis", list(iterations = 2e5, thin = 10, burnin = 2000, optimize = FALSE), range = 50),
+  AM_thin10 = list("AM", list(iterations = 2e5, thin = 10, burnin = 2000), range = 10)
+)
+reps <- 40
+
+runCase <- function(task) {
+  set.seed(task$seed)
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = -rep(task$range, 2), upper = rep(task$range, 2))
+  t0 <- proc.time()[3]
+  x <- getSample(runMCMC(bs, task$sampler, c(task$settings, message = FALSE)))
+  c(mean = colMeans(x), sd = apply(x, 2, sd), time = unname(proc.time()[3] - t0))
+}
+
+tasks <- unlist(lapply(grep(caseFilter, names(cases), value = TRUE), function(n) lapply(seq_len(reps), function(r)
+  list(case = n, sampler = cases[[n]][[1]], settings = cases[[n]][[2]], range = cases[[n]]$range, seed = r))), recursive = FALSE)
+
+library(parallel)
+cl <- makeCluster(nWorkers)
+clusterEvalQ(cl, {
+  suppressMessages(devtools::load_all("BayesianTools", quiet = TRUE))
+  try(system(sprintf("wmic process where processid=%d CALL setpriority \"below normal\"", Sys.getpid()),
+             show.output.on.console = FALSE, ignore.stdout = TRUE, ignore.stderr = TRUE), silent = TRUE)
+  NULL
+})
+res <- parLapply(cl, tasks, runCase)
+stopCluster(cl)
+
+res <- do.call(rbind, res)
+caseOf <- sapply(tasks, `[[`, "case")
+for (n in unique(caseOf)) {
+  r <- res[caseOf == n, ]
+  cat("\n", n, ": run time per replicate", round(mean(r[, "time"]), 1), "s\n")
+  print(round(rbind(mean = colMeans(r), se = apply(r, 2, sd))[, colnames(r) != "time"], 4))
+}
+print(sessionInfo())

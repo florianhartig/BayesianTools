@@ -7,13 +7,13 @@
 #' 
 #' 1. an object of class BayesianSetup with prior and likelihood function (created with \code{\link{createBayesianSetup}}). check if appropriate parallelization options are used - many samplers can make use of parallelization if this option is activated when the class is created.
 #' 2.  a log posterior or other target function, 
-#' 3.  an object of class BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. 
+#' 3.  an object of class BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning (for DE and DREAM samplers, the thinning restarts with the continued run). 
 #' 
 #' Settings for the sampler are provides as a list. You can see the default values by running \code{\link{applySettingsDefault}} with the respective sampler name. The following settings can be used for all MCMCs:
 #' 
 #' * startValue (no default) start values for the MCMC. Note that DE family samplers require a matrix of start values. If startvalues are not provided, they are sampled from the prior. 
 #' * iterations (10000) the MCMC iterations
-#' * burnin (0) burnin
+#' * burnin (0) number of iterations that are not recorded. When a run is continued, the burn-in is not applied again unless burnin is given in settings
 #' * thin (1) thinning while sampling 
 #' * consoleUpdates (100) update frequency for console updates 
 #' * parallel (NULL) whether parallelization is to be used
@@ -74,7 +74,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     
     settings <- previousSettings
     settings$runtime <- settings$sessionInfo <- NULL # moved to info (#152)
-    if(sampler == "Twalk" && !burninGiven) settings$burnin <- 0 # fixes #291 (no second burn-in when continuing a run)
+    if(!burninGiven) settings$burnin <- 0 # fixes #291, #306 (no second burn-in when continuing a run)
     
     # Check if previous settings will be new default
     
@@ -284,7 +284,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
 #' 
 #' iterations (10000) the MCMC iterations
 #' 
-#' burnin (0) burnin
+#' burnin (0) number of iterations that are not recorded; not applied again when a run is continued, unless given
 #' 
 #' thin (1) thinning while sampling
 #' 

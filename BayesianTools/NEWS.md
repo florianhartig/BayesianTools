@@ -9,6 +9,10 @@ Bugfixes
 
 - Twalk: wrong Hastings correction of the hop and blow moves biased the posterior (#291, #67).
 - Twalk: continuing a run returned the old samples and re-applied the burn-in (#291).
+- Metropolis, AM, DR, DRAM: with thin > 1, rejected steps repeated the last recorded row instead of the current state; posterior too wide (#288).
+- Metropolis, AM, DR, DRAM: continued runs reported a wrong acceptance rate.
+- All MCMC samplers except Twalk: with burnin > 0, the start values were kept as the first sample (#289).
+- runMCMC(): continuing a run re-applied the burn-in; Metropolis lost an iteration, DE samplers repeated the last row (#306).
 - DEzs: posterior too narrow with parallel = TRUE / "external" (#274, #283) and with block plus snooker updates (#283).
 - DEzs: zUpdateFrequency > 1 could fail with "subscript out of bounds" (#299).
 - DE, DEzs: several failures of block updates fixed; user groups are checked (#209).
@@ -50,6 +54,7 @@ Major changes
 - DREAM, DREAMzs: jump rate as in Vrugt et al. (2009), new setting f; gamma is unused and warns (#192).
 - DEzs: unused setting eps removed (#223).
 - runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152).
+- Metropolis, AM, DR, DRAM: without burn-in and thinning, n iterations now give n + 1 rows (start value plus all iterations) (#289).
 - getSample(thin = "auto"): now keeps about 5000 samples for all classes (before about 1000 for matrices and coda objects), changing default plots and diagnostics (#57).
 - getSample(): thin is applied before numSamples; the row order of mcmcSamplerList output changes (#154).
 - getSample(coda = TRUE): SMC samplers now return coda objects (#294).
