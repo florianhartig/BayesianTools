@@ -11,10 +11,10 @@
 #' @param consoleUpdates integer, determines the frequency with which sampler progress is printed to the console
 #' @param adapt logical, determines whether an adaptive algorithm should be implemented. Default is TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.
 #' @param adaptationInterval integer, determines the interval  of the adaption if adapt = TRUE.
-#' @param adaptationNotBefore integer, determines the start value for the adaption if adapt = TRUE.
+#' @param adaptationNotBefore integer, determines the start value for the adaption if adapt = TRUE. For a new run, burnin must be smaller than adaptationNotBefore.
 #' @param DRlevels integer, determines the number of levels for a delayed rejection sampler. Default is 1, which means no delayed rejection is used.
 #' @param temperingFunction function to implement simulated tempering in the algorithm. The function describes how the acceptance rate will be influenced in the course of the iterations.
-#' @param gibbsProbabilities vector that defines the relative probabilities of the number of parameters to be changed simultaneously.
+#' @param gibbsProbabilities vector that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @details The 'Metropolis' function is the main function for all Metropolis based samplers in this package. The derivatives of the basic Metropolis-Hastings MCMC are selected via the parameters of this function. You can easily combine different properties (e.g. adaptive sampling and delayed rejection sampling) without changing the function.
 #' @import coda
@@ -59,6 +59,10 @@ Metropolis <- function(bayesianSetup,
   }
   
   ## Parameter consistency checks 
+
+  if(settings$DRlevels > 1 && !is.null(settings$gibbsProbabilities)) stop("Metropolis: delayed rejection (DRlevels > 1) cannot be combined with gibbsProbabilities") # #288 point 2
+  # checked only for new runs; a continued run adapts from the rows recorded before
+  if(settings$adapt && settings$burnin >= settings$adaptationNotBefore) stop("Metropolis: setting burnin must be smaller than setting adaptationNotBefore, because the proposal is adapted from the recorded samples")
 
   if(is.null(settings$adaptationDepth)){
     settings$adaptationDepth = settings$adaptationNotBefore
@@ -154,12 +158,17 @@ sampleMetropolis <- function(mcmcSampler, iterations){
         alpha[j] = metropolisRatio(proposalEval[j,1], mcmcSampler$currentLP, tempering)
         jumpProbab = alpha[1]
         # case j = 2 (first delayed rejection)
-      } else if (j == 2 & alpha[j-1] > 0 ){
-        alpha[j] = metropolisRatio(proposalEval[j,1], proposalEval[j-1,1], tempering)
-        
-        temp <- metropolisRatio(mcmcSampler$proposalGenerator$returnDensity(proposal[1,], proposal[2,]), mcmcSampler$proposalGenerator$returnDensity(mcmcSampler$current, proposal[1,]))
-        
-        jumpProbab = metropolisRatio(proposalEval[j,1], mcmcSampler$currentLP, tempering) * temp * (1.0-alpha[j]) / (1.0-alpha[j-1]) 
+      } else if (j == 2){
+        # delayed rejection (Tierney & Mira 1999): only the whole ratio is capped at 1,
+        # with the reverse first-stage acceptance a1(y2, y1) (fixes #288 point 2)
+        if (proposalEval[2,1] == -Inf) jumpProbab = 0 else {
+          dens <- mcmcSampler$proposalGenerator$returnDensity
+          scale1 <- mcmcSampler$settings$proposalScaling[1]
+          logRatio <- (proposalEval[2,1] - mcmcSampler$currentLP) / tempering +
+            dens(proposal[1,], proposal[2,], scale = scale1) - dens(proposal[1,], mcmcSampler$current, scale = scale1)
+          jumpProbab = min(1, exp(logRatio) * (1 - metropolisRatio(proposalEval[1,1], proposalEval[2,1], tempering)) / (1 - alpha[1]))
+          if (is.na(jumpProbab)) jumpProbab = 0 # current state and first proposal both -Inf
+        }
       }
       
       if (runif(1) < jumpProbab){
