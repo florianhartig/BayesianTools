@@ -19,7 +19,7 @@ Provides the default settings for the different samplers in runMCMC
 \details{
 The following settings can be used for all MCMCs:
 
-startValue (no default) start values for the MCMC. Note that DE family samplers require a matrix of #' start values. If startvalues are not provided, they are sampled from the prior.
+startValue (no default) start values for the MCMC. For the DE family samplers, a matrix with one row per internal chain, a number giving the population size, or a function. If start values are not provided, they are sampled from the prior.
 
 iterations (10000) the MCMC iterations
 

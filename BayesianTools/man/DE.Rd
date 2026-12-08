@@ -17,7 +17,7 @@ DE(
 
 \item{settings}{list with parameter settings}
 
-\item{startValue}{(optional) either a matrix with start population, a number defining the number of chains to be run or a function that samples a starting population.}
+\item{startValue}{(optional) either a matrix with the start population (one row per internal chain), a number defining the population size, i.e. the number of internal chains of this one DE run (sampled from the prior), or a function that samples a start population. Default: 3 times the number of parameters. At least 3 internal chains are needed. As DE proposes only from differences between the current states of the internal chains, the sampler cannot leave the space spanned by the start population (at most N - 1 dimensions for N chains, as eps = 0 by default). N must therefore be larger than the number of parameters, and a few times the number of parameters is recommended; e.g. startValue = 3 runs for 3 parameters, but never explores one dimension. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
 
 \item{iterations}{number of function evaluations.}
 
@@ -37,6 +37,8 @@ DE(
 Differential-Evolution MCMC
 }
 \details{
+DE has no memory (see \code{\link{DEzs}}), which is why it needs a larger population than DEzs.
+
 For blockUpdate the first element in the list determines the type of blocking.
 Possible choices are
 \itemize{

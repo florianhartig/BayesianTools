@@ -18,7 +18,7 @@
 #' @param ZupdateFrequency number of generations after which the current states are added to Z (also during the burn-in)
 #' @param pSnooker probability of snooker update
 #' @param Z starting matrix for Z
-#' @param startValue either a matrix containing the start values (see details), an integer to define the number of chains to be run, a function to sample the start values or NUll - in which case the values are sampled from the prior.
+#' @param startValue either a matrix containing the start values (see details), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
 #' @param consoleUpdates interval in which the sampling progress is printed to the console
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @return mcmc.object containing the following elements: chains, X, pCR, Z

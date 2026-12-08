@@ -31,7 +31,7 @@ The runMCMC function can be started with either one of
 
 Settings for the sampler are provides as a list. You can see the default values by running \code{\link{applySettingsDefault}} with the respective sampler name. The following settings can be used for all MCMCs:
 \itemize{
-\item startValue (no default) start values for the MCMC. Note that DE family samplers require a matrix of start values. If startvalues are not provided, they are sampled from the prior.
+\item startValue (no default) start values for the MCMC. For the DE family samplers, this is a matrix with one row per internal chain, a number giving the population size (number of internal chains, sampled from the prior), or a function that samples the population; see the help of the samplers for the required minimal population (DE: more chains than parameters; DREAM: at least DEpairs + 2). If start values are not provided, they are sampled from the prior.
 \item iterations (10000) the MCMC iterations
 \item burnin (0) number of iterations that are not recorded. When a run is continued, the burn-in is not applied again unless burnin is given in settings
 \item thin (1) thinning while sampling
@@ -45,7 +45,7 @@ The MCMC samplers will have a number of additional settings, which are described
 
 Note that even if you specify parallel = T, this will only turn on internal parallelization of the samplers. The independent samplers controlled by nrChains are not evaluated in parallel, so if time is an issue it will be better to run the MCMCs individually and then combine them via \code{\link{createMcmcSamplerList}} into one joint object.
 
-Note that, DE and DREAM variants as well as T-walk require a population to start (for SMC, use the setting initialParticles), which should be provided as a matrix. Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide a list with startvalue$X and startvalue$Z.
+Note that, DE and DREAM variants as well as T-walk require a population to start (for SMC, use the setting initialParticles), which should be provided as a matrix. Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to the larger of 4 and 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide the population as startValue and the z matrix as the setting Z.
 
 setting startValue for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide them as a list
 }

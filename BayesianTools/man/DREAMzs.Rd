@@ -45,7 +45,7 @@ DREAMzs(
 
 \item{Z}{starting matrix for Z}
 
-\item{startValue}{either a matrix containing the start values (see details), an integer to define the number of chains to be run, a function to sample the start values or NUll - in which case the values are sampled from the prior.}
+\item{startValue}{either a matrix containing the start values (see details), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.}
 
 \item{consoleUpdates}{interval in which the sampling progress is printed to the console}
 

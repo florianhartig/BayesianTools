@@ -4,8 +4,8 @@
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from
 #' @param settings list with parameter settings
-#' @param startValue (optional) either a matrix with start population, a number to define the number of chains that are run or a function that samples a starting population.
-#' @param Z starting Z population
+#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that samples a start population. Default: 3 internal chains. As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
+#' @param Z starting Z population (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.
 #' @param iterations number of iterations to run
 #' @param pSnooker probability of Snooker update
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.

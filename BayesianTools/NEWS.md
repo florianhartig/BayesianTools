@@ -74,6 +74,7 @@ Minor changes
 - runMCMC(sampler = "Twalk") no longer warns (#67).
 - Help and vignette improvements (#259, #275).
 - runMCMC(sampler = "SMC") now works for models with one parameter.
+- Help of DE, DEzs, DREAM, DREAMzs, runMCMC: meaning of startValue as population size, minimal population and difference to nrChains (#273).
 
 # BayesianTools 0.1.9
 
