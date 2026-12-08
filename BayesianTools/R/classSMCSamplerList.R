@@ -18,9 +18,8 @@ createSmcSamplerList <- function(...){
 #' @author Florian Hartig
 #' @describeIn summary.smcSampler summary for a list of SMC samplers
 #' @export
-summary.smcSamplerList <- function(object, ...){
-  sample = getSample(object, parametersOnly = T, ...)
-  summary(sample)
+summary.smcSamplerList <- function(object, printCorrelation = FALSE, ...){
+  printSummary(summaryValues(object, ...), printCorrelation = isTRUE(printCorrelation))
 }
 
 #' @method print smcSamplerList

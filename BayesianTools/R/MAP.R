@@ -9,7 +9,7 @@ MAP <- function(bayesianOutput, ...){
   
   samples = getSample(bayesianOutput, parametersOnly = F, ...)
   
-  nPars <- getSetup(bayesianOutput)$numPars
+  nPars <- ncol(samples) - 3 # not setup$numPars, so that whichParameters works
   
   best = which.max(samples[,nPars + 1])
   if (length(best) == 0){ # all posterior values NA, e.g. convertCoda() without info

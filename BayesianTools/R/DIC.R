@@ -34,7 +34,7 @@
 #' Deviance information criterion
 #' @author Florian Hartig
 #' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList) 
-#' @param ... further arguments passed to \code{\link{getSample}}
+#' @param ... further arguments passed to \code{\link{getSample}}; whichParameters is ignored, because the likelihood needs all parameters
 #' @references Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. J. Roy. Stat. Soc. B, 64, 583-639.\cr\cr
 #' Gelman, A.; Hwang, J. & Vehtari, A. (2014) Understanding predictive information criteria for Bayesian models. Statistics and Computing, Springer US, 24, 997-1016-.
 #' @details Output:
@@ -49,7 +49,9 @@
 #' @export
 DIC <- function(sampler, ...){
   
-  draw = getSample(sampler, parametersOnly = F, ...)
+  # whichParameters would pass a subset of the parameters to the likelihood and give a wrong DIC
+  gS <- function(..., whichParameters) getSample(sampler, parametersOnly = F, whichParameters = NULL, ...)
+  draw = gS(...)
   
   setup <- getSetup(sampler)
   

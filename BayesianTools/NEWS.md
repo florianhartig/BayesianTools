@@ -48,6 +48,10 @@ Bugfixes
 - summary(): start and end were ignored for MAP, DIC, correlations and Gelman-Rubin (#295).
 - MAP() and summary() failed or returned empty values for convertCoda() objects without posterior values; the MAP is now NA with a warning.
 - MAP(), WAIC() and plotTimeSeriesResults(prior = TRUE) failed for an smcSamplerList.
+- summary(): rejection rate was far too low for thinned chains; it now ignores thin and is not reported for chains thinned during sampling.
+- MAP(whichParameters) failed; DIC(whichParameters) gave a wrong value and now ignores whichParameters, as the likelihood needs all parameters.
+- summary() failed with one recorded sample per chain; rejection rate, effective sample size and psrf are now NA.
+- summary(printCorrelation = FALSE) still printed the correlations of an mcmcSamplerList (#279).
 
 Major changes
 
@@ -65,6 +69,8 @@ Major changes
 - smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
 - New getSampleDistance() for distances between two samples.
 - summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
+- summary(): invisibly returns a list with all reported values (unrounded) and the correlations (#168, PR #317 by Zuolin Cheng).
+- summary() of SMC output: same report as for MCMC (MAP, quantiles, DIC, logZ) instead of the matrix summary; no rejection rate or psrf (#127).
 - createPrior(): a density returning NA or NaN now gives -Inf with a warning instead of an error.
 - VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change slightly (Cs by at most about 1e-4 of its mean).
 - createMixWithDefaults() removed after deprecation (#48).
@@ -75,6 +81,7 @@ Minor changes
 - Help and vignette improvements (#259, #275).
 - runMCMC(sampler = "SMC") now works for models with one parameter.
 - Help of DE, DEzs, DREAM, DREAMzs, runMCMC: meaning of startValue as population size, minimal population and difference to nrChains (#273).
+- summary(): parameter names of a single run with several chains are no longer shortened to 8 characters; DIC is not printed when NA.
 
 # BayesianTools 0.1.9
 

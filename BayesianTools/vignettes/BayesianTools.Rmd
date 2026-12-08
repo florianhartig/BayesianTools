@@ -162,6 +162,8 @@ print(out, start = 100)
 summary(out, start = 100)
 ```
 
+`summary()` also returns the reported values invisibly as a list, e.g. `s <- summary(out)` and then `s$parameters`.
+
 You can also use built-in `plot()` functions from the package for visualization. The `marginalPlot()` can be either plotted as histograms with density overlay (default setting) or as a violin plot (see "?marginalPlot").
 
 ```{r}

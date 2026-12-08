@@ -12,126 +12,125 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 #' @description
 #' Creates a summary table of a MCMC output
 #' @param object object of class mcmcSampler or mcmcSamplerList
-#' @param printCorrelation if set to TRUE, prints correlation among samples
-#' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values
+#' @param printCorrelation if set to TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.
+#' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples
 #' @details For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
-#' @return Invisibly, a list with the sampler, chain and iteration counts,
-#'   rejection rate, effective sample size, runtime, parameter summaries,
-#'   DIC, convergence, and correlations (if requested).
+#'
+#' The rejection rate is the proportion of recorded steps in which the chain did not move, averaged over parameters and chains. It is not available if the sampler itself thinned the chain (setting thin > 1), because the recorded chain then does not show the rejected steps between recorded samples.
+#' @return Invisibly, a list with the elements sampler (name), chains (number of chains), iterations (recorded samples per chain), rejectionRate, effectiveSize (mean over parameters), runtime (in seconds), parameters (matrix with the columns psf if available, MAP, 2.5%, median and 97.5%), DIC, convergence (multivariate psrf, NA if not computed) and correlations (also returned if not printed). Values are not rounded; the printed report rounds them. Values that cannot be computed are NA, values that do not exist for the sampler type are NULL.
 #' @method summary mcmcSampler
 #' @author Stefan Paul
 #' @export
 #' @seealso \code{\link{getSample.mcmcSampler}}
 summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
+  printSummary(summaryValues(object, ...), printCorrelation = isTRUE(printCorrelation))
+}
 
-  #codaChain = getSample(sampler, parametersOnly = parametersOnly, coda = T, ...)
-  #summary(codaChain)
-  #rejectionRate(sampler$codaChain)
-  #effectiveSize(sampler$codaChain)
-  #DIC(sampler)
-  #max()
-  #}
-  
-  sampler <- object
-  
-  DInf <- tryCatch(DIC(sampler, ...), error = function(e) NULL)
-  MAPvals <- round(MAP(sampler, ...)$parametersMAP,3)
-  psf <- FALSE
-  
-  mcmcsampler <- sampler$settings$sampler
-  runtime <- getRuntime(sampler)[3]
+# Computes the values reported by the summary() methods of all bayesianOutput classes,
+# so that MCMC and SMC output share the same code (#168, #127)
+summaryValues <- function(object, ...){
+  smc <- inherits(object, c("smcSampler", "smcSamplerList"))
+  samplers <- if(inherits(object, c("mcmcSamplerList", "smcSamplerList"))) object else list(object)
+  first <- samplers[[1]]
+  out <- list(sampler = first$settings$sampler)
 
-  chain <- getSample(sampler, parametersOnly = T, coda = T, ...)
-  # chain <- getSample(sampler, parametersOnly = T, coda = T)
-  isList <- inherits(chain, "mcmc.list")
-  npar <- sampler$setup$numPars
-  if(isList){
-    nrChain <- length(chain)
-    nrIter <- nrow(chain[[1]])
-    # The internal chains of one population sampler run (DE, DEzs, DREAM, DREAMzs, Twalk) share
-    # the population and are not independent, so Gelman-Rubin is not reliable for them (#295).
-    # Chains from convertCoda() (no sampler settings) are treated as independent runs.
-    if(is.null(mcmcsampler)){
-      psf <- TRUE
-      gelDiag <- gelmanDiagnostics(sampler, ...)
-      conv <- round(gelDiag$mpsrf, 3)
-    } else conv <- "not computed for the internal chains of one population sampler; run several independent samplers, see ?gelmanDiagnostics"
-    lowerq <- upperq <- numeric(npar)
-    medi <- numeric(npar)
-    parnames <- colnames(chain[[1]])
-    
-    # Shorthen parameter names
-    for (i in 1:npar) {
-      if (nchar(parnames[i]) > 8)
-        parnames[i] <- paste(substring(parnames[i], 1, 6), "...", sep = "")
+  asList <- function(x) if(inherits(x, "mcmc.list")) as.list(x) else list(x)
+  chain <- getSample(object, parametersOnly = TRUE, coda = TRUE, ...)
+  chainList <- asList(chain)
+  out$chains <- length(chainList)
+  nrIter <- nrow(chainList[[1]])
+  enough <- nrIter > 1 # fewer than 2 samples per chain allow no rejection rate, ESS or psrf
+
+  notes <- list()
+  if(!smc){
+    out$iterations <- nrIter
+    # rejection rate from the recorded chain, ignoring thinning in getSample; thinning
+    # during sampling hides rejected steps, so the rate would be far too low
+    samplerThin <- max(sapply(samplers, function(x) if(is.numeric(x$settings$thin)) x$settings$thin else 1))
+    if(samplerThin > 1){
+      out$rejectionRate <- NA
+      notes$rejectionRate <- paste0("not available for chains thinned during sampling (thin = ", samplerThin, ")")
+    } else {
+      args <- list(...)
+      rChain <- chainList
+      if(!is.null(args$thin) || !is.null(args$numSamples)){
+        args$thin <- args$numSamples <- NULL
+        rChain <- asList(do.call(getSample, c(list(object, parametersOnly = TRUE, coda = TRUE), args)))
+      }
+      out$rejectionRate <- if(nrow(rChain[[1]]) > 1) mean(sapply(rChain, function(x) mean(coda::rejectionRate(x)))) else NA
     }
-    
-    for (i in 1:npar) {
-      tmp <- unlist(chain[, i])
-      tmp <- quantile(tmp, probs = c(0.025, 0.5, 0.975))
-      lowerq[i] <- round(tmp[1], 3)
-      medi[i] <- round(tmp[2], 3)
-      upperq[i] <- round(tmp[3], 3)
-    }
-    
-  } else{
-    nrChain <- 1
-    nrIter <- nrow(chain)
-    conv <- "Only one chain; convergence cannot be determined!"
-    medi <- numeric(npar)
-    lowerq <- upperq <- numeric(npar)
-    parnames <- colnames(chain)
-    for (i in 1:npar) {
-      tmp <- quantile(chain[, i], probs = c(0.025, 0.5, 0.975))
-      lowerq[i] <- round(tmp[1], 3)
-      medi[i] <- round(tmp[2], 3)
-      upperq[i] <- round(tmp[3], 3)
-    }
-    
-  }
-  
-  parOutDF <- cbind(MAPvals, lowerq, medi, upperq)
-  colnames(parOutDF) <- c("MAP", "2.5%", "median", "97.5%")
-  if (psf == TRUE) {
-    psf <- round(gelDiag$psrf[,1], 3)
-    parOutDF <- cbind(psf, parOutDF)
-  }
-  row.names(parOutDF) <- parnames
-  
-  cat(rep("#", 25), "\n")
-  cat("## MCMC chain summary ##","\n")
-  cat(rep("#", 25), "\n", "\n")
-  cat("# MCMC sampler: ",mcmcsampler, "\n")
-  cat("# Nr. Chains: ", nrChain, "\n")
-  cat("# Iterations per chain: ", nrIter, "\n")
-  # coda::rejectionRate does not handle lists of one-parameter chains.
-  rejection <- if (npar == 1 && isList) {
-    mean(sapply(chain, coda::rejectionRate))
+    out$effectiveSize <- if(enough) mean(coda::effectiveSize(chain)) else NA
   } else {
-    mean(coda::rejectionRate(chain))
+    if(length(first$info$exponents)) out$iterations <- length(first$info$exponents) # tempering steps, as before for SMC
+    out$particles <- sapply(samplers, function(x) nrow(x$particles))
+    out$logZ <- unlist(lapply(samplers, function(x) x$info$logZ))
   }
-  rejection <- round(rejection, 3)
-  effectiveSize <- round(mean(coda::effectiveSize(chain)), 0)
-  cat("# Rejection rate: ", rejection, "\n")
-  cat("# Effective sample size: ", effectiveSize, "\n")
-  if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.","\n", "\n") # objects not created by runMCMC have no runtime (#152)
+
+  runtime <- unlist(lapply(samplers, function(x) getRuntime(x)[3]))
+  out$runtime <- if(length(runtime)) sum(runtime) else NULL # objects not created by runMCMC have no runtime (#152)
+
+  x <- do.call(rbind, chainList) # all chains; the same rows as for the effective sample size
+  q <- t(apply(x, 2, stats::quantile, probs = c(0.025, 0.5, 0.975)))
+  parameters <- cbind(MAP(object, ...)$parametersMAP, q)
+  colnames(parameters) <- c("MAP", "2.5%", "median", "97.5%")
+
+  # Gelman-Rubin only for independent runs: mcmcSamplerList or chains from convertCoda() (no
+  # sampler settings); the internal chains of one population sampler run are not independent (#295)
+  if(!smc){
+    convergence <- NA
+    if(out$chains == 1) notes$convergence <- "Only one chain; convergence cannot be determined!"
+    else if(!(inherits(object, "mcmcSamplerList") || is.null(out$sampler))) notes$convergence <- "not computed for the internal chains of one population sampler; run several independent samplers, see ?gelmanDiagnostics"
+    else if(!enough) notes$convergence <- "not computed for fewer than 2 samples per chain"
+    else {
+      gelDiag <- gelmanDiagnostics(object, ...)
+      parameters <- cbind(psf = gelDiag$psrf[,1], parameters)
+      convergence <- gelDiag$mpsrf
+    }
+  }
+  out$parameters <- parameters
+
+  DInf <- tryCatch(DIC(object, ...), error = function(e) NULL)
+  out$DIC <- if(is.null(DInf)) NA else DInf$DIC
+  if(!smc) out$convergence <- convergence
+  # a parameter that never moved has no correlation; the NA shows this, so cor()'s warning is not needed
+  out$correlations <- if(nrow(x) > 1) suppressWarnings(stats::cor(x)) else NULL
+  attr(out, "notes") <- notes
+  out
+}
+
+# Prints the values from summaryValues(), returns them invisibly without the print notes
+printSummary <- function(out, printCorrelation = FALSE){
+  notes <- attr(out, "notes")
+  attr(out, "notes") <- NULL
+  smc <- !is.null(out$particles)
+  r <- function(x, digits = 3) if(is.null(x)) x else round(x, digits)
+  cat(rep("#", 25), "\n")
+  cat(if(smc) "## SMC sampler summary ##" else "## MCMC chain summary ##","\n")
+  cat(rep("#", 25), "\n", "\n")
+  if(smc){
+    cat("# SMC sampler: ", out$sampler, "\n")
+    cat("# Nr. runs: ", out$chains, "\n")
+    cat("# Particles: ", unique(out$particles), "\n")
+    if(!is.null(out$iterations)) cat("# Iterations: ", out$iterations, "\n")
+    if(length(out$logZ)) cat("# Log marginal likelihood (info$logZ): ", r(out$logZ), "\n")
+  } else {
+    cat("# MCMC sampler: ", out$sampler, "\n")
+    cat("# Nr. Chains: ", out$chains, "\n")
+    cat("# Iterations per chain: ", out$iterations, "\n")
+    cat("# Rejection rate: ", if(is.null(notes$rejectionRate)) r(out$rejectionRate) else notes$rejectionRate, "\n")
+    cat("# Effective sample size: ", r(out$effectiveSize, 0), "\n")
+  }
+  if(!is.null(out$runtime)) cat("# Runtime: ", out$runtime, " sec.","\n", "\n")
   cat("# Parameters\n")
-  print(parOutDF)
+  print(r(out$parameters))
   cat("\n")
-  
-  if (!is.null(DInf)) cat("## DIC: ", round(DInf$DIC, 3), "\n")
-  cat("## Convergence" ,"\n", "Gelman Rubin multivariate psrf: ", conv, "\n","\n")
-  correlations <- NULL
-  if(printCorrelation == TRUE){
-    correlations <- round(cor(getSample(sampler, ...)),3)
+  if(!is.na(out$DIC)) cat("## DIC: ", r(out$DIC), "\n")
+  if(!smc) cat("## Convergence" ,"\n", "Gelman Rubin multivariate psrf: ", if(is.null(notes$convergence)) r(out$convergence) else notes$convergence, "\n","\n")
+  if(printCorrelation && !is.null(out$correlations)){
     cat("## Correlations", "\n")
-    print(correlations)    
+    print(r(out$correlations))
   }
-  invisible(list(sampler = mcmcsampler, chains = nrChain, iterations = nrIter,
-                 rejectionRate = rejection, effectiveSize = effectiveSize,
-                 runtime = runtime, parameters = parOutDF,
-                 DIC = DInf$DIC, convergence = conv,
-                 correlations = correlations))
+  invisible(out)
 }
 
 #' Prints MCMC output
@@ -145,9 +144,6 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
 print.mcmcSampler <- function(x, ...){
   print("mcmcSampler - you can use the following methods to summarize, plot or reduce this class:")
   print(methods(class ="mcmcSampler"))
-  #codaChain = getSample(sampler, coda = T, ...)
-  #rejectionRate(sampler$codaChain)
-  #effectiveSize(sampler$codaChain)
 }
 
 

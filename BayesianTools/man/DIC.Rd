@@ -9,7 +9,7 @@ DIC(sampler, ...)
 \arguments{
 \item{sampler}{An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList)}
 
-\item{...}{further arguments passed to \code{\link{getSample}}}
+\item{...}{further arguments passed to \code{\link{getSample}}; whichParameters is ignored, because the likelihood needs all parameters}
 }
 \description{
 Deviance information criterion

@@ -43,3 +43,77 @@ test_that("MAP(), DIC(), WAIC() and plotTimeSeriesResults(prior = TRUE) work for
   pdf(NULL); on.exit(dev.off())
   expect_error(suppressWarnings(plotTimeSeriesResults(L, model = function(p) rep(p[1], 10), observed = rnorm(10), prior = TRUE)), NA)
 })
+
+test_that("summary() invisibly returns the printed values (#168)", {
+  out <- runMCMC(bsSum, "Metropolis", list(iterations = 2000, message = FALSE))
+  capture.output(expect_invisible(s <- summary(out)))
+  expect_named(s, c("sampler", "chains", "iterations", "rejectionRate", "effectiveSize", "runtime",
+                    "parameters", "DIC", "convergence", "correlations"))
+  expect_equal(s$parameters[, "median"], apply(getSample(out), 2, median))
+  expect_equal(s$DIC, DIC(out)$DIC)
+  expect_equal(s$correlations, cor(getSample(out)))
+  txt <- capture.output(summary(out))
+  expect_true(any(grepl(paste("Rejection rate: ", round(s$rejectionRate, 3)), txt, fixed = TRUE)))
+  expect_false(any(grepl("Correlations", txt)))
+})
+
+test_that("summary(): rejection rate is not computed from a thinned chain", {
+  set.seed(2)
+  out <- runMCMC(bsSum, "Metropolis", list(iterations = 3000, adapt = FALSE, message = FALSE))
+  capture.output(s <- summary(out))
+  # thinning in summary() / getSample() does not change the rejection rate
+  txt <- capture.output(summary(out, thin = 10))
+  expect_true(any(grepl(paste("Rejection rate: ", round(s$rejectionRate, 3)), txt, fixed = TRUE)))
+  # thinning during sampling hides rejected steps: the rate is not reported
+  outT <- runMCMC(bsSum, "Metropolis", list(iterations = 3000, thin = 10, message = FALSE))
+  txtT <- capture.output(sT <- summary(outT))
+  expect_true(is.na(sT$rejectionRate))
+  expect_true(any(grepl("not available for chains thinned during sampling", txtT)))
+})
+
+test_that("summary() of an mcmcSamplerList: printCorrelation (#279)", {
+  outL <- runMCMC(bsSum, "Metropolis", list(iterations = 1000, nrChains = 2, message = FALSE))
+  expect_true(any(grepl("Correlations", capture.output(summary(outL)))))
+  txt <- capture.output(s <- summary(outL, printCorrelation = FALSE))
+  expect_false(any(grepl("Correlations", txt)))
+  expect_equal(dim(s$correlations), c(2, 2))
+  expect_true("psf" %in% colnames(s$parameters))
+})
+
+test_that("summary() of SMC output reports the MCMC parameter table (#127)", {
+  smc <- runMCMC(bsSum, "SMC", list(initialParticles = 200, message = FALSE))
+  txt <- capture.output(s <- summary(smc))
+  expect_true(any(grepl("median", txt)))
+  expect_true(any(grepl("DIC", txt)))
+  expect_false(any(grepl("Rejection rate|Gelman", txt)))
+  expect_equal(s$logZ, smc$info$logZ)
+  expect_equal(s$particles, 200)
+  expect_equal(colnames(s$parameters), c("MAP", "2.5%", "median", "97.5%"))
+  L <- createSmcSamplerList(smc, smc)
+  txtL <- capture.output(sL <- summary(L, printCorrelation = TRUE))
+  expect_equal(sL$chains, 2)
+  expect_true(any(grepl("Correlations", txtL)))
+})
+
+test_that("summary() works with one recorded row per chain", {
+  one <- runMCMC(bsSum, "Metropolis", list(iterations = 100, burnin = 99, message = FALSE))
+  expect_equal(nrow(getSample(one)), 1)
+  expect_output(s <- summary(one), "Iterations per chain:  1")
+  expect_true(is.na(s$rejectionRate))
+  expect_true(is.na(s$effectiveSize))
+  expect_output(s <- summary(createMcmcSamplerList(list(one, one))), "fewer than 2 samples")
+  expect_true(is.na(s$convergence))
+  oneDE <- runMCMC(bsSum, "DEzs", list(iterations = 30, burnin = 27, message = FALSE))
+  expect_output(summary(oneDE), "Iterations per chain:  1")
+})
+
+test_that("MAP(), DIC() and summary() with whichParameters", {
+  bs3 <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 3), upper = rep(10, 3))
+  out <- runMCMC(bs3, "Metropolis", list(iterations = 1000, message = FALSE))
+  m <- MAP(out, whichParameters = c(1, 3))
+  expect_equal(m$parametersMAP, MAP(out)$parametersMAP[c(1, 3)])
+  expect_equal(DIC(out, whichParameters = c(1, 3))$DIC, DIC(out)$DIC)
+  expect_equal(DIC(out, which = c(1, 3))$DIC, DIC(out)$DIC)
+  capture.output(s <- summary(out, whichParameters = c(1, 3)))
+  expect_equal(rownames(s$parameters), c("par 1", "par 3"))
+})
