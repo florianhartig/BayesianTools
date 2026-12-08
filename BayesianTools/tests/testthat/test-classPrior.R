@@ -37,13 +37,37 @@ test_that("DE family accepts an integer number of chains and Z rows", {
   }
 })
 
-test_that("createPrior builds a uniform sampler with one value per parameter", {
+test_that("createPrior sampler has one value per parameter", {
   dens <- function(x) sum(dnorm(x, log = TRUE))
   pc <- createPrior(density = dens, lower = rep(-5, 3), upper = rep(5, 3))
   expect_length(pc$sampler(), 3)
   expect_equal(dim(pc$sampler(4)), c(4, 3))
   bs <- createBayesianSetup(dens, prior = dens, lower = rep(-5, 3), upper = rep(5, 3))
   expect_equal(bs$numPars, 3)
+})
+
+test_that("createPrior without sampler samples from the density within the bounds (#63)", {
+  set.seed(1)
+  p <- createPrior(density = function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
+  x <- p$sampler(2000)
+  expect_equal(dim(x), c(2000, 1))
+  expect_lt(abs(sd(x) - 1), 0.1)
+  expect_true(all(createUniformPrior(0, c(1, 2, 3))$sampler(50) <= rep(c(1, 2, 3), each = 50)))
+  p2 <- createPrior(density = function(x) sum(dnorm(x, c(0, 3), 0.5, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  expect_length(p2$sampler(), 2)
+  expect_lt(max(abs(colMeans(p2$sampler(1000)) - c(0, 3))), 0.1)
+  pw <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 5), upper = rep(10, 5)) # acceptance rate far below 0.5%
+  expect_warning(pw$sampler(), "slow")
+  # no density evaluations to sample at setup creation or start value check (cost)
+  n <- 0
+  dens <- function(x) { n <<- n + 1; sum(dnorm(x, log = TRUE)) }
+  bs <- createBayesianSetup(function(x) -sum(x^2), prior = dens, lower = rep(-5, 2), upper = rep(5, 2))
+  expect_equal(bs$numPars, 2)
+  bs$prior$checkStart(NULL)
+  expect_lt(n, 50)
+  # narrow support: no error at creation, clear error when sampling
+  pn <- createPrior(density = function(x) ifelse(x > 9.999999, 0, -Inf), lower = 0, upper = 10)
+  expect_error(pn$sampler(), "provide a sampler")
 })
 
 test_that("createPrior without density is a normalised uniform density", {

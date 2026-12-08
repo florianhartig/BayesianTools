@@ -15,7 +15,7 @@ createPrior(
 \arguments{
 \item{density}{prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite}
 
-\item{sampler}{Sampling function for density (optional). If NULL but finite lower and upper are given, a uniform sampler on lower / upper is used}
+\item{sampler}{Sampling function for density (optional). If NULL but finite lower and upper are given, draws are taken by rejection sampling from the density between lower and upper (uniform draws if no density is given). This can be slow for a density that is concentrated in a small part of the bounds, and the draws are only approximate (and a warning is given) for very narrow peaks; provide a sampler in these cases}
 
 \item{lower}{vector with lower bounds of parameters}
 
@@ -31,7 +31,7 @@ This is the general prior generator (factory) in BayesianTools.
 
 A prior encodes the information on the model parameters that is available a priori, i.e. before confronting the model with observed data. Thus, if one knows very little about a parameter, one will tend to set a wide prior, wheras in the case of detailed information, one will set a narrow prior.
 
-To specify a prior in BT, you have to provide a n-dimensional density functions, and optionally, but highly recommended, a sampler function that generates draws from the prior density. This sampler function is used to generate start values in the MCMCs. In no sampler is provided, the user will have to provide explicit starting values for many of the MCMC samplers.
+To specify a prior in BT, you have to provide a n-dimensional density functions, and optionally, but highly recommended, a sampler function that generates draws from the prior density. This sampler function is used to generate start values in the MCMCs. If no sampler is provided and lower and upper are finite, draws are taken by rejection sampling from the density (see argument sampler); otherwise the user will have to provide explicit starting values for many of the MCMC samplers.
 
 Note the the BT package provides several pre-existing prior function such as \link{createUniformPrior}, \link{createTruncatedNormalPrior} or \link{createBetaPrior}. If your prior fits to those functions, their use is preferred.
 

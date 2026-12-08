@@ -20,7 +20,7 @@
 #' 
 #' @returns An object of class BayesianSetup. Implemented S3 generics include \code{\link{print.BayesianSetup}}.
 #' 
-#' @details If prior is of class prior (e.g. create with \code{\link{createPrior}}), priorSampler, lower, upper and best will be ignored.\cr If prior is a function (log prior density), priorSampler (custom sampler), or lower/upper (uniform sampler) is required.\cr If prior is NULL, and lower and upper are passed, a uniform prior (see \code{\link{createUniformPrior}}) will be created with boundaries lower and upper.
+#' @details If prior is of class prior (e.g. create with \code{\link{createPrior}}), priorSampler, lower, upper and best will be ignored.\cr If prior is a function (log prior density), priorSampler (custom sampler), or lower/upper (a sampler is then generated from the prior density between lower and upper) is required.\cr If prior is NULL, and lower and upper are passed, a uniform prior (see \code{\link{createUniformPrior}}) will be created with boundaries lower and upper.
 #' 
 #' For parallelization, Bayesiantools requires that the likelihood can evaluate multiple parameter vectors (supplied as a matrix) in parallel. 
 #' 
@@ -99,7 +99,7 @@ createBayesianSetup <- function(likelihood,
   pwLikelihood = likelihoodClass$pwLikelihood
   
   # GET NUMBER OF PARAMETERS
-  numPars = length(priorClass$sampler())
+  numPars = if (is.null(priorClass$npar)) length(priorClass$sampler()) else priorClass$npar # no sampling: the rejection sampler of createPrior() is slow (#63)
   
   # CREATE POSTERIOR
   posteriorClass = createPosterior(priorClass,likelihoodClass)
