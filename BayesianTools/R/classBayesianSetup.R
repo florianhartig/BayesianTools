@@ -99,7 +99,7 @@ createBayesianSetup <- function(likelihood,
   pwLikelihood = likelihoodClass$pwLikelihood
   
   # GET NUMBER OF PARAMETERS
-  numPars = if (is.null(priorClass$npar)) length(priorClass$sampler()) else priorClass$npar # no sampling: the rejection sampler of createPrior() is slow (#63)
+  numPars = if (is.null(priorClass$npar)) length(priorClass$sampler()) else priorClass$npar # no sampling: the SMC sampler of createPrior() is slow (#63)
   
   # CREATE POSTERIOR
   posteriorClass = createPosterior(priorClass,likelihoodClass)

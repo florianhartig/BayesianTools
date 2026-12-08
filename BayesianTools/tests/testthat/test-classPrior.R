@@ -47,6 +47,7 @@ test_that("createPrior sampler has one value per parameter", {
 })
 
 test_that("createPrior without sampler samples from the density within the bounds (#63)", {
+  skip_on_cran() # SMC runs take seconds
   set.seed(1)
   p <- createPrior(density = function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
   x <- p$sampler(2000)
@@ -55,9 +56,21 @@ test_that("createPrior without sampler samples from the density within the bound
   expect_true(all(createUniformPrior(0, c(1, 2, 3))$sampler(50) <= rep(c(1, 2, 3), each = 50)))
   p2 <- createPrior(density = function(x) sum(dnorm(x, c(0, 3), 0.5, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
   expect_length(p2$sampler(), 2)
-  expect_lt(max(abs(colMeans(p2$sampler(1000)) - c(0, 3))), 0.1)
-  pw <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 5), upper = rep(10, 5)) # acceptance rate far below 0.5%
-  expect_warning(pw$sampler(), "slow")
+  expect_lt(max(abs(colMeans(p2$sampler(500)) - c(0, 3))), 0.1)
+  # higher dimension
+  p5 <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 10), upper = rep(10, 10))
+  x5 <- p5$sampler(1000)
+  expect_equal(dim(x5), c(1000, 10))
+  expect_lt(max(abs(colMeans(x5))), 0.2)
+  expect_lt(max(abs(apply(x5, 2, sd) - 1)), 0.15)
+  # a density with zero support on most of the box (simplex); the SMC run used to not terminate
+  ps <- createPrior(density = function(x) if (sum(x) < 1) 0 else -Inf, lower = rep(0, 3), upper = rep(1, 3))
+  expect_lt(abs(mean(ps$sampler(1000)[, 1]) - 0.25), 0.03)
+  # fixed parameter
+  pf <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = c(-5, 2, -5), upper = c(5, 2, 5))
+  xf <- pf$sampler(20)
+  expect_true(all(xf[, 2] == 2))
+  expect_length(pf$sampler(), 3)
   # no density evaluations to sample at setup creation or start value check (cost)
   n <- 0
   dens <- function(x) { n <<- n + 1; sum(dnorm(x, log = TRUE)) }
@@ -65,7 +78,7 @@ test_that("createPrior without sampler samples from the density within the bound
   expect_equal(bs$numPars, 2)
   bs$prior$checkStart(NULL)
   expect_lt(n, 50)
-  # narrow support: no error at creation, clear error when sampling
+  # support too small to be found by uniform draws: no error at creation, clear error when sampling
   pn <- createPrior(density = function(x) ifelse(x > 9.999999, 0, -Inf), lower = 0, upper = 10)
   expect_error(pn$sampler(), "provide a sampler")
 })
