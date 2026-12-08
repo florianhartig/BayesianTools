@@ -43,3 +43,22 @@ marginalPlot(out,  type = "d", xrange = c(0,1))
 marginalPlot(out,  type = "d", prior = F)
 
 
+
+
+testthat::test_that("marginalPlot draws the prior of the parameters selected by whichParameters (#297)", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, c(0.5, 150), c(0.1, 10), log = TRUE)),
+                            lower = c(0, 100), upper = c(1, 200), names = c("a", "b"))
+  out <- runMCMC(bs, "DEzs", list(iterations = 600, message = FALSE))
+  priorMat <- NULL
+  testthat::local_mocked_bindings(marginalPlotDensity = function(posteriorMat, priorMat, ...) priorMat <<- priorMat)
+  marginalPlot(out, whichParameters = 2)
+  testthat::expect_true(all(priorMat >= 100 & priorMat <= 200))
+  marginalPlot(out, whichParameters = "b")
+  testthat::expect_true(all(priorMat >= 100 & priorMat <= 200))
+  marginalPlot(out, prior = bs$prior$sampler(100)[, 2, drop = FALSE], whichParameters = 2)
+  testthat::expect_true(all(priorMat >= 100 & priorMat <= 200))
+  marginalPlot(out, prior = bs$prior$sampler(100), whichParameters = c(2, 1))
+  testthat::expect_true(all(priorMat[, 1] >= 100 & priorMat[, 2] <= 1))
+  marginalPlot(out, whichPar = 2)
+  testthat::expect_true(all(priorMat >= 100 & priorMat <= 200))
+})

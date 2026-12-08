@@ -1,12 +1,12 @@
 #' @author Maximilian Pichler
 #' @title Diagnostic Plot
 #' @description  This function plots the DIC, WAIC, mPSRF, PSRF(with upper C.I.) and traces of the parameters in dependence of iterations. DIC, WAIC are plotted separately for the chains and the trace plots also for the internal chains.
-#' @param out object of class "bayesianOutput"
+#' @param out object of class "bayesianOutput" from an MCMC sampler (SMC output is refused)
 #' @param start start value for calculating DIC, WAIC, mPSRF and PSRF, default = 50
-#' @param numSamples for calculating WAIC, default = 10 because of high computational costs
+#' @param numSamples for calculating WAIC, default = 100 because of high computational costs
 #' @param window plot range to show, vector of percents or only one value as start value for the window
-#' @param plotWAIC logical, whether to calculate WAIC or not, default = T
-#' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T 
+#' @param plotWAIC logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.
+#' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.
 #' @param plotDIC logical, whether to calculate and plot DIC or not, default = T 
 #' @param plotTrace logical, whether to show trace plots or not, default = T
 #' @param graphicParameters graphic parameters as list for plot function
@@ -21,14 +21,11 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   
   
   if(!"bayesianOutput" %in% class(out)) stop("Wrong input, object of class bayesianOutput required. see runMCMC()")
+  if(inherits(out, c("smcSampler", "smcSamplerList"))) stop("plotDiagnostic() diagnoses MCMC chains and cannot be applied to SMC output.")
   
-  calcWAIC <- TRUE
-  
-  if("mcmcSamplerList" %in% class(out) && out[[1]]$setup$pwLikelihood) calcWAIC <- FALSE
-  
-  if("mcmcSampler" %in% class(out) && out$setup$pwLikelihood)     calcWAIC <- FALSE
-  
-  if(!plotWAIC) calcWAIC <- FALSE
+  # WAIC needs a point-wise likelihood
+  calcWAIC <- plotWAIC && getSetup(out)$pwLikelihood
+  if (plotWAIC && !calcWAIC) message("plotDiagnostic: WAIC needs a likelihood that can return point-wise values, plotWAIC is set to FALSE.")
   
   
   defaultGraphicParameters <- graphicParameters
@@ -42,23 +39,24 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
     
     iter = out[[1]]$settings$iterations
     
-    internal = length(out[[1]]$chain)
+    internal = if (is.matrix(out[[1]]$chain)) 1 else length(out[[1]]$chain)
     
     start = start + 1
     
     lenW <- length(seq(start , by = 10, to = len))
 
-    DICResult <- matrix(NA, nrow = length(out), ncol = len - start)
+    # fixes #297 (iterations as rows, chains as columns, as the plots below expect)
+    DICResult <- matrix(NA, nrow = len - start + 1, ncol = length(out))
 
-    WAICResult<- matrix(NA, nrow = length(out), ncol = length(seq(start , by = 10, to = len)))
+    WAICResult<- matrix(NA, nrow = lenW, ncol = length(out))
 
     numPars   <- out[[1]]$setup$numPars
     
     Wseq <- seq(start , by = 10, to = len)
 
     for(i in 1:length(out)) {
-      if(plotDIC) DICResult[i,] <- sapply(start:len, FUN = function(x){return(DIC(out[[i]], start = start - 1 , end = x, ...)$DIC)})
-      if(calcWAIC) WAICResult[i,] <- sapply(seq(start , by = 10, to = len), FUN = function(x){return(WAIC(out[[i]], start = start - 1 ,end = x, numSamples = numSamples, ...)$WAIC1)})
+      if(plotDIC) DICResult[,i] <- sapply(start:len, FUN = function(x){return(DIC(out[[i]], start = start - 1 , end = x, ...)$DIC)})
+      if(calcWAIC) WAICResult[,i] <- sapply(seq(start , by = 10, to = len), FUN = function(x){return(WAIC(out[[i]], start = start - 1 ,end = x, numSamples = numSamples, ...)$WAIC1)})
     }
     
   } else {
@@ -66,7 +64,7 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
     
     else len <- round(out$settings$iterations / length(out$chain))
     
-    internal = length(out$chain)
+    internal = if (is.matrix(out$chain)) 1 else length(out$chain)
     
     iter = out$settings$iterations
     
@@ -83,8 +81,11 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
     numPars   <- out$setup$numPars
   }
   
-  # TODO: missing: check if sampler with multiple chains
-  # should user call method with plotPSFR=F for one-chain-sampler?
+  # fixes #297 (PSRF needs at least two chains)
+  if (plotPSRF && coda::nchain(getSample(out, parametersOnly = T, coda = T, ...)) < 2) {
+    message("plotDiagnostic: PSRF needs at least two chains, plotPSRF is set to FALSE.")
+    plotPSRF <- FALSE
+  }
   
   # calc mPSRF, first checking which low values we could calculate
   if(plotPSRF){
