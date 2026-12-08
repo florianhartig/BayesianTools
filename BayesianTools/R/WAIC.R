@@ -39,18 +39,11 @@ WAIC <- function(bayesianOutput, numSamples = 1000, ...){
 
   x = getSample(bayesianOutput, parametersOnly = F,  ...)
   
-  # Catch nPars and ll density for mcmcList
-  if("mcmcSamplerList" %in% class(bayesianOutput)){
-    if (bayesianOutput[[1]]$setup$pwLikelihood == FALSE)
-      stop("WAIC can only be applied if the likelihood density can be returned point-wise ('sum' argument, see examples).")
-    nPars = bayesianOutput[[1]]$setup$numPars
-    llDensity <- bayesianOutput[[1]]$setup$likelihood$density
-  }else{
-    if (bayesianOutput$setup$pwLikelihood == FALSE)
-      stop("WAIC can only be applied if the likelihood density can be returned point-wise ('sum' argument, see examples).")
-    nPars = bayesianOutput$setup$numPars
-    llDensity <- bayesianOutput$setup$likelihood$density
-  } 
+  setup <- getSetup(bayesianOutput)
+  if (!isTRUE(setup$pwLikelihood))
+    stop("WAIC can only be applied if the likelihood density can be returned point-wise ('sum' argument, see examples).")
+  nPars = setup$numPars
+  llDensity <- setup$likelihood$density
 
   # x = getSample(bayesianOutput, parametersOnly = F)  
   

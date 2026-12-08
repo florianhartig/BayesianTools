@@ -4,7 +4,7 @@
 #' @param likelihood log likelihood density
 #' @param names parameter names (optional)
 #' @param parallel parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use, or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
-#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. 
+#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. With sum = FALSE (point-wise values), duplicates are evaluated, not copied. 
 #' @param parallelOptions a list containing two lists. First, "packages" specifies the R packages necessary to run the likelihood function. Second, "objects" contains the objects in the global environment needed to run the likelihood function (for details see [createBayesianSetup]).
 #' 
 #' @param sampler sampler
@@ -53,48 +53,25 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
     else if(is.matrix(x)){
       # a single row is evaluated serially with error catching, as a vector was before the posterior kept matrix input
       if (parallel == T && nrow(x) == 1) return(catchingLikelihood(x[1, ], ...))
-      if(catchDuplicates == TRUE){
-        # Check for the rows that are not duplicated
-        wn <- which(!duplicated(x))
-        # Define a output vector 
-        out1 <- rep(0,length=nrow(x))
-       
-        # Run the likelihood function for unique values
-        if (parallel == "external"){ 
-          out1[wn]<-likelihood(x[wn, , drop = FALSE], ...)
-          }
-        else{
-          if (parallel == T){ 
-            out1[wn]<-parallelLikelihood(x[wn, , drop = FALSE], ...)
-          }
-            else{
-              out1[wn]<-apply(x[wn, , drop = FALSE], 1, catchingLikelihood, ...)   
-            }
-        }
-        # Copy the values for the duplicates
-        for(i in 1:length(out1)){
-          if(out1[i] != 0) next
-          else{
-            same <- numeric()
-            for(k in 1:length(out1)){
-              if(all(x[k,]== x[i,])){
-                same <- c(same,k)
-              }
-            }
-            out1[same[-1]] <- out1[same[1]]
-          }
-        }
-      
-        return(out1)
-        }
-      
-      else{
-      if (parallel == "external") return(likelihood(x, ...))
-      else if (parallel == T){
-      return(parallelLikelihood(x, ...))}
-      else return(apply(x, 1, catchingLikelihood, ...))   
- 
+      evaluate <- function(m, ...){
+        if (parallel == "external") likelihood(m, ...)
+        else if (parallel == T) parallelLikelihood(m, ...)
+        else apply(m, 1, catchingLikelihood, ...)
       }
+      if(catchDuplicates == TRUE && !isFALSE(list(...)$sum)){ # pointwise values (sum = FALSE) are a matrix and are not copied
+        # evaluate unique rows only and copy the values to duplicates by the first occurrence (#313);
+        # "%a" gives an exact text key for each value
+        key <- apply(x, 1, function(r) paste(sprintf("%a", as.numeric(r)), collapse = " "))
+        wn <- which(!duplicated(key))
+        out <- evaluate(x[wn, , drop = FALSE], ...)[match(key, key[wn])]
+      } else out <- evaluate(x, ...)
+      # fixes #313: NA, NaN and +Inf from matrix evaluation are set to -Inf, as for a single parameter vector
+      bad <- is.na(out) | out == Inf
+      if (any(bad)){
+        message("BayesianTools warning: positive Inf or NA / nan values occurred in the likelihood for ", sum(bad), " value(s). Setting likelihood to -Inf.")
+        out[bad] <- -Inf
+      }
+      return(out)
     }
     else stop("parameter must be vector or matrix")
   }

@@ -10,6 +10,8 @@
 #' 
 #' @details For parallelization, if option T is selected, an automatic parallelization is tried via R. Alternatively, "external" can be selected on the assumption that the likelihood has already been parallelized. In the latter case, a matrix with parameters as columns must be accepted. You can also specify which packages, objects and DLLs are exported to the cluster. By default, a copy of your workspace is exported, but depending on your workspace, this can be inefficient. As an alternative, you can specify the environments and packages in the likelihood function (e.g. BayesianTools::VSEM() instead of VSEM()).
 #' 
+#' With a cluster, an error of fun for one parameter row gives -Inf for that row and a message in the main process.
+#' 
 #' @note Can be used to make functions compatible with library sensitivity
 #' 
 #' @author Florian Hartig
@@ -30,12 +32,12 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
     #library(foreach)
     #library(iterators)
    # library(parallel)
-    if (parallel == T | parallel == "auto"){
-      cores <- parallel::detectCores() - 1
-    } else if (is.numeric(parallel)){
+    if (is.numeric(parallel)){ # checked first, because 1 == TRUE
       cores <- parallel
       if (cores > parallel::detectCores()) stop("BayesianTools: error - more cores specified than available on this machine")
-    } else stop("BayesianTools: error wrong argument to parallel") 
+    } else if (isTRUE(parallel) || identical(parallel, "auto")){
+      cores <- parallel::detectCores() - 1
+    } else stop("BayesianTools: error wrong argument to parallel")
     
     # get variables, packages, dlls in current workspace here if defaults are set in parameters
     
@@ -44,7 +46,7 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
     
     # update the parallelOptions based on user settings.
     defaultParallelOptions <- list(variables = "all", packages = "all", dlls = NULL)
-    parallelOptions <- modifyList(defaultParallelOptions, parallelOptions)
+    parallelOptions <- modifyList(defaultParallelOptions, as.list(parallelOptions)) # as.list: parallelOptions = NULL
     
     
     # get loaded packages
@@ -89,10 +91,19 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
 
     
     
+    # fixes #300: errors on the workers are returned as values and reported in the main process,
+    # where worker output is visible; the wrapper lives in a small environment to keep transfers small
+    safeFun <- local(function(x, ...) tryCatch(fun(x, ...), error = function(e) e),
+                     envir = list2env(list(fun = fun), parent = globalenv()))
     parallelFun <- function(parMat, ...){
-      res = parallel::parApply(cl = cl, parMat, 1, fun, ...)
-      if(! is.null(dim(res))) res = t(res) # to have results row-wise if multiple results are returned
-      return(res)
+      res <- parallel::parLapply(cl = cl, lapply(seq_len(nrow(parMat)), function(i) parMat[i, ]), safeFun, ...)
+      for (i in which(vapply(res, inherits, logical(1), what = "error"))){
+        message("BayesianTools warning: error in the likelihood for parameters ", paste(parMat[i, ], collapse = " "),
+                ": ", conditionMessage(res[[i]]), "; set to -Inf")
+        res[[i]] <- -Inf
+      }
+      if (all(lengths(res) == 1)) return(unlist(res))
+      return(do.call(rbind, res)) # results row-wise if multiple results are returned
     }
 #     parallelFun <- function(parMat){
 #       res <- foreach::foreach(parMat=iter(parMat, by='row'), .combine = "rbind", .packages = "BayesianTools")%dopar%{

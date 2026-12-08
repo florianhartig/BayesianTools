@@ -77,3 +77,9 @@ test_that("prior constructors recycle arguments of length 1", {
 test_that("print.prior works for a prior without bounds", {
   expect_output(print(createPrior(sampler = function() rnorm(3))), "par 3")
 })
+
+test_that("prior density returning NA gives -Inf with a warning", {
+  p <- createPrior(density = function(x) NA, lower = c(0, 0), upper = c(1, 1))
+  expect_warning(d <- p$density(c(0.5, 0.5)), "NA or NaN")
+  expect_equal(d, -Inf)
+})

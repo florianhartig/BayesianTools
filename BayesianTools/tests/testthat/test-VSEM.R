@@ -22,3 +22,12 @@ testthat::test_that("VSEMcreateLikelihood does not plot with plot = FALSE", {
   invisible(VSEMcreateLikelihood())
   testthat::expect_equal(calls$n, 0)
 })
+
+testthat::test_that("VSEM closes the carbon balance, C and R code agree", {
+  pars <- VSEMgetDefaults()$best
+  PAR <- VSEMcreatePAR(1:1000)
+  o <- VSEM(pars, PAR)
+  pools <- c(sum(pars[9:11]), rowSums(o[, 2:4])) # Cv + Cs + Cr, starting values first
+  testthat::expect_lt(max(abs(diff(pools) + o[, "NEE"])), 1e-12)
+  testthat::expect_equal(VSEM(pars, PAR, C = FALSE), o)
+})

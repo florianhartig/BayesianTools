@@ -75,6 +75,10 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
     }
     )
     # extra check
+    if (is.na(out)){ # NA or NaN, as in the likelihood wrapper
+      warning("BayesianTools: NA or NaN returned by the prior density; set to -Inf")
+      return(-Inf)
+    }
     if (out == Inf) stop("Inf encountered in prior")
 
     return(out)
