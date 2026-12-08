@@ -15,7 +15,7 @@ createPrior(
 \arguments{
 \item{density}{prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite}
 
-\item{sampler}{Sampling function for density (optional). If NULL but finite lower and upper are given, draws are taken from the density between lower and upper by tempered SMC (see \link{smcSampler}) from a uniform distribution to the density, uniform draws if no density is given. This needs at least 1000 density evaluations per draw of a pool of 1000 draws (seconds to minutes, increasing with the number of parameters), the draws are only approximately independent, and the weights of well separated modes are not reliable in many (more than about 10) dimensions. Provide a sampler in these cases}
+\item{sampler}{Sampling function for density (optional). If NULL but finite lower and upper are given, draws are taken from the density between lower and upper by tempered SMC (see \link{smcSampler}) from a uniform distribution to the density, uniform draws if no density is given. The first draw runs one SMC with at least 1000 particles (a pool; later draws take from it, a new run starts when it is used up), which needs roughly 60 (1 parameter) to 500 (50 parameters) density evaluations per particle, i.e. seconds to minutes. Parameters with lower == upper are kept fixed. The draws are only approximately independent, the weights of well separated modes are unreliable in more than about 10 dimensions, and an error is given if the density is zero for all uniform start particles. Draws are reproducible only if set.seed() is called before the first draw. Provide a sampler in these cases}
 
 \item{lower}{vector with lower bounds of parameters}
 

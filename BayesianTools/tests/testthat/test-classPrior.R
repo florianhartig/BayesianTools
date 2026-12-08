@@ -38,6 +38,8 @@ test_that("DE family accepts an integer number of chains and Z rows", {
 })
 
 test_that("createPrior sampler has one value per parameter", {
+  skip_on_cran() # SMC runs take seconds
+  set.seed(1)
   dens <- function(x) sum(dnorm(x, log = TRUE))
   pc <- createPrior(density = dens, lower = rep(-5, 3), upper = rep(5, 3))
   expect_length(pc$sampler(), 3)
@@ -47,14 +49,13 @@ test_that("createPrior sampler has one value per parameter", {
 })
 
 test_that("createPrior without sampler samples from the density within the bounds (#63)", {
-  skip_on_cran() # SMC runs take seconds
+  skip_on_cran()
   set.seed(1)
   p <- createPrior(density = function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
   x <- p$sampler(2000)
   expect_equal(dim(x), c(2000, 1))
   expect_lt(abs(sd(x) - 1), 0.1)
-  expect_true(all(createUniformPrior(0, c(1, 2, 3))$sampler(50) <= rep(c(1, 2, 3), each = 50)))
-  p2 <- createPrior(density = function(x) sum(dnorm(x, c(0, 3), 0.5, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  p2 <-createPrior(density = function(x) sum(dnorm(x, c(0, 3), 0.5, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
   expect_length(p2$sampler(), 2)
   expect_lt(max(abs(colMeans(p2$sampler(500)) - c(0, 3))), 0.1)
   # higher dimension
@@ -63,8 +64,13 @@ test_that("createPrior without sampler samples from the density within the bound
   expect_equal(dim(x5), c(1000, 10))
   expect_lt(max(abs(colMeans(x5))), 0.2)
   expect_lt(max(abs(apply(x5, 2, sd) - 1)), 0.15)
+})
+
+test_that("createPrior without sampler: zero density on most of the box, fixed parameter, no sampling at setup (#63)", {
+  skip_on_cran()
+  set.seed(1)
   # a density with zero support on most of the box (simplex); the SMC run used to not terminate
-  ps <- createPrior(density = function(x) if (sum(x) < 1) 0 else -Inf, lower = rep(0, 3), upper = rep(1, 3))
+  ps <-createPrior(density = function(x) if (sum(x) < 1) 0 else -Inf, lower = rep(0, 3), upper = rep(1, 3))
   expect_lt(abs(mean(ps$sampler(1000)[, 1]) - 0.25), 0.03)
   # fixed parameter
   pf <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = c(-5, 2, -5), upper = c(5, 2, 5))
@@ -100,6 +106,7 @@ test_that("prior constructors recycle arguments of length 1", {
   expect_length(createBetaPrior(c(2, 2, 2), 3)$sampler(), 3)
   pu <- createUniformPrior(0, c(1, 2, 3))
   expect_length(pu$sampler(), 3)
+  expect_true(all(pu$sampler(50) <= rep(c(1, 2, 3), each = 50))) # uniform sampler, no SMC (#63)
   expect_equal(pu$lower, c(0, 0, 0))
   pt <- createTruncatedNormalPrior(c(0, 0), 1, -5, 5)
   expect_equal(pt$lower, c(-5, -5))

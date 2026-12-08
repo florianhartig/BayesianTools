@@ -4,7 +4,7 @@
 #' 
 #' @author Florian Hartig
 #' @param density prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite
-#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given, draws are taken from the density between lower and upper by tempered SMC (see [smcSampler]) from a uniform distribution to the density, uniform draws if no density is given. This needs at least 1000 density evaluations per draw of a pool of 1000 draws (seconds to minutes, increasing with the number of parameters), the draws are only approximately independent, and the weights of well separated modes are not reliable in many (more than about 10) dimensions. Provide a sampler in these cases
+#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given, draws are taken from the density between lower and upper by tempered SMC (see [smcSampler]) from a uniform distribution to the density, uniform draws if no density is given. The first draw runs one SMC with at least 1000 particles (a pool; later draws take from it, a new run starts when it is used up), which needs roughly 60 (1 parameter) to 500 (50 parameters) density evaluations per particle, i.e. seconds to minutes. Parameters with lower == upper are kept fixed. The draws are only approximately independent, the weights of well separated modes are unreliable in more than about 10 dimensions, and an error is given if the density is zero for all uniform start particles. Draws are reproducible only if set.seed() is called before the first draw. Provide a sampler in these cases
 #' @param lower vector with lower bounds of parameters
 #' @param upper vector with upper bounds of parameter
 #' @param best vector with "best" parameter values
@@ -100,9 +100,11 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
     else { # tempered SMC from uniform on the box to the density (#63), run when the sampler is first used; draws come from a pool of particles, a new run is started when it is used up
       free <- lower < upper # fixed parameters are not sampled
       pool <- NULL
+      messaged <- FALSE
       smcDraw <- function(n){
         if (!any(free)) return(matrix(lower, n, length(lower), byrow = TRUE))
         if (NROW(pool) < n) {
+          if (!messaged) { messaged <<- TRUE; message("createPrior: no sampler provided, sampling from the prior density by SMC (slow, approximate); provide a sampler for large problems") }
           N <- max(1000, n)
           target <- function(x){ y <- lower; y[free] <- x; catchingPrior(y) }
           k <- max(20, 4 * sum(free))
