@@ -4,7 +4,7 @@
 #' @param likelihood log likelihood density
 #' @param names parameter names (optional)
 #' @param parallel parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use, or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
-#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. 
+#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. With sum = FALSE (point-wise values), duplicates are evaluated, not copied. 
 #' @param parallelOptions a list containing two lists. First, "packages" specifies the R packages necessary to run the likelihood function. Second, "objects" contains the objects in the global environment needed to run the likelihood function (for details see [createBayesianSetup]).
 #' 
 #' @param sampler sampler
@@ -68,7 +68,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       # fixes #313: NA, NaN and +Inf from matrix evaluation are set to -Inf, as for a single parameter vector
       bad <- is.na(out) | out == Inf
       if (any(bad)){
-        message("BayesianTools warning: positive Inf or NA / nan values occurred in the likelihood for ", sum(bad), " parameter row(s). Setting likelihood to -Inf.")
+        message("BayesianTools warning: positive Inf or NA / nan values occurred in the likelihood for ", sum(bad), " value(s). Setting likelihood to -Inf.")
         out[bad] <- -Inf
       }
       return(out)
