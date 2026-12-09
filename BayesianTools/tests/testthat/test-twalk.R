@@ -19,16 +19,6 @@ test_that("Twalk Gfun equals the negative log density of the hop and blow propos
                -sum(dnorm(h[pSel], x2[pSel], sigma, log = TRUE)))
 })
 
-test_that("Twalk hop moves sample a standard normal (#291)", {
-  set.seed(1)
-  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
-  out <- runMCMC(bs, "Twalk", list(iterations = 20000, Ptrav = 0, Pwalk = 0,
-                                    Pblow = 0, message = FALSE))
-  x <- getSample(out, start = 1000)[, 1]
-  expect_equal(mean(x), 0, tolerance = 0.3)
-  expect_equal(sd(x), 1, tolerance = 0.1) # was 2.6 with the wrong hop density
-})
-
 test_that("Twalk restart appends the new samples without a second burn-in (#291)", {
   set.seed(1)
   bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))

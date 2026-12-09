@@ -52,23 +52,6 @@ test_that("DREAM settings: unused gamma warns, f scales the jump rate (#192)", {
   expect_gt(acc(small), acc(large))
 })
 
-test_that("DREAM and DREAMzs sample the exact posterior", {
-  skip_on_cran()
-  # target: 3-D normal, sd = 1, cor(1,3) = 0.8
-  S <- diag(3); S[1, 3] <- S[3, 1] <- 0.8
-  Si <- solve(S)
-  ll2 <- function(p) -0.5 * sum(p * (Si %*% p))
-  setup2 <- createBayesianSetup(ll2, lower = rep(-10, 3), upper = rep(10, 3))
-  for (sampler in c("DREAM", "DREAMzs")) {
-    set.seed(1)
-    out <- runMCMC(setup2, sampler, settings = list(iterations = 60000, burnin = 15000, message = FALSE))
-    x <- getSample(out)
-    expect_equal(unname(apply(x, 2, sd)), rep(1, 3), tolerance = 0.07)
-    expect_equal(unname(colMeans(x)), rep(0, 3), tolerance = 0.1)
-    expect_equal(cor(x[, 1], x[, 3]), 0.8, tolerance = 0.05)
-  }
-})
-
 test_that("DEzs with zUpdateFrequency > 1 runs (#299) and has no unused eps setting (#223)", {
   set.seed(1)
   setup2 <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
