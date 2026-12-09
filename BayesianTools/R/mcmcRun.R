@@ -434,7 +434,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   ## CHECK DEFAULTS
 
   if(check){
-    nam = c(names(defaultSettings), "sampler", "nrChains",
+    nam = c(names(defaultSettings), "sampler", "nrChains", "currentChain",
             "runtime", "sessionInfo", "parallel") # runtime, sessionInfo: settings of older versions (#152)
     if(settings$sampler == "SMC") nam <- c(nam, "iterations", "resampling") # deprecated, smcSampler warns
     
