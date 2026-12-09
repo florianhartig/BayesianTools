@@ -77,7 +77,7 @@ Major changes
 - smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
 - New getSampleDistance() for distances between two samples.
 - summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
-- summary(): invisibly returns a list with all reported values (unrounded) and the correlations (#168, based on a contribution by Zuolin Cheng).
+- summary(): invisibly returns a list with all reported values (unrounded) and the correlations (@ZuolinCheng, #168).
 - summary() of SMC output: MCMC-style report and returned list (MAP, quantiles, DIC, logZ) instead of the summary() matrix; no rejection rate or psrf (#127).
 - createPrior(): a density returning NA or NaN now gives -Inf with a warning instead of an error.
 - VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change slightly (Cs by at most about 1e-4 of its mean).
