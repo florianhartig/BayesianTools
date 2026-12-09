@@ -106,6 +106,19 @@ test_that("createPrior without sampler: reproducible with set.seed, many draws a
   expect_true(all(pe$sampler(50) >= 0))
 })
 
+test_that("marginalPlot does not run the SMC prior sampler by default (#63)", {
+  skip_on_cran()
+  n <- 0
+  dens <- function(x) { n <<- n + 1; sum(dnorm(x, log = TRUE)) }
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, 0.5, 1, log = TRUE)), prior = dens, lower = rep(-5, 2), upper = rep(5, 2))
+  out <- runMCMC(bs, "Metropolis", settings = list(iterations = 500, startValue = c(0, 0), message = FALSE))
+  n0 <- n
+  expect_message(marginalPlot(out), "not drawn")
+  expect_equal(n, n0) # no SMC run
+  expect_message(marginalPlot(out, prior = TRUE), "no sampler provided")
+  expect_gt(n, n0)
+})
+
 test_that("createPrior without density is a normalised uniform density", {
   expect_equal(createPrior(lower = c(0, 0), upper = c(10, 2))$density(c(3, 1)), -log(20))
   expect_equal(createPrior(lower = 0, upper = Inf)$density(3), 0)
