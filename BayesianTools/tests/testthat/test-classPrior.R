@@ -89,6 +89,20 @@ test_that("createPrior without sampler: zero density on most of the box, fixed p
   expect_error(pn$sampler(), "provide a sampler")
 })
 
+test_that("createPrior without sampler: reproducible with set.seed, many draws are cheap, failing density gives its own error (#63)", {
+  skip_on_cran()
+  n <- 0
+  p <- createPrior(density = function(x) { n <<- n + 1; sum(dnorm(x, log = TRUE)) }, lower = rep(-5, 2), upper = rep(5, 2))
+  set.seed(2); a <- p$sampler(3)
+  set.seed(2); b <- p$sampler(3)
+  expect_identical(a, b) # also for the first draw: the SMC does not use the random numbers of the session
+  n1 <- n
+  expect_equal(dim(p$sampler(5000)), c(5000, 2))
+  expect_equal(n, n1) # no new SMC run
+  expect_error(createPrior(density = function(x) sum(x)[c(1, 1)], lower = 0, upper = 1)$sampler(), "single number")
+  expect_error(createPrior(density = function(x) stop("broken"), lower = 0, upper = 1)$sampler(), "broken")
+})
+
 test_that("createPrior without density is a normalised uniform density", {
   expect_equal(createPrior(lower = c(0, 0), upper = c(10, 2))$density(c(3, 1)), -log(20))
   expect_equal(createPrior(lower = 0, upper = Inf)$density(3), 0)
