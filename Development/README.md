@@ -5,6 +5,7 @@ Scripts for developing and checking BayesianTools. Nothing here is part of the p
 | Folder | Content | Maintained |
 |---|---|---|
 | `Validation/` | All `runMCMC` samplers against targets with known posteriors, reference result, checked functions; run before a release | yes |
+| `Revdep/` | Reverse dependency check against the CRAN version; run before a release | yes |
 | `ManualTests/` | Tests run by hand before a release (Rmd output judged by eye; long testthat files not run on CI) | yes |
 | `Issues/` | Scripts and decision notes for single issues, named by issue number | no (state in each header) |
 | `Examples/` | Worked application examples | no |
