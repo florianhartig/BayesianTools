@@ -35,6 +35,7 @@ Bugfixes
 - calibrationTest() did not test calibration; it now ranks each prior draw in its own posterior, so p-values and plots change (#296).
 - getSample(): samples with one parameter lost the matrix dimension, breaking WAIC() and marginalLikelihood(method = "Bridge") (#294).
 - getSample(coda = TRUE): wrong coda time attributes with thin or numSamples (#294).
+- mergeChains(): failed with "subscript out of bounds" for a list with one chain; it now returns that chain as a matrix (#203).
 - getSample(whichParameters): likelihood and prior columns were dropped with parametersOnly = FALSE (#219).
 - getSample(numSamples): ignored for data.frames, coda objects and with thin; too many samples for several chains (#176, #154).
 - gelmanDiagnostics(plot = TRUE): failed when gelman.plot() arguments such as bin.width were given.

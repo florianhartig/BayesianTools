@@ -227,12 +227,8 @@ selectSample <- function(x, coda = FALSE, start = 1, end = NULL, thin = 1, numSa
 #' @export
 mergeChains <- function(l, ...){
 
-  x = getSample(l[[1]], ...)
-
-  for(i in 2:length(l)){
-    x = rbind(x, getSample(l[[i]], ...))
-  }
-  return(x)
+  # lapply also handles a list with a single element (2:length(l) failed, #203)
+  do.call(rbind, lapply(l, getSample, ...))
 }
 
 # Computes the values reported by the summary() methods of all bayesianOutput classes,
