@@ -32,7 +32,7 @@ Metropolis(
 
 \item{consoleUpdates}{integer, determines the frequency with which sampler progress is printed to the console}
 
-\item{adapt}{logical, determines whether an adaptive algorithm should be implemented. Default is TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.}
+\item{adapt}{logical, determines whether an adaptive algorithm should be implemented. Default is FALSE (TRUE for AM and DRAM). The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.}
 
 \item{adaptationInterval}{integer, determines the interval  of the adaption if adapt = TRUE.}
 

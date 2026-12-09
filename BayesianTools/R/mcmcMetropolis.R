@@ -9,7 +9,7 @@
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param consoleUpdates integer, determines the frequency with which sampler progress is printed to the console
-#' @param adapt logical, determines whether an adaptive algorithm should be implemented. Default is TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.
+#' @param adapt logical, determines whether an adaptive algorithm should be implemented. Default is FALSE (TRUE for AM and DRAM). The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.
 #' @param adaptationInterval integer, determines the interval  of the adaption if adapt = TRUE.
 #' @param adaptationNotBefore integer, determines the start value for the adaption if adapt = TRUE. For a new run, burnin must be smaller than adaptationNotBefore.
 #' @param DRlevels integer, determines the number of levels for a delayed rejection sampler. Default is 1, which means no delayed rejection is used.
