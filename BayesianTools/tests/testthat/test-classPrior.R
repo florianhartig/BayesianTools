@@ -117,6 +117,10 @@ test_that("marginalPlot does not run the SMC prior sampler by default (#63)", {
   expect_equal(n, n0) # no SMC run
   expect_message(marginalPlot(out, prior = TRUE), "no sampler provided")
   expect_gt(n, n0)
+  n1 <- n
+  expect_no_message(marginalPlot(out)) # the pool exists now: the prior is drawn at no cost
+  expect_equal(n, n1)
+  expect_error(createPrior(density = function(x) "a", lower = 0, upper = 1)$sampler(), "single number")
 })
 
 test_that("createPrior without density is a normalised uniform density", {

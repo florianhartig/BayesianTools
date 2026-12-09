@@ -95,10 +95,12 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   # if no sampler is passed, but finite lower and upper, sample from the density within the bounds
   fallbackSampler <- is.null(sampler) && !is.null(lower) && !is.null(upper) && all(is.finite(c(lower, upper)))
   smcFallback <- fallbackSampler && !uniformDensity
+  smcPending <- function() FALSE
   if (fallbackSampler && uniformDensity) sampler <- function() runif(length(lower), lower, upper) # one value per parameter, not one in total
   if (smcFallback) { # tempered SMC from uniform on the box to the density (#63), run when the sampler is first used; draws are taken from the resulting particles
     free <- lower < upper # fixed parameters are not sampled
     pool <- NULL
+    smcPending <- function() any(free) && is.null(pool) # TRUE as long as drawing would start the SMC run
     buildPool <- function(){
       message("createPrior: no sampler provided, sampling from the prior density by SMC (about 10^5 to 5*10^5 density evaluations, seconds to minutes, approximate); provide a sampler to createPrior() to avoid this")
       # fixed seed, global random number state restored: the pool does not depend on, and does not change, the random numbers of the session
@@ -109,7 +111,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       v <- lapply(1:5, function(i) tryCatch(density(runif(length(lower), lower, upper)), error = function(e) e))
       failed <- vapply(v, inherits, NA, "error")
       if (all(failed)) stop("density failed: ", conditionMessage(v[[1]]), call. = FALSE)
-      if (any(lengths(v[!failed]) != 1)) stop("density must return a single number", call. = FALSE)
+      if (!all(vapply(v[!failed], function(z) length(z) == 1 && (is.numeric(z) || is.na(z)), NA))) stop("density must return a single number", call. = FALSE)
       target <- function(x){ y <- lower; y[free] <- x; catchingPrior(y) }
       x <- tryCatch(suppressWarnings(smcSampler(createBayesianSetup(target, prior = createUniformPrior(lower[free], upper[free])), initialParticles = 1000, ess.limit = 0.9, lastMutateSteps = max(20, 4 * sum(free)))$particles),
         error = function(e) if (grepl("time limit", conditionMessage(e))) stop(e) else
@@ -158,7 +160,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   
 
   
-  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior, npar = npar, smcSampler = smcFallback)
+  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior, npar = npar, smcPending = smcPending)
   class(out) <- "prior"
   return(out)
 }
