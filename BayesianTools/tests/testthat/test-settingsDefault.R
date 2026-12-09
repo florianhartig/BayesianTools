@@ -24,10 +24,9 @@ test_that("Wrong inputs are caught",{
   
   settings <- list(iterations = 20000, adapt = T, DRlevels = 2, optimize = T, burnin=7000, adaptationInterval=10)  
   
-  expect_error({
-    # default adaptation is 3000, so the burnin is larger than that, should throw error
-    applySettingsDefault(settings = settings, sampler = "Metropolis")
-  })
+  # burnin >= adaptationNotBefore is checked when a new adaptive run is created (test-recording.R),
+  # because a continued run may have a burn-in beyond adaptationNotBefore
+  expect_type(applySettingsDefault(settings = settings, sampler = "Metropolis"), "list")
   
   # should not throw an error if the sampler doesn't adapt 
   applySettingsDefault(settings = settings, sampler = "DE")    

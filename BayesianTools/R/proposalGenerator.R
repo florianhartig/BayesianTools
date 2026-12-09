@@ -31,7 +31,7 @@ createProposalGenerator <- function(
   
   # To provide the option of defining via sd of individual normal
   if (is.vector(covariance)) {
-    covariance = diag(covariance^2) 
+    covariance = diag(covariance^2, nrow = length(covariance)) # nrow: one parameter (#288 point 3)
   }
   
   if(ncol(covariance) == 0 && nrow(covariance) == 0) covariance = 1
@@ -114,9 +114,9 @@ createProposalGenerator <- function(
   
   
   returnDensity <- function(x, y, scale = 1){
-    if (!is.null(gibbsProbabilities) & !(is.null(otherDistribution)))stop("proposal density not implemented if Gibbs or other distribution is activated in the proposal. This error may appear if you have chosen both gibbs and delayed rejection in an MCMC algorith. This option is currently not implemented")
-    
-    sigmaDensity = scalingFactor^2 / numberOfParameters * covariance * scalingFactor^2
+    if (!is.null(gibbsProbabilities) || !is.null(otherDistribution)) stop("proposal density not implemented if Gibbs or other distribution is activated in the proposal. This error may appear if you have chosen both gibbs and delayed rejection in an MCMC algorith. This option is currently not implemented")
+
+    sigmaDensity = scalingFactor^2 / numberOfParameters * covariance * scale^2 # as in returnProposal (#288 point 2)
     if(length(sigmaDensity) > 1) dens = mvtnorm::dmvnorm(x, mean = y, sigma = sigmaDensity, log = T)
     else dens = dnorm(x, mean = y, sd = sqrt(sigmaDensity), log = T) 
     return(dens)
@@ -183,7 +183,7 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
       covar = cov(chain) * manualScaleAdjustment
       covar = as.matrix(Matrix::nearPD(covar + diag(eps, npar))$mat)    
     }else{
-      covar = var(chain) * manualScaleAdjustment
+      covar = as.matrix(var(as.vector(chain)) * manualScaleAdjustment) # a variance, not an sd (#288 point 3)
     }
     if(!any(is.na(covar))) proposal$covariance = covar
   }

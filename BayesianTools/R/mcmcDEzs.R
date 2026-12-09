@@ -197,7 +197,8 @@ DEzs <- function(bayesianSetup,
   n.iter <- ceiling(settings$iterations/Npop)
   if (n.iter < 2) stop ("The total number of iterations must be greater than 3")
   
-  rec <- recordSchedule(n.iter, burnin, settings$thin) # generation 1 is the start population
+  done <- if(restart && !is.null(bayesianSetup$generationsDone)) bayesianSetup$generationsDone else 0 # thinning continues in a continued run (#306)
+  rec <- recordSchedule(n.iter, burnin, settings$thin, done) # generation 1 is the start population
   firstIter <- if(restart) 1 else 2 # a continued run adds n.iter generations (#306)
   keepStart <- !restart && burnin == 0 # start values are only recorded without burn-in (#289)
 
@@ -402,5 +403,5 @@ DEzs <- function(bayesianSetup,
   
   
 
-  list(Draws = pChain,  X = as.matrix(X[,1:Npar]), Z = Z)
+  list(Draws = pChain,  X = as.matrix(X[,1:Npar]), Z = Z, generationsDone = done + n.iter)
 }

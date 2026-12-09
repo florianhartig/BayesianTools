@@ -11,6 +11,14 @@ Bugfixes
 - Twalk: continuing a run returned the old samples and re-applied the burn-in (#291).
 - Metropolis, AM, DR, DRAM: with thin > 1, rejected steps repeated the last recorded row instead of the current state; posterior too wide (#288).
 - Metropolis, AM, DR, DRAM: continued runs reported a wrong acceptance rate.
+- DR, DRAM: wrong delayed-rejection acceptance probability made posteriors about 2-4 % too wide (#288).
+- DR, DRAM with gibbsProbabilities or otherDistribution: ran with a wrong acceptance probability; now stop with an error (#288).
+- Metropolis, AM, DR, DRAM with one parameter: crashed or used proposal variance 1 (#288).
+- DE, DEzs, DREAM, DREAMzs: thinning restarted in continued runs; continued runs now record the rows of one long run (#306).
+- Metropolis, DR and continued AM/DRAM runs: burnin >= adaptationNotBefore no longer stops with an error.
+- runMCMC(): burnin = iterations now stops with an error instead of returning an empty chain.
+- getSample(): clear error when burnin and thin leave no recorded sample.
+- runMCMC() no longer resets the global option warn to 0.
 - All MCMC samplers except Twalk: with burnin > 0, the start values were kept as the first sample (#289).
 - runMCMC(): continuing a run re-applied the burn-in; Metropolis lost an iteration, DE samplers repeated the last row (#306).
 - DEzs: posterior too narrow with parallel = TRUE / "external" (#274, #283) and with block plus snooker updates (#283).

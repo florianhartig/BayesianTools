@@ -7,13 +7,13 @@
 #' 
 #' 1. an object of class BayesianSetup with prior and likelihood function (created with \code{\link{createBayesianSetup}}). check if appropriate parallelization options are used - many samplers can make use of parallelization if this option is activated when the class is created.
 #' 2.  a log posterior or other target function, 
-#' 3.  an object of class BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning (for DE and DREAM samplers, the thinning restarts with the continued run). 
+#' 3.  an object of class BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning. 
 #' 
 #' Settings for the sampler are provides as a list. You can see the default values by running \code{\link{applySettingsDefault}} with the respective sampler name. The following settings can be used for all MCMCs:
 #' 
 #' * startValue (no default) start values for the MCMC. For the DE family samplers, this is a matrix with one row per internal chain, a number giving the population size (number of internal chains, sampled from the prior), or a function that samples the population; see the help of the samplers for the required minimal population (DE: more chains than parameters; DREAM: at least DEpairs + 2). If start values are not provided, they are sampled from the prior.
 #' * iterations (10000) the MCMC iterations
-#' * burnin (0) number of iterations that are not recorded. When a run is continued, the burn-in is not applied again unless burnin is given in settings
+#' * burnin (0) number of iterations that are not recorded; must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings
 #' * thin (1) thinning while sampling 
 #' * consoleUpdates (100) update frequency for console updates 
 #' * parallel (NULL) whether parallelization is to be used
@@ -36,8 +36,6 @@
 #' @seealso \code{\link{createBayesianSetup}} 
 #' @export 
 runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
-  
-  options(warn = 0)
   
   ptm <- proc.time()  
  
@@ -167,6 +165,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
         settings = settings,
         chain = out$Draws,
         X = out$X,
+        generationsDone = out$generationsDone,
         sampler = "DE"
       )
     }
@@ -185,6 +184,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
         chain = out$Draws,
         X = out$X,
         Z = out$Z,
+        generationsDone = out$generationsDone,
         sampler = "DEzs"
       )
     }
@@ -203,7 +203,8 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
         sampler = "DREAM",
         lCR = out$lCR,
         X = out$X,
-        delta = out$delta
+        delta = out$delta,
+        generationsDone = out$generationsDone
       )
     }
     
@@ -223,7 +224,8 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
         sampler = "DREAMzs",
         JumpRates = out$JumpRates,
         X = out$X,
-        Z = out$Z
+        Z = out$Z,
+        generationsDone = out$generationsDone
         )
       
     }
@@ -284,7 +286,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
 #' 
 #' iterations (10000) the MCMC iterations
 #' 
-#' burnin (0) number of iterations that are not recorded; not applied again when a run is continued, unless given
+#' burnin (0) number of iterations that are not recorded, smaller than iterations; not applied again when a run is continued, unless given
 #' 
 #' thin (1) thinning while sampling
 #' 
@@ -461,10 +463,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 
   
   if (! is.null(settings$burnin) && ! is.null(settings$iterations)){ # SMC has no iterations
-    if (settings$burnin > settings$iterations) stop("BayesianToools::applySettingsDefault - setting burnin cannnot be larger than setting iteration")
-    if (! is.null(settings$adaptationNotBefore)){
-      if (settings$burnin >= settings$adaptationNotBefore) stop("BayesianToools::applySettingsDefault - setting burnin cannnot be larger than setting adaptationNotBefore") 
-    }    
+    if (settings$burnin >= settings$iterations) stop("BayesianTools::applySettingsDefault - setting burnin must be smaller than setting iterations, otherwise no samples are recorded")
   }
 
   return(settings)  
