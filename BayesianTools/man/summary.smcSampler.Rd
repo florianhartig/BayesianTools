@@ -5,17 +5,25 @@
 \alias{summary.smcSampler}
 \title{Summary for class 'smcSampler'}
 \usage{
-\method{summary}{smcSamplerList}(object, ...)
+\method{summary}{smcSamplerList}(object, printCorrelation = FALSE, ...)
 
-\method{summary}{smcSampler}(object, ...)
+\method{summary}{smcSampler}(object, printCorrelation = FALSE, ...)
 }
 \arguments{
 \item{object}{object of class smcSampler or smcSamplerList}
 
-\item{...}{additional parameters}
+\item{printCorrelation}{if set to TRUE, prints correlation among particles}
+
+\item{...}{further arguments passed to \code{\link{getSample}}}
+}
+\value{
+Invisibly, a list with the elements sampler, chains (number of SMC runs), iterations (tempering steps of the first run), particles (per run), logZ (log marginal likelihood per run), runtime (in seconds), parameters (matrix with the columns MAP, 2.5\%, median and 97.5\%), DIC and correlations, see \code{\link{summary.mcmcSampler}}.
 }
 \description{
-Creates a summary table of a 'smcSampler' output
+Creates a summary table of a 'smcSampler' output, with the same parameter table as \code{\link{summary.mcmcSampler}}
+}
+\details{
+Rejection rate, effective sample size and Gelman-Rubin diagnostics are not reported, because they require MCMC chains.
 }
 \section{Functions}{
 \itemize{

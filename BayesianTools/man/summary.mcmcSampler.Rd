@@ -7,24 +7,29 @@
 \usage{
 \method{summary}{mcmcSampler}(object, printCorrelation = "auto", ...)
 
-\method{summary}{mcmcSamplerList}(object, ...)
+\method{summary}{mcmcSamplerList}(object, printCorrelation = "auto", ...)
 }
 \arguments{
 \item{object}{object of class mcmcSampler or mcmcSamplerList}
 
-\item{printCorrelation}{if set to TRUE, prints correlation among samples}
+\item{printCorrelation}{TRUE or FALSE, or "auto"; if TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.}
 
-\item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values}
+\item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples}
+}
+\value{
+Invisibly, a list with the elements sampler (name), chains (number of chains), iterations (recorded samples per chain), rejectionRate, effectiveSize (mean over parameters), runtime (in seconds), parameters (matrix with the columns psf if available, MAP, 2.5\%, median and 97.5\%), DIC, convergence (multivariate psrf, NA if not computed) and correlations (also returned if not printed). Values are not rounded; the printed report rounds them. Values that cannot be computed are NA, values that do not exist for the sampler type are NULL.
 }
 \description{
 Creates a summary table of a MCMC output
 }
 \details{
 For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
+
+The rejection rate is the proportion of recorded steps in which the chain did not move, averaged over parameters and chains. It is not available if the chain was thinned during sampling (setting thin > 1) or before \code{\link{convertCoda}}, because the recorded chain then does not show the rejected steps between recorded samples.
 }
 \section{Functions}{
 \itemize{
-\item \code{summary(mcmcSamplerList)}: 
+\item \code{summary(mcmcSamplerList)}: summary for a list of MCMC samplers
 
 }}
 \seealso{

@@ -9,7 +9,7 @@ MAP(bayesianOutput, ...)
 \arguments{
 \item{bayesianOutput}{an object of class BayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList)}
 
-\item{...}{optional values to be passed on the the getSample function}
+\item{...}{optional values passed on to \code{\link{getSample}}, e.g. start, end and whichParameters}
 }
 \description{
 Calculates the Maximum APosteriori value (MAP)

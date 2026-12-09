@@ -11,20 +11,17 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
 
 #' Summary for class 'smcSampler'
 #' @description
-#' Creates a summary table of a 'smcSampler' output
+#' Creates a summary table of a 'smcSampler' output, with the same parameter table as \code{\link{summary.mcmcSampler}}
 #' @param object object of class smcSampler or smcSamplerList
-#' @param ... additional parameters
+#' @param printCorrelation if set to TRUE, prints correlation among particles
+#' @param ... further arguments passed to \code{\link{getSample}}
+#' @details Rejection rate, effective sample size and Gelman-Rubin diagnostics are not reported, because they require MCMC chains.
+#' @return Invisibly, a list with the elements sampler, chains (number of SMC runs), iterations (tempering steps of the first run), particles (per run), logZ (log marginal likelihood per run), runtime (in seconds), parameters (matrix with the columns MAP, 2.5%, median and 97.5%), DIC and correlations, see \code{\link{summary.mcmcSampler}}.
 #' @author Florian Hartig
 #' @method summary smcSampler
 #' @export
-summary.smcSampler<- function(object, ...){
-  sampler <- object
-  cat(paste0("# SMC sampler output: ", nrow(sampler$particles), " particles",
-             if(!is.null(sampler$info$exponents)) paste0(", ", length(sampler$info$exponents), " iterations")), "\n")
-  if(!is.null(sampler$info$logZ)) cat("# Log marginal likelihood (info$logZ):", round(sampler$info$logZ, 3), "\n")
-  runtime <- getRuntime(sampler)[3]
-  if(!is.null(runtime)) cat("# Runtime: ", runtime, " sec.", "\n")
-  summary(getSample(sampler, ...))
+summary.smcSampler<- function(object, printCorrelation = FALSE, ...){
+  printSummary(summaryValues(object, ...), printCorrelation = isTRUE(printCorrelation)) # fixes #127
 }
 
 #' Plots of smcSampler output

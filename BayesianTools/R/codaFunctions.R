@@ -63,6 +63,7 @@ makeObjectClassCodaMCMC <- function (chain, start = 1, end = numeric(0), thin = 
 #' @param info a matrix (or list with matrices for mcmc.list objects) with three columns containing log posterior, log likelihood and log prior of the sampler for each time step (optional; but see Details)
 #' @param likelihood likelihood function used for sampling (see Details)
 #' @details The parameter 'likelihood' is optional for most functions but can be needed e.g for  \code{\link{DIC}} function.
+#' The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
 #' Also, the parameter information is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
 #' @export
 
@@ -78,7 +79,7 @@ convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){
     setup <- list(names = names, numPars = ncol(sampler), likelihood = likelihood)
     
     if(is.null(info)) info <- matrix(NA, nrow = nrow(sampler), ncol = 3)
-    out <- list(chain = cbind(sampler,info), setup = setup)
+    out <- list(chain = cbind(sampler,info), setup = setup, settings = list(thin = coda::thin(sampler))) # thin, for the rejection rate in summary()
     class(out) = c("mcmcSampler", "bayesianOutput")
     
     
@@ -99,7 +100,7 @@ convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){
       chain[[i]] <- cbind(sampler[[i]], info[[i]])
     }
     class(chain) = "mcmc.list"
-    out <- list(chain  = chain, setup = setup)
+    out <- list(chain  = chain, setup = setup, settings = list(thin = coda::thin(sampler)))
     class(out) = c("mcmcSampler", "bayesianOutput")
   }else stop("sampler must be of class 'coda::mcmc' or 'coda::mcmc.list'")
   }
