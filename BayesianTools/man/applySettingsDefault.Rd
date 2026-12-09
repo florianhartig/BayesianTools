@@ -23,7 +23,7 @@ startValue (no default) start values for the MCMC. For the DE family samplers, a
 
 iterations (10000) the MCMC iterations
 
-burnin (0) number of iterations that are not recorded; not applied again when a run is continued, unless given
+burnin (0) number of iterations that are not recorded, smaller than iterations; not applied again when a run is continued, unless given
 
 thin (1) thinning while sampling
 

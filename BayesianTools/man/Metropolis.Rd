@@ -36,13 +36,13 @@ Metropolis(
 
 \item{adaptationInterval}{integer, determines the interval  of the adaption if adapt = TRUE.}
 
-\item{adaptationNotBefore}{integer, determines the start value for the adaption if adapt = TRUE.}
+\item{adaptationNotBefore}{integer, determines the start value for the adaption if adapt = TRUE. For a new run, burnin must be smaller than adaptationNotBefore.}
 
 \item{DRlevels}{integer, determines the number of levels for a delayed rejection sampler. Default is 1, which means no delayed rejection is used.}
 
 \item{temperingFunction}{function to implement simulated tempering in the algorithm. The function describes how the acceptance rate will be influenced in the course of the iterations.}
 
-\item{gibbsProbabilities}{vector that defines the relative probabilities of the number of parameters to be changed simultaneously.}
+\item{gibbsProbabilities}{vector that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }

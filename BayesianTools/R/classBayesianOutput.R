@@ -147,6 +147,7 @@ selectSample <- function(x, coda = FALSE, start = 1, end = NULL, thin = 1, numSa
   start <- floor(start)
   if (!is.null(end)) end <- floor(end)
   if (start < 1 || (!is.null(end) && end < start)) stop("start must be at least 1 and not greater than end.")
+  if (min(n) == 0) stop("The chain has no samples (for runMCMC output: burnin and thin left no iteration to record).")
   if (start > min(n)) stop("start is greater than the number of samples (of the shortest chain).")
   if (!is.null(end) && end > min(n)) {
     warning("end is greater than the number of samples; chains end at their last sample.")

@@ -163,7 +163,8 @@ DREAMzs <- function(bayesianSetup,
   if (n.iter < 2) stop ("The total number of iterations must be greater than 3")
   settings$burnin <- settings$burnin/Npop
   settings$adaptation <- settings$adaptation/Npop # in generations, as the burn-in
-  rec <- recordSchedule(n.iter, settings$burnin, settings$thin) # generation 1 is the start population
+  done <- if(restart && !is.null(bayesianSetup$generationsDone)) bayesianSetup$generationsDone else 0 # thinning continues in a continued run (#306)
+  rec <- recordSchedule(n.iter, settings$burnin, settings$thin, done) # generation 1 is the start population
   firstIter <- if(restart) 1 else 2 # a continued run adds n.iter generations (#306)
   keepStart <- !restart && settings$burnin == 0 # start values are only recorded without burn-in (#289)
   pChain <- array(NA, dim=c(keepStart + sum(rec[firstIter:n.iter]), Npar+3, Npop))
@@ -441,6 +442,6 @@ DREAMzs <- function(bayesianSetup,
   pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(matrix(pChain[,1:(Npar+3),i], ncol = Npar+3, dimnames = dimnames(pChain)[1:2])))) # a single recorded row stays a matrix
   
   
-  list(chains = pChain, X = as.matrix(X[,1:Npar]), Z = Z, pCR = pCR)
+  list(chains = pChain, X = as.matrix(X[,1:Npar]), Z = Z, pCR = pCR, generationsDone = done + n.iter)
 
 }
