@@ -12,7 +12,7 @@
 \arguments{
 \item{object}{object of class mcmcSampler or mcmcSamplerList}
 
-\item{printCorrelation}{if set to TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.}
+\item{printCorrelation}{TRUE or FALSE, or "auto"; if TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.}
 
 \item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples}
 }
@@ -25,7 +25,7 @@ Creates a summary table of a MCMC output
 \details{
 For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
 
-The rejection rate is the proportion of recorded steps in which the chain did not move, averaged over parameters and chains. It is not available if the sampler itself thinned the chain (setting thin > 1), because the recorded chain then does not show the rejected steps between recorded samples.
+The rejection rate is the proportion of recorded steps in which the chain did not move, averaged over parameters and chains. It is not available if the chain was thinned during sampling (setting thin > 1) or before \code{\link{convertCoda}}, because the recorded chain then does not show the rejected steps between recorded samples.
 }
 \section{Functions}{
 \itemize{

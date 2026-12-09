@@ -20,5 +20,6 @@ Function to support plotting and diagnostic functions for coda::mcmc objects.
 }
 \details{
 The parameter 'likelihood' is optional for most functions but can be needed e.g for  \code{\link{DIC}} function.
+The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
 Also, the parameter information is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
 }

@@ -48,7 +48,7 @@ Bugfixes
 - summary(): start and end were ignored for MAP, DIC, correlations and Gelman-Rubin (#295).
 - MAP() and summary() failed or returned empty values for convertCoda() objects without posterior values; the MAP is now NA with a warning.
 - MAP(), WAIC() and plotTimeSeriesResults(prior = TRUE) failed for an smcSamplerList.
-- summary(): rejection rate was far too low for thinned chains; it now ignores thin and is not reported for chains thinned during sampling.
+- summary(): rejection rate was far too low for thinned chains; it now ignores thin and is not reported for chains thinned during sampling or before convertCoda().
 - MAP(whichParameters) failed; DIC(whichParameters) gave a wrong value and now ignores whichParameters, as the likelihood needs all parameters.
 - summary() failed with one recorded sample per chain; rejection rate, effective sample size and psrf are now NA.
 - summary(printCorrelation = FALSE) still printed the correlations of an mcmcSamplerList (#279).
@@ -70,7 +70,7 @@ Major changes
 - New getSampleDistance() for distances between two samples.
 - summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
 - summary(): invisibly returns a list with all reported values (unrounded) and the correlations (#168, based on a contribution by Zuolin Cheng).
-- summary() of SMC output: same report as for MCMC (MAP, quantiles, DIC, logZ) instead of the matrix summary; no rejection rate or psrf (#127).
+- summary() of SMC output: MCMC-style report and returned list (MAP, quantiles, DIC, logZ) instead of the summary() matrix; no rejection rate or psrf (#127).
 - createPrior(): a density returning NA or NaN now gives -Inf with a warning instead of an error.
 - VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change slightly (Cs by at most about 1e-4 of its mean).
 - createMixWithDefaults() removed after deprecation (#48).

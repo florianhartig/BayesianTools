@@ -69,6 +69,10 @@ test_that("summary(): rejection rate is not computed from a thinned chain", {
   txtT <- capture.output(sT <- summary(outT))
   expect_true(is.na(sT$rejectionRate))
   expect_true(any(grepl("not available for chains thinned during sampling", txtT)))
+  # the same for a coda chain thinned before convertCoda()
+  cc <- coda::mcmc(getSample(out), thin = 10)
+  invisible(capture.output(sC <- suppressWarnings(summary(convertCoda(cc))))) # MAP warns: no posterior values
+  expect_true(is.na(sC$rejectionRate))
 })
 
 test_that("summary() of an mcmcSamplerList: printCorrelation (#279)", {
