@@ -83,6 +83,8 @@ DE <- function(bayesianSetup,
   
  # X = startValue
  if (!is.matrix(X)) stop("wrong starting values")
+ if (nrow(X) < 3) stop("DE needs at least 3 internal chains, but startValue gives ", nrow(X),
+                       "; use a start population of at least 3 and larger than the number of parameters")
 
   FUN = setup$posterior$density
   
