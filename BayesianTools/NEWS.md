@@ -1,95 +1,97 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/BayesianTools/releases
 
 
-# BayesianTools 0.1.9.9000 (development version, target 0.2.0)
+# BayesianTools 0.2.0
 
-This release fixes several sampler bugs that biased posteriors; results of the affected samplers change for the same seed.
+This release fixes several sampler bugs that biased posteriors and rewrites the SMC sampler. Results for the same seed change for Metropolis, AM, DR, DRAM, DREAM, DREAMzs and SMC, and in many settings (e.g. with burn-in) for DE, DEzs and Twalk.
 
 Bugfixes
 
 - Twalk: wrong Hastings correction of the hop and blow moves biased the posterior (#291, #67).
-- Twalk: continuing a run returned the old samples and re-applied the burn-in (#291).
 - Metropolis, AM, DR, DRAM: with thin > 1, rejected steps repeated the last recorded row instead of the current state; posterior too wide (#288).
-- Metropolis, AM, DR, DRAM: continued runs reported a wrong acceptance rate.
 - DR, DRAM: wrong delayed-rejection acceptance probability made posteriors about 2-4 % too wide (#288).
 - DR, DRAM with gibbsProbabilities or otherDistribution: ran with a wrong acceptance probability; now stop with an error (#288).
 - Metropolis, AM, DR, DRAM with one parameter: crashed or used proposal variance 1 (#288).
-- DE, DEzs, DREAM, DREAMzs: thinning restarted in continued runs; continued runs now record the rows of one long run (#306).
 - Metropolis, DR and continued AM/DRAM runs: burnin >= adaptationNotBefore no longer stops with an error.
-- runMCMC(): burnin = iterations now stops with an error instead of returning an empty chain.
-- getSample(): clear error when burnin and thin leave no recorded sample.
-- runMCMC() no longer resets the global option warn to 0.
-- All MCMC samplers except Twalk: with burnin > 0, the start values were kept as the first sample (#289).
-- runMCMC(): continuing a run re-applied the burn-in; Metropolis lost an iteration, DE samplers repeated the last row (#306).
 - DEzs: posterior too narrow with parallel = TRUE / "external" (#274, #283) and with block plus snooker updates (#283).
 - DEzs: zUpdateFrequency > 1 could fail with "subscript out of bounds" (#299).
 - DE, DEzs: several failures of block updates fixed; user groups are checked (#209).
-- DREAMzs: posterior too narrow because of a wrong snooker reference point.
+- DREAMzs: snooker updates made the posterior too narrow.
 - DREAM, DREAMzs: crossover adaptation (#205, #235), outlier handling and Z updates (#193) and the length of the adaptation phase fixed.
+- DE, DEzs, DREAM, DREAMzs: an integer startValue (e.g. 10L) failed; DE with startValue < 3 now gives a clear error.
+- runMCMC(sampler = "SMC") now works for models with one parameter.
+- All MCMC samplers except Twalk: with burnin > 0, the start values were kept as the first sample (#289).
+- runMCMC(): continuing a run re-applied the burn-in; Metropolis lost an iteration, DE samplers repeated the last row (#306).
+- Twalk: continuing a run returned the old samples and re-applied the burn-in (#291).
+- DE, DEzs, DREAM, DREAMzs: thinning restarted in continued runs; continued runs now record the rows of one long run (#306).
+- Metropolis, AM, DR, DRAM: continued runs reported a wrong acceptance rate.
 - runMCMC(): continuing a run failed for an mcmcSamplerList with one sampler (#281) and dropped settings given as NULL (#302).
-- Posterior density with a parameter matrix: failures with few valid or unique rows fixed.
-- getPredictiveIntervals(), plotTimeSeriesResults(): wrong prediction intervals after thinning (#298).
-- marginalPlot(whichParameters): the prior of the first parameters was drawn instead of the prior of the selected ones (#297).
-- plotDiagnostic() failed for an mcmcSamplerList and ignored plotWAIC = TRUE; for a single chain PSRF is skipped with a message (#297).
-- plotDiagnostic() and gelmanDiagnostics() now refuse SMC output with a clear error instead of failing with an obscure one.
-- calibrationTest() did not test calibration; it now ranks each prior draw in its own posterior, so p-values and plots change (#296).
-- getSample(): samples with one parameter lost the matrix dimension, breaking WAIC() and marginalLikelihood(method = "Bridge") (#294).
-- getSample(coda = TRUE): wrong coda time attributes with thin or numSamples (#294).
-- getSample(whichParameters): likelihood and prior columns were dropped with parametersOnly = FALSE (#219).
-- getSample(numSamples): ignored for data.frames, coda objects and with thin; too many samples for several chains (#176, #154).
-- gelmanDiagnostics(plot = TRUE): failed when gelman.plot() arguments such as bin.width were given.
+- runMCMC(): burnin = iterations now stops with an error instead of returning an empty chain.
+- runMCMC() no longer resets the global option warn to 0.
+- runMCMC(nrChains > 1) with Metropolis, AM, DR, DRAM or Twalk: no longer reports "currentChain not used".
+- createSmcSamplerList() failed for smcSampler objects.
 - createBetaPrior() and createPrior(lower, upper) without density: prior not normalised; prior densities and marginal likelihoods change (#293).
 - createPrior(lower, upper) without sampler: the sampler returned one value, so runMCMC ran in one dimension (#293).
 - checkStart() ignored start vectors (#293).
 - Prior constructors recycle arguments of length 1; print() works for priors without bounds.
-- DE, DEzs, DREAM, DREAMzs: an integer startValue (e.g. 10L) failed.
-- VSEMcreateLikelihood() always failed.
-- VSEMcreateLikelihood() no longer draws a plot with plot = FALSE.
-- getVolume(prior = TRUE) failed for an mcmcSamplerList.
-- marginalLikelihood(): method "HM" returned -Inf for log-likelihoods below about -709 (and +Inf above about 709); "NN" and invalid methods gave the wrong error.
-- Posterior density with returnAll: likelihood of infeasible matrix rows is -Inf instead of NA.
-- createSmcSamplerList() failed for smcSampler objects.
 - createBayesianSetup(parallel = 1) started all cores but one instead of one worker.
-- generateParallelExecuter(parallelOptions = NULL) failed; WAIC() without a point-wise likelihood now gives its own clear error.
-- Likelihood on a parameter matrix with parallel = TRUE or "external": NA, NaN and +Inf now give -Inf; duplicates are copied faster (#313).
 - parallel = TRUE or a number of cores: a likelihood error on a worker stopped the run; it now gives -Inf with a message (#300).
+- Likelihood on a parameter matrix with parallel = TRUE or "external": NA, NaN and +Inf now give -Inf; duplicates are copied faster (#313).
+- Posterior density with a parameter matrix: failures with few valid or unique rows fixed.
+- Posterior density with returnAll: likelihood of infeasible matrix rows is -Inf instead of NA.
+- generateParallelExecuter(parallelOptions = NULL) failed.
+- VSEMcreateLikelihood() always failed; with plot = FALSE it no longer draws a plot.
+- getSample(): samples with one parameter lost the matrix dimension, breaking WAIC() and marginalLikelihood(method = "Bridge") (#294).
+- getSample(coda = TRUE): wrong coda time attributes with thin or numSamples (#294).
+- getSample(whichParameters): likelihood and prior columns were dropped with parametersOnly = FALSE (#219).
+- getSample(numSamples): ignored for data.frames, coda objects and with thin; too many samples for several chains (#176, #154).
+- getSample(): clear error when burnin and thin leave no recorded sample.
 - summary(): start and end were ignored for MAP, DIC, correlations and Gelman-Rubin (#295).
-- MAP() and summary() failed or returned empty values for convertCoda() objects without posterior values; the MAP is now NA with a warning.
-- MAP(), WAIC() and plotTimeSeriesResults(prior = TRUE) failed for an smcSamplerList.
 - summary(): rejection rate was far too low for thinned chains; it now ignores thin and is not reported for chains thinned during sampling or before convertCoda().
-- MAP(whichParameters) failed; DIC(whichParameters) gave a wrong value and now ignores whichParameters, as the likelihood needs all parameters.
 - summary() failed with one recorded sample per chain; rejection rate, effective sample size and psrf are now NA.
 - summary(printCorrelation = FALSE) still printed the correlations of an mcmcSamplerList (#279).
+- MAP() and summary() failed or returned empty values for convertCoda() objects without posterior values; the MAP is now NA with a warning.
+- MAP(), WAIC() and plotTimeSeriesResults(prior = TRUE) failed for an smcSamplerList.
+- MAP(whichParameters) failed; DIC(whichParameters) gave a wrong value and now ignores whichParameters, as the likelihood needs all parameters.
+- WAIC() without a point-wise likelihood now stops with a clear error.
+- marginalLikelihood(): method "HM" returned -Inf for log-likelihoods below about -709 (and +Inf above about 709); "NN" and invalid methods gave the wrong error.
+- getVolume(prior = TRUE) failed for an mcmcSamplerList.
+- calibrationTest() did not test calibration; it now ranks each prior draw in its own posterior, so p-values and plots change (#296).
+- getPredictiveIntervals(), plotTimeSeriesResults(): wrong prediction intervals after thinning (#298).
+- marginalPlot(whichParameters): the prior of the first parameters was drawn instead of the prior of the selected ones (#297).
+- plotDiagnostic() failed for an mcmcSamplerList and ignored plotWAIC = TRUE; for a single chain PSRF is skipped with a message (#297).
+- plotDiagnostic() and gelmanDiagnostics() now refuse SMC output with a clear error instead of failing with an obscure one.
+- gelmanDiagnostics(plot = TRUE): failed when gelman.plot() arguments such as bin.width were given.
 
 Major changes
 
+- smcSampler(): rewritten after Speich et al. (2021); posteriors were too narrow; new defaults (DE, 10 steps) change results (#23, #215).
+- smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
 - DREAM, DREAMzs: jump rate as in Vrugt et al. (2009), new setting f; gamma is unused and warns (#192).
 - DEzs: unused setting eps removed (#223).
-- runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152).
 - Metropolis, AM, DR, DRAM: without burn-in and thinning, n iterations now give n + 1 rows (start value plus all iterations) (#289).
 - Metropolis, AM, DR, DRAM: continued runs count thinning, tempering and adaptation across calls, so they give the rows of one long run (#306).
+- runMCMC(): runtime and sessionInfo moved from out$settings to out$info (#152).
 - getSample(thin = "auto"): now keeps about 5000 samples for all classes (before about 1000 for matrices and coda objects), changing default plots and diagnostics (#57).
 - getSample(): thin is applied before numSamples; the row order of mcmcSamplerList output changes (#154).
 - getSample(coda = TRUE): SMC samplers now return coda objects (#294).
 - getSample(): start < 1 or start > end now stop with an error; start, end and thin are rounded down.
 - gelmanDiagnostics(): thin is now passed to getSample(), changing psrf values for chains with 10000 or more samples.
-- smcSampler(): rewritten after Speich et al. (2021); mutation now targets the tempered distribution (posteriors were too narrow); new defaults (DE, 10 steps) change results (#23, #215).
-- smcSampler(): iterations and resampling are deprecated; info contains logZ and runtime; rejectionRate and resamplingAcceptance are replaced by acceptance (#152).
-- New getSampleDistance() for distances between two samples.
-- summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
 - summary(): invisibly returns a list with all reported values (unrounded) and the correlations (@ZuolinCheng, #168).
 - summary() of SMC output: MCMC-style report and returned list (MAP, quantiles, DIC, logZ) instead of the summary() matrix; no rejection rate or psrf (#127).
+- summary(): no Gelman-Rubin diagnostics for a single run of DE, DEzs, DREAM, DREAMzs or Twalk, whose internal chains are not independent (#295).
 - createPrior(): a density returning NA or NaN now gives -Inf with a warning instead of an error.
 - VSEM(): explicit Euler step so that the carbon balance closes; Cs and NEE change slightly (Cs by at most about 1e-4 of its mean).
+- New getSampleDistance() for distances between two samples.
 - createMixWithDefaults() removed after deprecation (#48).
 
 Minor changes
 
 - runMCMC(sampler = "Twalk") no longer warns (#67).
-- Help and vignette improvements (#259, #275).
-- runMCMC(sampler = "SMC") now works for models with one parameter.
-- Help of DE, DEzs, DREAM, DREAMzs, runMCMC: meaning of startValue as population size, minimal population and difference to nrChains (#273).
 - summary(): parameter names of a single run with several chains are no longer shortened to 8 characters; DIC is not printed when NA.
+- Help of DE, DEzs, DREAM, DREAMzs, runMCMC: meaning of startValue as population size, minimal population and difference to nrChains (#273).
+- Help pages ?AM, ?DR, ?DRAM, ?M of old unexported samplers removed; runMCMC(sampler = "AM", "DR", "DRAM") is unchanged (#320).
+- Help and vignettes updated (#259, #275).
 
 # BayesianTools 0.1.9
 
