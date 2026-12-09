@@ -4,7 +4,7 @@
 #' 
 #' @author Florian Hartig
 #' @param density prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite
-#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given: uniform draws between lower and upper if no density is given; otherwise draws from the density between lower and upper by tempered SMC (see [smcSampler]), run once when the sampler is first used (a message is shown). This evaluates the density about 80 to 500 times for each of 1000 particles, i.e. seconds to minutes for a fast density, much longer for a slow one. Later draws are taken from these 1000 particles (with replacement if more are requested), so the cost does not grow with the number of draws. The SMC uses a fixed internal seed and does not change the random numbers of the session. Parameters with lower == upper are kept fixed. The draws are only approximately independent. SMC can miss modes of the density, also entirely, in particular modes of different width in more than a few (about 8) dimensions, and gives an error if the density is zero for all uniform start particles. Provide your own sampler for slow densities, multimodal densities, many parameters or when many independent draws are needed
+#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given: uniform draws between lower and upper if no density is given; otherwise draws from the density between lower and upper by tempered SMC (see [smcSampler]), run once when the sampler is first used (a message is shown). This evaluates the density about 60 to 500 times for each of 1000 particles, i.e. seconds to minutes for a fast density, much longer for a slow one. Later draws are taken from these 1000 particles (with replacement if more are requested), so the cost does not grow with the number of draws, but estimates based on more than 1000 draws (e.g. marginalLikelihood with method "Prior") contain no more information than 1000. The SMC uses a fixed internal seed and does not change the random numbers of the session. Parameters with lower == upper are kept fixed. The draws are only approximately independent. SMC can miss modes of the density, also entirely, in particular modes of different width in more than a few (about 8) dimensions, and gives an error if the density is zero for all uniform start particles. Provide your own sampler for slow densities, multimodal densities, many parameters or when many independent draws are needed
 #' @param lower vector with lower bounds of parameters
 #' @param upper vector with upper bounds of parameter
 #' @param best vector with "best" parameter values
@@ -100,15 +100,16 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
     free <- lower < upper # fixed parameters are not sampled
     pool <- NULL
     buildPool <- function(){
-      message("createPrior: no sampler provided, sampling from the prior density by SMC (about 10^5 to 10^6 density evaluations, seconds to minutes, approximate); provide a sampler to createPrior() to avoid this")
+      message("createPrior: no sampler provided, sampling from the prior density by SMC (about 10^5 to 5*10^5 density evaluations, seconds to minutes, approximate); provide a sampler to createPrior() to avoid this")
       # fixed seed, global random number state restored: the pool does not depend on, and does not change, the random numbers of the session
       oldSeed <- if (exists(".Random.seed", globalenv(), inherits = FALSE)) get(".Random.seed", globalenv())
       on.exit(if (is.null(oldSeed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", oldSeed, globalenv()))
-      set.seed(1)
-      for (i in 1:5) { # a density that fails or returns a vector gives its own error, not an SMC failure
-        v <- tryCatch(density(runif(length(lower), lower, upper)), error = function(e) stop("density failed: ", conditionMessage(e), call. = FALSE))
-        if (length(v) != 1 || !is.numeric(v)) stop("density must return a single number", call. = FALSE)
-      }
+      set.seed(1, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+      # a density that always fails or returns a vector gives its own error, not an SMC failure
+      v <- lapply(1:5, function(i) tryCatch(density(runif(length(lower), lower, upper)), error = function(e) e))
+      failed <- vapply(v, inherits, NA, "error")
+      if (all(failed)) stop("density failed: ", conditionMessage(v[[1]]), call. = FALSE)
+      if (any(lengths(v[!failed]) != 1)) stop("density must return a single number", call. = FALSE)
       target <- function(x){ y <- lower; y[free] <- x; catchingPrior(y) }
       x <- tryCatch(suppressWarnings(smcSampler(createBayesianSetup(target, prior = createUniformPrior(lower[free], upper[free])), initialParticles = 1000, ess.limit = 0.9, lastMutateSteps = max(20, 4 * sum(free)))$particles),
         error = function(e) if (grepl("time limit", conditionMessage(e))) stop(e) else

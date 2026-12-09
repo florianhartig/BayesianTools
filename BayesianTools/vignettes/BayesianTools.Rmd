@@ -367,7 +367,7 @@ That cover many cases. Note that the beta is scaled to [0,1], but can easily be 
 When creating a user-defined prior, the following information can/should be passed to `createPrior`
 
 -   A log density function, as a function of a parameter vector x, same syntax as the likelihood
--   Additionally, you should consider providing a function that samples from the prior, because many samplers (SMC, DE, DREAM) can make use of this function for initial conditions. If you use one of the pre-defined priors, the sampling function is already implemented. If you provide a density and finite lower / upper, but no sampler, createPrior() draws from the density by SMC, which needs many (typically 10^5 to 10^6) density evaluations at the first draw; provide a sampler for slow densities
+-   Additionally, you should consider providing a function that samples from the prior, because many samplers (SMC, DE, DREAM) can make use of this function for initial conditions. If you use one of the pre-defined priors, the sampling function is already implemented. If you provide a density and finite lower / upper, but no sampler, createPrior() draws from the density by SMC, which needs many (typically 10^5 to 5*10^5) density evaluations at the first draw; provide a sampler for slow densities
 -   lower / upper boundaries (can be set on top of any prior, to create truncation)
 -   Additional info - best values, names of the parameters, ...
 

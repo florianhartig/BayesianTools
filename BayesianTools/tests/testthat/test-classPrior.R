@@ -101,6 +101,9 @@ test_that("createPrior without sampler: reproducible with set.seed, many draws a
   expect_equal(n, n1) # no new SMC run
   expect_error(createPrior(density = function(x) sum(x)[c(1, 1)], lower = 0, upper = 1)$sampler(), "single number")
   expect_error(createPrior(density = function(x) stop("broken"), lower = 0, upper = 1)$sampler(), "broken")
+  # a density that fails or is NA only in a part of the box is treated as zero there
+  pe <- createPrior(density = function(x) if (x < 0) stop("outside") else dnorm(x, log = TRUE), lower = -1, upper = 1)
+  expect_true(all(pe$sampler(50) >= 0))
 })
 
 test_that("createPrior without density is a normalised uniform density", {
