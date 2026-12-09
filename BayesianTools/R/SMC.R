@@ -112,6 +112,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
       1 / sum(exp(2 * lw))
     }
     newBeta <- if(ess(1) >= ess.limit * N) 1 else stats::uniroot(function(x) ess(x) - ess.limit * N, c(beta, 1), tol = 1e-10)$root
+    if(newBeta <= beta) newBeta <- beta + 1e-8 * (1 - beta) # many particles with zero density: the ESS drops at once, uniroot returns beta and the loop would not advance (#63)
     if(1 - newBeta < 1e-8) newBeta <- 1
 
     # 2) reweight and resample; the normalizing constant of the weights estimates the marginal likelihood

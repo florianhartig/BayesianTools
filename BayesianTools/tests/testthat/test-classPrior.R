@@ -37,13 +37,90 @@ test_that("DE family accepts an integer number of chains and Z rows", {
   }
 })
 
-test_that("createPrior builds a uniform sampler with one value per parameter", {
+test_that("createPrior sampler has one value per parameter", {
+  skip_on_cran() # SMC runs take seconds
+  set.seed(1)
   dens <- function(x) sum(dnorm(x, log = TRUE))
   pc <- createPrior(density = dens, lower = rep(-5, 3), upper = rep(5, 3))
   expect_length(pc$sampler(), 3)
   expect_equal(dim(pc$sampler(4)), c(4, 3))
   bs <- createBayesianSetup(dens, prior = dens, lower = rep(-5, 3), upper = rep(5, 3))
   expect_equal(bs$numPars, 3)
+})
+
+test_that("createPrior without sampler samples from the density within the bounds (#63)", {
+  skip_on_cran()
+  set.seed(1)
+  p <- createPrior(density = function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
+  x <- p$sampler(2000)
+  expect_equal(dim(x), c(2000, 1))
+  expect_lt(abs(sd(x) - 1), 0.1)
+  p2 <-createPrior(density = function(x) sum(dnorm(x, c(0, 3), 0.5, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  expect_length(p2$sampler(), 2)
+  expect_lt(max(abs(colMeans(p2$sampler(500)) - c(0, 3))), 0.1)
+  # higher dimension
+  p5 <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 10), upper = rep(10, 10))
+  x5 <- p5$sampler(1000)
+  expect_equal(dim(x5), c(1000, 10))
+  expect_lt(max(abs(colMeans(x5))), 0.2)
+  expect_lt(max(abs(apply(x5, 2, sd) - 1)), 0.15)
+})
+
+test_that("createPrior without sampler: zero density on most of the box, fixed parameter, no sampling at setup (#63)", {
+  skip_on_cran()
+  set.seed(1)
+  # a density with zero support on most of the box (simplex); the SMC run used to not terminate
+  ps <-createPrior(density = function(x) if (sum(x) < 1) 0 else -Inf, lower = rep(0, 3), upper = rep(1, 3))
+  expect_lt(abs(mean(ps$sampler(1000)[, 1]) - 0.25), 0.03)
+  # fixed parameter
+  pf <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = c(-5, 2, -5), upper = c(5, 2, 5))
+  xf <- pf$sampler(20)
+  expect_true(all(xf[, 2] == 2))
+  expect_length(pf$sampler(), 3)
+  # no density evaluations to sample at setup creation or start value check (cost)
+  n <- 0
+  dens <- function(x) { n <<- n + 1; sum(dnorm(x, log = TRUE)) }
+  bs <- createBayesianSetup(function(x) -sum(x^2), prior = dens, lower = rep(-5, 2), upper = rep(5, 2))
+  expect_equal(bs$numPars, 2)
+  bs$prior$checkStart(NULL)
+  expect_lt(n, 50)
+  # support too small to be found by uniform draws: no error at creation, clear error when sampling
+  pn <- createPrior(density = function(x) ifelse(x > 9.999999, 0, -Inf), lower = 0, upper = 10)
+  expect_error(pn$sampler(), "provide a sampler")
+})
+
+test_that("createPrior without sampler: reproducible with set.seed, many draws are cheap, failing density gives its own error (#63)", {
+  skip_on_cran()
+  n <- 0
+  p <- createPrior(density = function(x) { n <<- n + 1; sum(dnorm(x, log = TRUE)) }, lower = rep(-5, 2), upper = rep(5, 2))
+  set.seed(2); a <- p$sampler(3)
+  set.seed(2); b <- p$sampler(3)
+  expect_identical(a, b) # also for the first draw: the SMC does not use the random numbers of the session
+  n1 <- n
+  expect_equal(dim(p$sampler(5000)), c(5000, 2))
+  expect_equal(n, n1) # no new SMC run
+  expect_error(createPrior(density = function(x) sum(x)[c(1, 1)], lower = 0, upper = 1)$sampler(), "single number")
+  expect_error(createPrior(density = function(x) stop("broken"), lower = 0, upper = 1)$sampler(), "broken")
+  # a density that fails or is NA only in a part of the box is treated as zero there
+  pe <- createPrior(density = function(x) if (x < 0) stop("outside") else dnorm(x, log = TRUE), lower = -1, upper = 1)
+  expect_true(all(pe$sampler(50) >= 0))
+})
+
+test_that("marginalPlot does not run the SMC prior sampler by default (#63)", {
+  skip_on_cran()
+  n <- 0
+  dens <- function(x) { n <<- n + 1; sum(dnorm(x, log = TRUE)) }
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, 0.5, 1, log = TRUE)), prior = dens, lower = rep(-5, 2), upper = rep(5, 2))
+  out <- runMCMC(bs, "Metropolis", settings = list(iterations = 500, startValue = c(0, 0), message = FALSE))
+  n0 <- n
+  expect_message(marginalPlot(out), "not drawn")
+  expect_equal(n, n0) # no SMC run
+  expect_message(marginalPlot(out, prior = TRUE), "no sampler provided")
+  expect_gt(n, n0)
+  n1 <- n
+  expect_no_message(marginalPlot(out)) # the pool exists now: the prior is drawn at no cost
+  expect_equal(n, n1)
+  expect_error(createPrior(density = function(x) "a", lower = 0, upper = 1)$sampler(), "single number")
 })
 
 test_that("createPrior without density is a normalised uniform density", {
@@ -63,6 +140,7 @@ test_that("prior constructors recycle arguments of length 1", {
   expect_length(createBetaPrior(c(2, 2, 2), 3)$sampler(), 3)
   pu <- createUniformPrior(0, c(1, 2, 3))
   expect_length(pu$sampler(), 3)
+  expect_true(all(pu$sampler(50) <= rep(c(1, 2, 3), each = 50))) # uniform sampler, no SMC (#63)
   expect_equal(pu$lower, c(0, 0, 0))
   pt <- createTruncatedNormalPrior(c(0, 0), 1, -5, 5)
   expect_equal(pt$lower, c(-5, -5))
