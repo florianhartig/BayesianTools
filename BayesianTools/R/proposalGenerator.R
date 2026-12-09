@@ -114,7 +114,7 @@ createProposalGenerator <- function(
   
   
   returnDensity <- function(x, y, scale = 1){
-    if (!is.null(gibbsProbabilities) || !is.null(otherDistribution)) stop("proposal density not implemented if Gibbs or other distribution is activated in the proposal. This error may appear if you have chosen both gibbs and delayed rejection in an MCMC algorith. This option is currently not implemented")
+    if (!is.null(gibbsProbabilities) || !is.null(otherDistribution)) stop("proposal density not implemented for proposals with Gibbs updates or otherDistribution, so delayed rejection (DRlevels > 1) cannot be used with them")
 
     sigmaDensity = scalingFactor^2 / numberOfParameters * covariance * scale^2 # as in returnProposal (#288 point 2)
     if(length(sigmaDensity) > 1) dens = mvtnorm::dmvnorm(x, mean = y, sigma = sigmaDensity, log = T)
