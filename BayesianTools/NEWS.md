@@ -30,11 +30,14 @@ Bugfixes
 - runMCMC() no longer resets the global option warn to 0.
 - runMCMC(nrChains > 1) with Metropolis, AM, DR, DRAM or Twalk: no longer reports "currentChain not used".
 - createSmcSamplerList() failed for smcSampler objects.
+- smcSampler(): no endless loop when the density is zero for many initial particles (#63).
 - createBetaPrior() and createPrior(lower, upper) without density: prior not normalised; prior densities and marginal likelihoods change (#293).
 - createPrior(lower, upper) without sampler: the sampler returned one value, so runMCMC ran in one dimension (#293).
+- createPrior(density, lower, upper) without sampler: draws now follow the density (tempered SMC, slow, with a message) instead of being uniform between the bounds (#63).
 - checkStart() ignored start vectors (#293).
 - Prior constructors recycle arguments of length 1; print() works for priors without bounds.
 - createBayesianSetup(parallel = 1) started all cores but one instead of one worker.
+- createBayesianSetup(): no longer draws from the prior to count parameters; seeded runs with any prior give other random numbers than before (#63).
 - parallel = TRUE or a number of cores: a likelihood error on a worker stopped the run; it now gives -Inf with a message (#300).
 - Likelihood on a parameter matrix with parallel = TRUE or "external": NA, NaN and +Inf now give -Inf; duplicates are copied faster (#313).
 - Posterior density with a parameter matrix: failures with few valid or unique rows fixed.
@@ -45,6 +48,7 @@ Bugfixes
 - getSample(coda = TRUE): wrong coda time attributes with thin or numSamples (#294).
 - getSample(whichParameters): likelihood and prior columns were dropped with parametersOnly = FALSE (#219).
 - getSample(numSamples): ignored for data.frames, coda objects and with thin; too many samples for several chains (#176, #154).
+- mergeChains(): failed with "subscript out of bounds" for a list with one chain; it now returns that chain as a matrix (#203).
 - getSample(): clear error when burnin and thin leave no recorded sample.
 - summary(): start and end were ignored for MAP, DIC, correlations and Gelman-Rubin (#295).
 - summary(): rejection rate was far too low for thinned chains; it now ignores thin and is not reported for chains thinned during sampling or before convertCoda().
@@ -59,6 +63,7 @@ Bugfixes
 - calibrationTest() did not test calibration; it now ranks each prior draw in its own posterior, so p-values and plots change (#296).
 - getPredictiveIntervals(), plotTimeSeriesResults(): wrong prediction intervals after thinning (#298).
 - marginalPlot(whichParameters): the prior of the first parameters was drawn instead of the prior of the selected ones (#297).
+- marginalPlot(): the default prior = TRUE does not draw the prior if its sampler is the slow SMC fallback of createPrior() and has not run yet, a message is given (#63).
 - plotDiagnostic() failed for an mcmcSamplerList and ignored plotWAIC = TRUE; for a single chain PSRF is skipped with a message (#297).
 - plotDiagnostic() and gelmanDiagnostics() now refuse SMC output with a clear error instead of failing with an obscure one.
 - gelmanDiagnostics(plot = TRUE): failed when gelman.plot() arguments such as bin.width were given.

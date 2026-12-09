@@ -104,3 +104,12 @@ test_that("start, end and thin are checked", {
   l <- createMcmcSamplerList(list(out2, runMCMC(bs2, "Metropolis", list(iterations = 1000, message = FALSE))))
   expect_error(getSample(l, coda = TRUE), "equal length")
 })
+
+test_that("mergeChains accepts a list with one chain (#203)", {
+  expect_equal(mergeChains(list(out2)), getSample(out2))
+  expect_equal(mergeChains(list(dz$chain[[1]])), as.matrix(dz$chain[[1]]), ignore_attr = TRUE)
+  expect_equal(mergeChains(list(smc)), getSample(smc))
+  expect_equal(dim(mergeChains(dz$chain)), c(3000, 5))
+  expect_equal(nrow(mergeChains(list(out2, out2), thin = 10)), 400)
+  expect_equal(mergeChains(list(createMcmcSamplerList(list(out2)))), getSample(out2))
+})

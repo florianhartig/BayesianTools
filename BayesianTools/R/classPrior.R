@@ -4,7 +4,7 @@
 #' 
 #' @author Florian Hartig
 #' @param density prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite
-#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given, a uniform sampler on lower / upper is used
+#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given: uniform draws between lower and upper if no density is given; otherwise draws from the density between lower and upper by tempered SMC (see [smcSampler]), run once when the sampler is first used (a message is shown). This evaluates the density about 60 to 500 times for each of 1000 particles, i.e. seconds to minutes for a fast density, much longer for a slow one. Later draws are taken from these 1000 particles (with replacement if more are requested), so the cost does not grow with the number of draws, but estimates based on more than 1000 draws (e.g. marginalLikelihood with method "Prior") contain no more information than 1000. The SMC uses a fixed internal seed and does not change the random numbers of the session. Parameters with lower == upper are kept fixed. The draws are only approximately independent. SMC can miss modes of the density, also entirely, in particular modes of different width in more than a few (about 8) dimensions, and gives an error if the density is zero for all uniform start particles. Provide your own sampler for slow densities, multimodal densities, many parameters or when many independent draws are needed
 #' @param lower vector with lower bounds of parameters
 #' @param upper vector with upper bounds of parameter
 #' @param best vector with "best" parameter values
@@ -13,7 +13,7 @@
 #' 
 #' A prior encodes the information on the model parameters that is available a priori, i.e. before confronting the model with observed data. Thus, if one knows very little about a parameter, one will tend to set a wide prior, wheras in the case of detailed information, one will set a narrow prior. 
 #' 
-#' To specify a prior in BT, you have to provide a n-dimensional density functions, and optionally, but highly recommended, a sampler function that generates draws from the prior density. This sampler function is used to generate start values in the MCMCs. In no sampler is provided, the user will have to provide explicit starting values for many of the MCMC samplers. 
+#' To specify a prior in BT, you have to provide a n-dimensional density functions, and optionally, but highly recommended, a sampler function that generates draws from the prior density. This sampler function is used to generate start values in the MCMCs. If no sampler is provided and lower and upper are finite, draws are taken from the density by SMC (slow, see argument sampler); otherwise the user will have to provide explicit starting values for many of the MCMC samplers. 
 #' 
 #' Note the the BT package provides several pre-existing prior function such as [createUniformPrior], [createTruncatedNormalPrior] or [createBetaPrior]. If your prior fits to those functions, their use is preferred. 
 #' 
@@ -42,6 +42,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   
   if(is.null(best) & ! is.null(lower) & ! is.null(upper)) best = (upper + lower) / 2
   
+  uniformDensity <- is.null(density)
   # if no density is provided: uniform on lower / upper, normalised if the bounds are finite
   if (is.null(density)){
     logDensity = 0
@@ -91,18 +92,50 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   }
   
   # Check and parallelize the sampler
-  # if no sampler is passed, but lower and upper, generate uniform sampler
-  if (is.null(sampler) && !is.null(lower) && !is.null(upper) && all(is.finite(c(lower, upper)))) {
-    sampler <- function() runif(length(lower), lower, upper) # one value per parameter, not one in total
-  } 
+  # if no sampler is passed, but finite lower and upper, sample from the density within the bounds
+  fallbackSampler <- is.null(sampler) && !is.null(lower) && !is.null(upper) && all(is.finite(c(lower, upper)))
+  smcFallback <- fallbackSampler && !uniformDensity
+  smcPending <- function() FALSE
+  if (fallbackSampler && uniformDensity) sampler <- function() runif(length(lower), lower, upper) # one value per parameter, not one in total
+  if (smcFallback) { # tempered SMC from uniform on the box to the density (#63), run when the sampler is first used; draws are taken from the resulting particles
+    free <- lower < upper # fixed parameters are not sampled
+    pool <- NULL
+    smcPending <- function() any(free) && is.null(pool) # TRUE as long as drawing would start the SMC run
+    buildPool <- function(){
+      message("createPrior: no sampler provided, sampling from the prior density by SMC (about 10^5 to 5*10^5 density evaluations, seconds to minutes, approximate); provide a sampler to createPrior() to avoid this")
+      # fixed seed, global random number state restored: the pool does not depend on, and does not change, the random numbers of the session
+      oldSeed <- if (exists(".Random.seed", globalenv(), inherits = FALSE)) get(".Random.seed", globalenv())
+      on.exit(if (is.null(oldSeed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", oldSeed, globalenv()))
+      set.seed(1, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+      # a density that always fails or returns a vector gives its own error, not an SMC failure
+      v <- lapply(1:5, function(i) tryCatch(density(runif(length(lower), lower, upper)), error = function(e) e))
+      failed <- vapply(v, inherits, NA, "error")
+      if (all(failed)) stop("density failed: ", conditionMessage(v[[1]]), call. = FALSE)
+      if (!all(vapply(v[!failed], function(z) length(z) == 1 && (is.numeric(z) || is.na(z)), NA))) stop("density must return a single number", call. = FALSE)
+      target <- function(x){ y <- lower; y[free] <- x; catchingPrior(y) }
+      x <- tryCatch(suppressWarnings(smcSampler(createBayesianSetup(target, prior = createUniformPrior(lower[free], upper[free])), initialParticles = 1000, ess.limit = 0.9, lastMutateSteps = max(20, 4 * sum(free)))$particles),
+        error = function(e) if (grepl("time limit", conditionMessage(e))) stop(e) else
+          stop("Sampling from the prior density between lower and upper failed (", conditionMessage(e), "); check the density or provide a sampler to createPrior()", call. = FALSE))
+      full <- matrix(lower, nrow(x), length(lower), byrow = TRUE)
+      full[, free] <- x
+      full
+    }
+    smcDraw <- function(n){
+      if (!any(free)) return(matrix(lower, n, length(lower), byrow = TRUE))
+      if (is.null(pool)) pool <<- buildPool()
+      pool[sample.int(nrow(pool), n, replace = n > nrow(pool)), , drop = FALSE]
+    }
+    sampler <- function() smcDraw(1)[1, ]
+  }
   
   npar <- NULL
   if(!is.null(sampler)){
-    npar <- length(sampler())
+    npar <- if (fallbackSampler) length(lower) else length(sampler()) # the fallback is not called at creation
     parallelSampler <- function(n=NULL){
       if(is.null(n)) out = sampler()
       else{
-        if (npar == 1) out = matrix(replicate(n, sampler()))
+        if (smcFallback) out = smcDraw(n)
+        else if (npar == 1) out = matrix(replicate(n, sampler()))
         else if (npar >1) out = t(replicate(n, sampler(), simplify = T))
         else stop("sampler provided doesn't work")
       } 
@@ -113,11 +146,11 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   }
   
   checkPrior <- function(x = NULL, z = FALSE){
-    if(is.null(x)) x <- parallelSampler(1000)
+    if(is.null(x)) { if(smcFallback) return(invisible()); x <- parallelSampler(1000) } # draws of the fallback sampler are inside the bounds by construction (and slow to get)
     if(is.function(x)) x <- x()
     # a single start vector is checked as a one-row matrix (#293); other non-matrix values (e.g. the number of chains or Z rows for DE / DREAM) check the prior sampler instead
     if(!z && is.numeric(x) && is.null(dim(x)) && isTRUE(length(x) == npar)) x <- matrix(x, nrow = 1)
-    if(!is.matrix(x)) x <- parallelSampler(1000)
+    if(!is.matrix(x)) { if(smcFallback) return(invisible()); x <- parallelSampler(1000) }
     check <- parallelDensity(x)
       if(any(is.infinite(check))) {
         if(z) warning("Z matrix values outside prior range", call. = FALSE)
@@ -127,7 +160,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   
 
   
-  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior)
+  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior, npar = npar, smcPending = smcPending)
   class(out) <- "prior"
   return(out)
 }
@@ -150,8 +183,7 @@ createUniformPrior<- function(lower, upper, best = NULL){
     if (length(x) != len) stop("parameter vector does not match prior")
     else return(sum(dunif(x, min = lower, max = upper, log = T)))
   }
-  # createPrior builds the uniform sampler
-  out <- createPrior(density = density, lower = lower, upper = upper, best = best)
+  out <- createPrior(density = density, sampler = function() runif(len, lower, upper), lower = lower, upper = upper, best = best) # explicit sampler: no SMC needed
   return(out)
 }
 
