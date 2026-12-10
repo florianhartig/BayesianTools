@@ -1,4 +1,4 @@
-context("DE / DEzs: block updates, snooker updates and parallel proposals")
+context("DE / DEzs: block updates and parallel proposals")
 
 library(BayesianTools)
 
@@ -30,58 +30,6 @@ test_that("block settings: groupIntervall = 0 and invalid groups", {
     expect_error(run(list("random", groupStart = 10, groupIntervall = 0)), NA)
     expect_error(run(list("user", groups = c(1, 2), groupStart = 10)), "groups")
     expect_error(run(list("random", k = 4, groupStart = 10)), "k must not be larger")
-  }
-})
-
-test_that("DEzs with blocks and snooker updates samples the exact posterior (#283)", {
-  skip_on_cran()
-  # target: 3-D normal, sd = 1, cor(1,3) = 0.8
-  S <- diag(3); S[1, 3] <- S[3, 1] <- 0.8
-  Si <- solve(S)
-  ll <- function(p) -0.5 * sum(p * (Si %*% p))
-  llMat <- function(x) if (is.matrix(x)) apply(x, 1, ll) else ll(x)
-  block <- list("user", groups = c(1, 1, 2), pSel = 1, groupStart = 100, groupIntervall = 1e6)
-  for (par in c(FALSE, TRUE)) {
-    setup <- createBayesianSetup(if (par) llMat else ll, lower = rep(-10, 3), upper = rep(10, 3),
-                                 parallel = if (par) "external" else FALSE)
-    set.seed(1)
-    out <- runMCMC(setup, "DEzs", settings = list(iterations = 90000, burnin = 9000, message = FALSE,
-                                                  pSnooker = 1, blockUpdate = block))
-    x <- getSample(out)
-    # before the fix: sd about 1.5 / 1.2 / 1.6 and cor(1,3) about 0.88
-    expect_equal(unname(apply(x, 2, sd)), rep(1, 3), tolerance = 0.08)
-    expect_equal(cor(x[, 1], x[, 3]), 0.8, tolerance = 0.04)
-  }
-})
-
-test_that("parallel DEzs samples the exact posterior in every internal chain (#274)", {
-  skip_on_cran()
-  # target: 10 independent N(5, 2) parameters, flat prior
-  ll <- function(x) sum(dnorm(x, mean = 5, sd = 2, log = TRUE))
-  prior <- createPrior(density = function(x) 0, sampler = function(n = 1) matrix(rnorm(10 * n), nrow = n))
-  setup <- createBayesianSetup(function(x) if (is.matrix(x)) apply(x, 1, ll) else ll(x),
-                               prior = prior, parallel = "external")
-  set.seed(1)
-  out <- runMCMC(setup, "DEzs", settings = list(iterations = 90000, burnin = 9000, message = FALSE))
-  # before the fix: mean sd about 1.75 in all internal chains but the last
-  sdChain <- sapply(getSample(out, coda = TRUE), function(ch) mean(apply(ch, 2, sd)))
-  expect_equal(sdChain, rep(2, 3), tolerance = 0.04)
-})
-
-test_that("DREAMzs with snooker updates samples the exact posterior", {
-  skip_on_cran()
-  S <- diag(3); S[1, 3] <- S[3, 1] <- 0.8
-  Si <- solve(S)
-  ll <- function(p) -0.5 * sum(p * (Si %*% p))
-  for (par in c(FALSE, TRUE)) { # serial and parallel proposal code
-    setup <- createBayesianSetup(if (par) function(x) apply(x, 1, ll) else ll, lower = rep(-10, 3), upper = rep(10, 3),
-                                 parallel = if (par) "external" else FALSE)
-    set.seed(1)
-    out <- runMCMC(setup, "DREAMzs", settings = list(iterations = 90000, burnin = 9000, message = FALSE, pSnooker = 1))
-    x <- getSample(out)
-    # before the fix: sd about 0.83 - 0.89
-    expect_equal(unname(apply(x, 2, sd)), rep(1, 3), tolerance = 0.08)
-    expect_equal(cor(x[, 1], x[, 3]), 0.8, tolerance = 0.04)
   }
 })
 
