@@ -16,7 +16,7 @@ This release has been tested on
 * http://win-builder.r-project.org/ - oldrelease / devel / release [TO FILL]
 * Github Actions https://github.com/florianhartig/BayesianTools/actions Windows: [release / devel], Mac [release], Ubuntu [release / devel] [TO FILL]
 
-Reverse dependencies (apsimx, DHARMa, DPTM, eDITH, NRMstatsML, pttstability, r3PG, rsofun, skytrackr) were checked with the CRAN and the new version of BayesianTools (Windows 11, R 4.6.2, 9 Dec 2026): no new problems; all OK except apsimx, which fails in its vignette with both versions ("White spaces are not allowed in file names or directories", from the local temp path). [UPDATE if re-run after the last merges]
+Reverse dependencies (apsimx, DHARMa, DPTM, eDITH, NRMstatsML, pttstability, r3PG, rsofun, skytrackr) were checked with the CRAN and the new version of BayesianTools (Windows 11, R 4.6.2, 10 Dec 2026): no new problems; all OK except apsimx, which fails in its vignette with both versions ("White spaces are not allowed in file names or directories", from the local temp path).
 
 ## Version 0.1.9
 
