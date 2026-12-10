@@ -1,4 +1,4 @@
-context("DE / DEzs: block updates, snooker updates and parallel proposals")
+context("DE / DEzs: block updates and parallel proposals")
 
 library(BayesianTools)
 
