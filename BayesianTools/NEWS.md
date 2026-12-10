@@ -14,6 +14,7 @@ Bugfixes
 - Metropolis, AM, DR, DRAM with one parameter: crashed or used proposal variance 1 (#288).
 - Metropolis, DR and continued AM/DRAM runs: burnin >= adaptationNotBefore no longer stops with an error.
 - DEzs: posterior too narrow with parallel = TRUE / "external" (#274, #283) and with block plus snooker updates (#283).
+- DEzs() called directly with a BayesianSetup created with parallel = <number of cores> evaluated proposals one by one (runMCMC() was not affected).
 - DEzs: zUpdateFrequency > 1 could fail with "subscript out of bounds" (#299).
 - DE, DEzs: several failures of block updates fixed; user groups are checked (#209).
 - DREAMzs: snooker updates made the posterior too narrow.
