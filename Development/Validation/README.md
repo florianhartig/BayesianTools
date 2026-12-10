@@ -5,23 +5,25 @@ Question: does every `runMCMC` sampler have the right stationary distribution?
 | File | Purpose | Run time |
 |---|---|---|
 | `targets.R` | Targets with known posteriors (1-d normal, correlated 3-d normal, truncated normal, bimodal mixture, conjugate normal model 1-d and 2-d, 6-d iid normal) and a draw extractor that does not use `getSample()` | sourced |
-| `samplers-validation.R` | Sampler configurations x targets, independent replicates, summary statistics per replicate | Nov 2026, 5 workers, 10 reps: Metropolis/SMC 32 min, DE 16 min, DREAM/Twalk 27 min |
+| `samplers-validation.R` | Sampler configurations x targets, independent replicates, summary statistics per replicate | Dec 2026, 12 workers, 10 reps, all 28 configurations: 82 min |
 | `samplers-analysis.R` | t-tests of the replicate means against the truth; writes `samplers-summary.csv` | seconds |
 | `samplers-summary.csv` | Worst statistic per configuration x target of the run below | |
 
-Design: for each configuration and target 10 replicates (seed `1e4 * case + 100 * target + replicate`); statistics per replicate (mean, sd, CDF at the true 10/50/90 % quantiles, correlation) after discarding the first 30 % of every internal chain; t-test of the replicate mean against the truth. The between-replicate spread includes autocorrelation, so no ESS estimate is needed (per-run ESS of adaptive and population samplers is itself unreliable). About 470 tests: p < 1e-4 (Bonferroni) counts as biased, 1e-4 < p < 0.01 as "check". Iterations: 1e5 (Metropolis family), 1.5e5 (DE family), 2e5 (Twalk), 5e5 with thin = 10, SMC 5000 particles.
+Design: for each configuration and target 10 replicates (seed `1e4 * case + 100 * target + replicate`); statistics per replicate (mean, sd, CDF at the true 10/50/90 % quantiles, correlation) after discarding the first 30 % of every internal chain; t-test of the replicate mean against the truth. The between-replicate spread includes autocorrelation, so no ESS estimate is needed (per-run ESS of adaptive and population samplers is itself unreliable). About 580 tests: p < 1e-4 (Bonferroni) counts as biased, 1e-4 < p < 0.01 as "check". Iterations: 1e5 (Metropolis family), 1.5e5 (DE family), 2e5 (Twalk), 5e5 with thin = 10, SMC 5000 particles.
 
 Run (install from the repository root, then run from this folder; `<lib>` = library for the version to check):
 
 ```
 R CMD INSTALL --library=<lib> BayesianTools       # in the repository root
-BT_LIB=<lib> Rscript samplers-validation.R 5 10 1 "^(Metropolis|AM|DR$|DRAM|SMC)"
-BT_LIB=<lib> Rscript samplers-validation.R 5 10 1 "^(DE)"
-BT_LIB=<lib> Rscript samplers-validation.R 5 10 1 "^(DREAM|Twalk)"
+BT_LIB=<lib> Rscript samplers-validation.R 12 10 1 "."   # or in batches, with a regex on the case names
 Rscript samplers-analysis.R
 ```
 
-## Reference result (master ffa631c, 30 Nov 2026, R 4.6.2)
+## Reference result (master 0039b0d, 9 Dec 2026, R 4.6.2, mvtnorm 1.4.2)
+
+All 28 configurations (83 configuration x target combinations, 830 runs, 577 tests; `Rscript samplers-validation.R 12 10 1 "."`): no run failed, no test with p < 1e-4. Every configuration that was biased or crashed in the November run below is now correct (fixes: #288 in 32a06a3 and 8eb7c42, #274 and #290 in 0985006, #291 in c3e64d0, SMC in 1f27462). Three results were "check" (1e-4 < p < 0.01; about 6 expected by chance): DEzs bimodal x1.sd (same value as in November: code and seeds unchanged), Metropolis (optimize = FALSE) conjugate x1.F10, DREAMzs normal1 x1.F90. With 30 further replicates (`samplers-validation.R 12 40 1 "^(DEzs|Metropolis_noOpt|DREAMzs)$"`, output moved to `output/followup/`, which `samplers-analysis.R` does not read) their p-values over replicates 11-40 are 0.97, 0.36 and 0.97. `samplers-summary.csv` holds this run.
+
+## Earlier result (master ffa631c, 30 Nov 2026, R 4.6.2)
 
 Bias of x1.sd unless stated, standard error in brackets.
 
@@ -40,8 +42,6 @@ Bias of x1.sd unless stated, standard error in brackets.
 | Twalk (default) | no significant bias | iid6 +0.020 (0.007, p = 0.015) | #291 (3 % too wide with burn-in removed), fixed in c3e64d0 |
 | Twalk, hop only / blow 0.5 | biased | hop only: normal1 sd 2.58 instead of 1 (Issues/291.md); blow 0.5: iid6 +0.10 (0.003) | #291, fixed in c3e64d0 |
 | SMC | biased with informative prior | conjugate2 sd 0.270 instead of 0.312 | comment on PR #212; rewritten in PR #315, re-run 7 Dec 2026 on all 6 targets (incl. 1-d): all p > 0.06, 38 s per run |
-
-The cases added in Dec 2026 (DEzs with blocks, serial and parallel; parallel DEzs on iid6; DEzs zUpdateFrequency 10; DREAMzs pCRupdate and thin 5) need master 22a6e4b or later; AM thin 10 needs the fix of #288 point 1. They have only had a short check that they run.
 
 Found by reading the code, not fixed, no measurable effect: DE and DREAM default `eps = 0` does not meet the ergodicity condition of ter Braak (2006), no bias observed.
 
