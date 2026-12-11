@@ -24,8 +24,6 @@ summary(out)
 expect_error(runMCMC(bayesianSetup = ll, settings = settings))
 
 
-
-
 test_that("runMCMC with nrChains > 1 does not report currentChain as unused setting", {
   bs <- createBayesianSetup(testDensityNormal, lower = rep(-5, 2), upper = rep(5, 2))
   for (s in c("Metropolis", "Twalk")) {

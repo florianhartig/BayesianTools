@@ -43,7 +43,7 @@ system2(file.path(R.home("bin"), "R"),
         c("CMD", "INSTALL", "--no-test-load", paste0("--library=", shQuote(libDev)), "BayesianTools"))
 
 # source tarballs of the reverse dependencies
-tarballs <- download.packages(revdeps, destdir = src, type = "source")[, 2]
+tarballs <- download.packages(revdeps, destdir = src, type = "source")
 
 checkOne <- function(i) {
   job <- jobs[i, ]
@@ -63,7 +63,7 @@ checkOne <- function(i) {
 
 unlink(file.path(out, "checks"), recursive = TRUE)
 jobs <- expand.grid(pkg = revdeps, version = c("cran", "dev"), stringsAsFactors = FALSE)
-jobs$tarball <- tarballs[match(jobs$pkg, revdeps)]
+jobs$tarball <- tarballs[match(jobs$pkg, tarballs[, 1]), 2]
 cl <- parallel::makeCluster(nCores)
 parallel::clusterExport(cl, c("jobs", "out", "libCran", "libDev", "libDeps"))
 res <- do.call(rbind, parallel::parLapplyLB(cl, seq_len(nrow(jobs)), checkOne))

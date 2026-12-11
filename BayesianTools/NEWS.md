@@ -96,7 +96,7 @@ Minor changes
 - runMCMC(sampler = "Twalk") no longer warns (#67).
 - summary(): parameter names of a single run with several chains are no longer shortened to 8 characters; DIC is not printed when NA.
 - Help of DE, DEzs, DREAM, DREAMzs, runMCMC: meaning of startValue as population size, minimal population and difference to nrChains (#273).
-- Help pages ?AM, ?DR, ?DRAM, ?M of old unexported samplers removed; runMCMC(sampler = "AM", "DR", "DRAM") is unchanged (#320).
+- Help pages ?AM, ?DR, ?DRAM, ?M of old unexported samplers removed; runMCMC() with sampler = "AM", "DR" or "DRAM" is unchanged (#320).
 - Help and vignettes updated (#259, #275).
 
 # BayesianTools 0.1.9

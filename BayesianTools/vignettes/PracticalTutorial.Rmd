@@ -150,7 +150,7 @@ Traceplots for the 4 main parameters
 plot(res, which = 1:4)
 ```
 
-The trace plots look acceptable; the summary below shows psrf values slightly above 1.05, so a longer run would be advisable.
+The trace plots look acceptable; in the summary below, the multivariate psrf and the low effective sample size suggest that a longer run would be advisable.
 
 ```{r}
 summary(res, start=5000)
