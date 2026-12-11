@@ -4,7 +4,7 @@ This file contains CRAN submission info / communication
 
 ### Submission 1 (11 Dec 2026)
 
-This is a correctness release: it fixes several sampler bugs that biased posteriors (T-walk, Metropolis variants with delayed rejection, DEzs, DREAM, DREAMzs), fixes the recording of burn-in, thinning and continued runs, and replaces the SMC sampler by a reworked version (Speich et al., 2021). The deprecated function createMixWithDefaults() was removed; none of the reverse dependencies use it.
+This release is a consolidation of the BT package: it fixes several sampler bugs that biased posteriors (T-walk, Metropolis variants with delayed rejection, DEzs, DREAM, DREAMzs), fixes the recording of burn-in, thinning and continued runs, and replaces the SMC sampler by a reworked version (Speich et al., 2021). The deprecated function createMixWithDefaults() was removed; none of the reverse dependencies use it.
 
 See NEWS for all changes.
 
