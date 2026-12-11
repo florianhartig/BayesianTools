@@ -71,10 +71,10 @@ setUp2 <- createBayesianSetup(likelihood2,
                               lower = c(-5,-5,0.01), 
                               upper = c(5,5,30))
 
-out1 <- runMCMC(bayesianSetup = setUp1)
+out1 <- runMCMC(bayesianSetup = setUp1, settings = list(iterations = 6000))
 M1 = marginalLikelihood(out1, start = 1000)
 
-out2 <- runMCMC(bayesianSetup = setUp2)
+out2 <- runMCMC(bayesianSetup = setUp2, settings = list(iterations = 6000))
 M2 = marginalLikelihood(out2, start = 1000)
 
 

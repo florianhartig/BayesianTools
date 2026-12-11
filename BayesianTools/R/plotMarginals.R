@@ -6,7 +6,7 @@ marginalPlot <- function(x, ...) UseMethod("marginalPlot")
 #' @param x bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns
 #' @param prior if x is a bayesianOutput, T/F will determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, then F with a message). If x is matrix or data.frame, a prior can be drawn if a matrix of prior draws with values as rows and parameters as columns can be provided here. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.
 #' @param xrange vector or matrix of plot ranges for the x-axis. If matrix, the rows must be parameters and the columns must be min and max values.
-#' @param type character, determes the plot type. Either 'd' for density plot, or 'v' for violin plot
+#' @param type character, determines the plot type. Either 'd' for density plot, or 'v' for violin plot
 #' @param singlePanel logical, determines whether the parameter should be plotted in a single panel or each in its own panel
 #' @param settings optional, list of additional settings for \code{\link{marginalPlotDensity}}, and \code{\link{marginalPlotViolin}}, respectively
 #' @param nPriorDraws number of draws from the prior, if x is bayesianOutput

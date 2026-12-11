@@ -4,7 +4,7 @@
 #' @param settings a list of settings - possible options follow 
 #' @param startValue startValue for the MCMC and optimization (if optimize = T). If not provided, the sampler will attempt to obtain the startValue from the bayesianSetup
 #' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling
-#' @param proposalGenerator optional, proposalgenerator object (see \code{\link{createProposalGenerator}})
+#' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}})
 #' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(mcmcSampler$settings$DRlevels -1)
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
@@ -109,7 +109,7 @@ Metropolis <- function(bayesianSetup,
 #' @author Florian Hartig
 #' @param mcmcSampler an mcmcSampler 
 #' @param iterations iterations
-#' @description Function to sample with cobinations of the basic Metropolis-Hastings MCMC algorithm (Metropolis et al., 1953), a variation of the adaptive Metropolis MCMC (Haario et al., 2001), the delayed rejection algorithm (Tierney & Mira, 1999), and the delayed rejection adaptive Metropolis algorithm (DRAM, Haario et al), and the Metropolis within Gibbs 
+#' @description Function to sample with combinations of the basic Metropolis-Hastings MCMC algorithm (Metropolis et al., 1953), a variation of the adaptive Metropolis MCMC (Haario et al., 2001), the delayed rejection algorithm (Tierney & Mira, 1999), and the delayed rejection adaptive Metropolis algorithm (DRAM, Haario et al), and the Metropolis within Gibbs 
 #' @export
 #' @keywords internal
 sampleMetropolis <- function(mcmcSampler, iterations){

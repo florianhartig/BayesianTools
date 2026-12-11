@@ -2,7 +2,7 @@
 
 #' DREAM
 #' @author Stefan Paul
-#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOuput'.
+#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOutput'.
 #' @param settings list with parameter values
 #' @param iterations number of model evaluations
 #' @param nCR parameter determining the number of cross-over proposals. If nCR = 1 all parameters are updated jointly.
@@ -24,7 +24,7 @@
 #' @details Instead of a bayesianSetup, the function can take the output of a previous run to restart the sampler
 #' from the last iteration. Due to the sampler's internal structure you can only use the output of DREAM.
 #' If you provide a matrix with start values, the number of rows determines the number of chains that will be run.
-#' The number of coloumns must be equivalent to the number of parameters in your bayesianSetup. \cr\cr
+#' The number of columns must be equivalent to the number of parameters in your bayesianSetup. \cr\cr
 #' There are several small differences in the algorithm presented here compared to the original paper by Vrugt et al. (2009). Mainly
 #' The algorithm implemented here does not have an automatic stopping criterion. Hence, it will
 #' always run the number of iterations specified by the user. Also, convergence is not
@@ -32,7 +32,7 @@
 #' Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here.\cr\cr
 #'
 #' During the adaptation phase DREAM is running two mechanisms to enhance the sampler's efficiency.
-#' First, the disribution of crossover values is tuned to favor large jumps in the parameter space.
+#' First, the distribution of crossover values is tuned to favor large jumps in the parameter space.
 #' The crossover probabilities determine how many parameters are updated simultaneously.
 #' Second, outlier chains are replaced as they can largely deteriorate the sampler's performance:
 #' every updateInterval generations, a chain whose mean log posterior over the last half of the generations is below

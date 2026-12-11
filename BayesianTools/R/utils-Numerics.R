@@ -2,7 +2,7 @@
 # inspired from https://gist.github.com/doobwa/941125
 # maybe replace with logSumExp {matrixStats} which might be faster?
 
-#' Funktion to compute log(sum(exp(x))
+#' Function to compute log(sum(exp(x))
 #' @author Florian Hartig
 #' @param x values at log scale
 #' @param mean logical, determines whether the mean should be used instead of the sum

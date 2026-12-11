@@ -21,7 +21,7 @@ createBayesianSetup(
 )
 }
 \arguments{
-\item{likelihood}{either an object of class likelihood created by \code{\link{createLikelihood}} or a specialized likelihood function, or a log likelihood density function. If you provide a function, parallel, paralleOptions and catchDuplicates will be internally used to create the likelihood object}
+\item{likelihood}{either an object of class likelihood created by \code{\link{createLikelihood}} or a specialized likelihood function, or a log likelihood density function. If you provide a function, parallel, parallelOptions and catchDuplicates will be internally used to create the likelihood object}
 
 \item{prior}{either an object of a prior created by \code{\link{createPrior}} or a log prior density function}
 

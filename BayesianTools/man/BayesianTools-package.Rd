@@ -21,7 +21,7 @@ Those can be sampled with \code{\link{runMCMC}}, which can call a number of gene
 
 The output of runMCMC is of class mcmcSampler / smcSampler if one run is performed, or mcmcSamplerList / smcSamplerList if several sampler are run. Various functions are available for plotting, model comparison (DIC, marginal likelihood), or to use the output as a new prior.
 
-For details on how to use the packgage, run vignette("BayesianTools", package="BayesianTools").
+For details on how to use the package, run vignette("BayesianTools", package="BayesianTools").
 
 To get the suggested citation, run citation("BayesianTools")
 

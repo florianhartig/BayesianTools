@@ -13,7 +13,7 @@ DREAMzs(
 )
 }
 \arguments{
-\item{bayesianSetup}{object of class 'bayesianSetup' or 'bayesianOuput'.}
+\item{bayesianSetup}{object of class 'bayesianSetup' or 'bayesianOutput'.}
 
 \item{settings}{list with parameter values}
 

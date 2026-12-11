@@ -1,7 +1,7 @@
 
 #' Creates a standardized collection of prior, likelihood and posterior functions, including error checks etc.
 #' @author Florian Hartig, Tankred Ott
-#' @param likelihood either an object of class likelihood created by \code{\link{createLikelihood}} or a specialized likelihood function, or a log likelihood density function. If you provide a function, parallel, paralleOptions and catchDuplicates will be internally used to create the likelihood object
+#' @param likelihood either an object of class likelihood created by \code{\link{createLikelihood}} or a specialized likelihood function, or a log likelihood density function. If you provide a function, parallel, parallelOptions and catchDuplicates will be internally used to create the likelihood object
 #' @param prior either an object of a prior created by \code{\link{createPrior}} or a log prior density function
 #' @param priorSampler if a prior density (and not a prior class) is provided to prior, the optional prior sampling function can be provided here
 #' @param lower vector with lower prior limits
@@ -151,10 +151,10 @@ createBayesianSetup <- function(likelihood,
 
 #' Checks if an object is of class 'BayesianSetup'
 #' @author Florian Hartig
-#' @description Function used to assure that an object is of class 'BayesianSetup'. If you pass a function, it is coverted to an object of class 'BayesianSetup' (using \code{\link{createBayesianSetup}}) before it is returned.
+#' @description Function used to assure that an object is of class 'BayesianSetup'. If you pass a function, it is converted to an object of class 'BayesianSetup' (using \code{\link{createBayesianSetup}}) before it is returned.
 #' @param bayesianSetup either object of class bayesianSetup or a log posterior function
 #' @param parallel if bayesianSetup is a function, this will set the parallelization option for the class BayesianSetup that is created internally. If bayesianSetup is already a BayesianSetup, then this will check if parallel = T is requested but not supported by the BayesianSetup. This option is for internal use in the samplers
-#' @note The recommended option to use this function in the samplers is to have parallel with default NULL in the samplers, so that checkBayesianSetup with a function will create a bayesianSetup without parallelization, while it will do nothing with an existing BayesianSetup. If the user sets parallelization, it will set the approriate parallelization for a function, and check in case of an existing BayesianSetup. The checkBayesianSetup call in the samplers should then be followed by a check for parallel = NULL in sampler, in which case paralell can be set from the BayesianSetup
+#' @note The recommended option to use this function in the samplers is to have parallel with default NULL in the samplers, so that checkBayesianSetup with a function will create a bayesianSetup without parallelization, while it will do nothing with an existing BayesianSetup. If the user sets parallelization, it will set the appropriate parallelization for a function, and check in case of an existing BayesianSetup. The checkBayesianSetup call in the samplers should then be followed by a check for parallel = NULL in sampler, in which case parallel can be set from the BayesianSetup
 #' @seealso \code{\link{createBayesianSetup}}
 #' @export
 checkBayesianSetup <- function(bayesianSetup, parallel = F){

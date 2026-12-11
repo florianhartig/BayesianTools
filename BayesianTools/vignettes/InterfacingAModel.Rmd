@@ -146,7 +146,7 @@ If you have a simple model, you might consider using the `runMyModel` function t
 In contrast, more complex models generate a large number of outputs. However, usually you do not need all of them. Therefore, it is more useful to create one or multiple separate `readData` or `getData` functions. The only two cases I will consider here are
 
 -   via dll / RCPP
--   via file ouputs
+-   via file outputs
 
 *Model is a dll* If the model is a `dll` file, it would probably be best to implement appropriate `getData` functions in the source code that can then be called from R. If your model is in C and in a `dll`, interfacing it via RCPP would probably be easier because you can return R dataframes and other data structures directly.
 

@@ -12,7 +12,7 @@ Twalk(
 )
 }
 \arguments{
-\item{bayesianSetup}{object of class 'BayesianSetup' or 'BayesianOuput'.}
+\item{bayesianSetup}{object of class 'BayesianSetup' or 'BayesianOutput'.}
 
 \item{settings}{list with parameter values.}
 
@@ -36,7 +36,7 @@ Twalk(
 
 \item{startValue}{matrix with start values}
 
-\item{consoleUpdates}{intervall in which the sampling progress is printed to the console}
+\item{consoleUpdates}{interval in which the sampling progress is printed to the console}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }

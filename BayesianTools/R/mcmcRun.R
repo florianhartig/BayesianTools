@@ -470,7 +470,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 }
 
 
-#' Help function to find starvalues and proposalGenerator settings
+#' Help function to find start values and proposalGenerator settings
 #' @author Florian Hartig
 #' @param proposalGenerator proposal generator
 #' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 

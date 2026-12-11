@@ -16,14 +16,14 @@ gelmanDiagnostics(sampler, thin = "auto", plot = F, ...)
 \item{...}{further arguments passed to \code{\link{getSample}}}
 }
 \description{
-Runs Gelman Diagnotics for an object of class BayesianOutput
+Runs Gelman diagnostics for an object of class BayesianOutput
 }
 \details{
 The function calls \link[coda:gelman.diag]{coda::gelman.diag} to calculate Gelman-Rubin diagnostics \link[coda:gelman.plot]{coda::gelman.plot} to produce the plots.
 
 The function uses the default \code{autoburnin = TRUE} of \link[coda:gelman.diag]{coda::gelman.diag}, i.e. the first half of each chain of the sample returned by \code{\link{getSample}} is discarded before the diagnostics (and the plot) are calculated, unless that sample already starts in its second half.
 
-The idea of these diagnostics is to compare withing and between chain variance of several independent MCMC runs (Gelman & Rubin, 1992). The ratio of the 2 is called the potential scale reduction factor (psfr, also called Rhat). If psfr = 1, this suggest that the independent MCMC runs are essentially identical, and which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable.
+The idea of these diagnostics is to compare within and between chain variance of several independent MCMC runs (Gelman & Rubin, 1992). The ratio of the 2 is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggest that the independent MCMC runs are essentially identical, and which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable.
 
 To obtain reliable Gelman-Rubin diagnostics, the independent MCMCs should be started at different points of the parameter space, ideally overdispersed.
 
