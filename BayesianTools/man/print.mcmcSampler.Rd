@@ -19,7 +19,7 @@ Prints MCMC output
 }
 \section{Functions}{
 \itemize{
-\item \code{print(mcmcSamplerList)}: 
+\item \code{print(mcmcSamplerList)}: prints the available methods for a list of MCMC samplers
 
 }}
 \seealso{

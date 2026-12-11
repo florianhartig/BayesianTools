@@ -26,7 +26,7 @@ summary.mcmcSamplerList <- function(object, printCorrelation = "auto", ...){
 
 #' @author Florian Hartig
 #' @method print mcmcSamplerList
-#' @describeIn print.mcmcSampler 
+#' @describeIn print.mcmcSampler prints the available methods for a list of MCMC samplers
 #' @export
 print.mcmcSamplerList <- function(x, ...){
   print("mcmcSamplerList - you can use the following methods to summarize, plot or reduce this class:")
@@ -34,7 +34,7 @@ print.mcmcSamplerList <- function(x, ...){
 }
 
 #' @method plot mcmcSamplerList
-#' @describeIn plot.mcmcSampler 
+#' @describeIn plot.mcmcSampler trace plots for a list of MCMC samplers
 #' @export
 plot.mcmcSamplerList <- function(x, ...){
   tracePlot(x, ...)
