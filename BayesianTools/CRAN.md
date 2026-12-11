@@ -11,10 +11,10 @@ See NEWS for all changes.
 This release has been tested on
 
 * local Windows 11, R 4.6.2: R CMD check --as-cran 0 errors, 0 warnings, 0 notes
-* http://win-builder.r-project.org/ - oldrelease / devel / release [TO FILL from the win-builder mails]
-* Github Actions https://github.com/florianhartig/BayesianTools/actions Windows: [release / devel], Mac [release], Ubuntu [release / devel] [TO FILL]
+* http://win-builder.r-project.org/ - release (R 4.6.2) and devel (R-devel r91053): OK; oldrelease (R 4.5.3): 1 NOTE, the URL https://stackoverflow.com/questions/5963269/how-to-make-a-great-r-reproducible-example in man/BayesianTools-package.Rd returned 403 (Forbidden). The URL is valid; stackoverflow.com blocks automated requests (urlchecker::url_check() reported it as OK locally).
+* Github Actions https://github.com/florianhartig/BayesianTools/actions Windows: release / devel, Mac: release, Ubuntu: release / devel: OK
 
-Reverse dependencies (apsimx, DHARMa, DPTM, eDITH, NRMstatsML, pttstability, r3PG, rsofun, skytrackr) were checked with the CRAN and the new version of BayesianTools (Windows 11, R 4.6.2, 10 Dec 2026): no new problems; all OK except apsimx, which fails in its vignette with both versions ("White spaces are not allowed in file names or directories", from the local temp path).
+Reverse dependencies (apsimx, DHARMa, DPTM, eDITH, NRMstatsML, pttstability, r3PG, rsofun, skytrackr) were checked with the CRAN and the new version of BayesianTools (Windows 11, R 4.6.2, 10 Dec 2026): no new problems; all OK except apsimx, which fails in its vignette with both versions ("White spaces are not allowed in file names or directories", from the local temp path). A second check on Linux (GitHub Actions, r-devel/recheck) also found no changes between the CRAN and the new version; apsimx passes there, and eDITH shows an installation WARNING there with both versions.
 
 ## Version 0.1.9
 
