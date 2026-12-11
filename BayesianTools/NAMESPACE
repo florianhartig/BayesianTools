@@ -99,7 +99,9 @@ import(bridgesampling)
 import(coda)
 import(graphics)
 import(stats)
-importFrom(utils,flush.console)
-importFrom(utils,methods)
-importFrom(utils,modifyList)
+importFrom(utils,
+  flush.console,
+  methods,
+  modifyList
+)
 useDynLib(BayesianTools, .registration = TRUE)

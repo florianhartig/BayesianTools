@@ -74,8 +74,9 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Florian Hartig \email{florian.hartig@biologie.uni-regensburg.de} (\href{https://orcid.org/0000-0002-6255-9059}{ORCID})
   \item Francesco Minunno
-  \item Stefan  Paul
+  \item Stefan Paul
 }
 
 Other contributors:
