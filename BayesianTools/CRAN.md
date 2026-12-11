@@ -2,9 +2,7 @@ This file contains CRAN submission info / communication
 
 ## Version 0.2.0
 
-### Submission 1
-
-DRAFT - date and check results to be filled in at submission.
+### Submission 1 (11 Dec 2026)
 
 This is a correctness release: it fixes several sampler bugs that biased posteriors (T-walk, Metropolis variants with delayed rejection, DEzs, DREAM, DREAMzs), fixes the recording of burn-in, thinning and continued runs, and replaces the SMC sampler by a reworked version (Speich et al., 2021). The deprecated function createMixWithDefaults() was removed; none of the reverse dependencies use it.
 
@@ -12,8 +10,8 @@ See NEWS for all changes.
 
 This release has been tested on
 
-* local Windows 11, R 4.6.2: R CMD check --as-cran [TO FILL]
-* http://win-builder.r-project.org/ - oldrelease / devel / release [TO FILL]
+* local Windows 11, R 4.6.2: R CMD check --as-cran 0 errors, 0 warnings, 0 notes
+* http://win-builder.r-project.org/ - oldrelease / devel / release [TO FILL from the win-builder mails]
 * Github Actions https://github.com/florianhartig/BayesianTools/actions Windows: [release / devel], Mac [release], Ubuntu [release / devel] [TO FILL]
 
 Reverse dependencies (apsimx, DHARMa, DPTM, eDITH, NRMstatsML, pttstability, r3PG, rsofun, skytrackr) were checked with the CRAN and the new version of BayesianTools (Windows 11, R 4.6.2, 10 Dec 2026): no new problems; all OK except apsimx, which fails in its vignette with both versions ("White spaces are not allowed in file names or directories", from the local temp path).
