@@ -9,8 +9,8 @@
 #' @param Ptrav move probability of "traverse" moves, default to 0.4918
 #' @param Pwalk move probability of "walk" moves, default to 0.4918
 #' @param Pblow move probability of "blow" moves, default to 0.0082
-#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
-#' @param thin thinning parameter. Determines the interval in which values are recorded.
+#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.
+#' @param thin thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.
 #' @param startValue matrix with start values
 #' @param consoleUpdates interval in which the sampling progress is printed to the console
 #' @param message logical, determines whether the sampler's progress should be printed

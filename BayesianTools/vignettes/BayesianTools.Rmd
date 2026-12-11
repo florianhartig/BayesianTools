@@ -268,7 +268,7 @@ pLikelihood <- function(param) parallel::parApply(cl = cl, X = param, MARGIN = 1
 
 ## export functions, dlls, libraries
 # parallel::clusterEvalQ(cl, library(BayesianTools))
-parallel::clusterExport(cl, varlist = list(likelihood))
+parallel::clusterExport(cl, varlist = "likelihood")
 
 ## create BayesianSetup
 bayesianSetup <- createBayesianSetup(pLikelihood, lower = -10, upper = 10, parallel = 'external')
@@ -277,7 +277,7 @@ bayesianSetup <- createBayesianSetup(pLikelihood, lower = -10, upper = 10, paral
 settings = list(iterations = 100, nrChains = 1, startValue = bayesianSetup$prior$sampler(n))
 
 ## runMCMC
-out <- runMCMC(bayesianSetup, settings, sampler = "DEzs")
+out <- runMCMC(bayesianSetup, settings = settings, sampler = "DEzs")
 ```
 
 In another case, your likelihood requires a parallelized model. Start your cluster and export your model, the required libraries, and dlls. Now you can start your calculations with the argument `parallel = external` in `createBayesianSetup()`.
@@ -287,7 +287,7 @@ In another case, your likelihood requires a parallelized model. Start your clust
 cl <- parallel::makeCluster(n)
 
 ## export your model
-# parallel::clusterExport(cl, varlist = list(complexModel))
+# parallel::clusterExport(cl, varlist = "complexModel")
 
 ## Definition of the likelihood
 likelihood  <- function(param) {
@@ -300,7 +300,7 @@ bayesianSetup <- createBayesianSetup(likelihood, lower = -10, upper = 10, parall
 settings = list(iterations = 100, nrChains = 1)
 
 ## runMCMC
-out <- runMCMC(bayesianSetup, settings)
+out <- runMCMC(bayesianSetup, settings = settings)
 
 ```
 
@@ -320,7 +320,7 @@ cl <- parallel::makeCluster(n)
 parallel::clusterEvalQ(cl, library(BayesianTools))
 
 ## calculate parallel n chains, for each chain the likelihood will be calculated on one core
-out <- parallel::parLapply(cl, 1:n, fun = function(X, bayesianSetup, settings) runMCMC(bayesianSetup, settings, sampler = "DEzs"), bayesianSetup, settings)
+out <- parallel::parLapply(cl, 1:n, fun = function(X, bayesianSetup, settings) runMCMC(bayesianSetup, settings = settings, sampler = "DEzs"), bayesianSetup, settings)
 
 ## Combine the chains
 out <- createMcmcSamplerList(out)

@@ -63,6 +63,7 @@ Bugfixes
 - getVolume(prior = TRUE) failed for an mcmcSamplerList.
 - calibrationTest() did not test calibration; it now ranks each prior draw in its own posterior, so p-values and plots change (#296).
 - getPredictiveIntervals(), plotTimeSeriesResults(): wrong prediction intervals after thinning (#298).
+- plotTimeSeriesResults(): the residual vs. predicted and residual vs. time panels called DHARMa::plotResiduals() with an outdated argument order and showed almost no points; they now pass the DHARMa object.
 - marginalPlot(whichParameters): the prior of the first parameters was drawn instead of the prior of the selected ones (#297).
 - marginalPlot(): the default prior = TRUE does not draw the prior if its sampler is the slow SMC fallback of createPrior() and has not run yet, a message is given (#63).
 - plotDiagnostic() failed for an mcmcSamplerList and ignored plotWAIC = TRUE; for a single chain PSRF is skipped with a message (#297).
@@ -96,6 +97,7 @@ Minor changes
 - runMCMC(sampler = "Twalk") no longer warns (#67).
 - summary(): parameter names of a single run with several chains are no longer shortened to 8 characters; DIC is not printed when NA.
 - Help of DE, DEzs, DREAM, DREAMzs, runMCMC: meaning of startValue as population size, minimal population and difference to nrChains (#273).
+- Help of Twalk: burnin and thin count the steps of each of the two walkers.
 - Help pages ?AM, ?DR, ?DRAM, ?M of old unexported samplers removed; runMCMC() with sampler = "AM", "DR" or "DRAM" is unchanged (#320).
 - Help and vignettes updated (#259, #275).
 
