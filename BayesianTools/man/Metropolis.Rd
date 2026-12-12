@@ -22,7 +22,7 @@ Metropolis(
 
 \item{optimize}{logical, determines whether an optimization for start values and proposal function should be run before starting the sampling}
 
-\item{proposalGenerator}{optional, proposalgenerator object (see \code{\link{createProposalGenerator}})}
+\item{proposalGenerator}{optional, proposal generator object (see \code{\link{createProposalGenerator}})}
 
 \item{proposalScaling}{additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(mcmcSampler$settings$DRlevels -1)}
 
@@ -32,7 +32,7 @@ Metropolis(
 
 \item{consoleUpdates}{integer, determines the frequency with which sampler progress is printed to the console}
 
-\item{adapt}{logical, determines whether an adaptive algorithm should be implemented. Default is TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.}
+\item{adapt}{logical, determines whether an adaptive algorithm should be implemented. Default in runMCMC() is FALSE (TRUE for AM and DRAM); a direct call of Metropolis() without settings uses adapt = TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.}
 
 \item{adaptationInterval}{integer, determines the interval  of the adaption if adapt = TRUE.}
 

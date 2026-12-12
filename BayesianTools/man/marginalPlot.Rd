@@ -22,7 +22,7 @@ marginalPlot(
 
 \item{xrange}{vector or matrix of plot ranges for the x-axis. If matrix, the rows must be parameters and the columns must be min and max values.}
 
-\item{type}{character, determes the plot type. Either 'd' for density plot, or 'v' for violin plot}
+\item{type}{character, determines the plot type. Either 'd' for density plot, or 'v' for violin plot}
 
 \item{singlePanel}{logical, determines whether the parameter should be plotted in a single panel or each in its own panel}
 

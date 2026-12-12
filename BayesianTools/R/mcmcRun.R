@@ -38,6 +38,7 @@
 runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
   
   ptm <- proc.time()  
+  if(!is.null(settings) && !is.list(settings)) stop("settings must be a list, e.g. settings = list(iterations = 3000)")
  
   ######## RESTART ########## 
   
@@ -434,7 +435,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   ## CHECK DEFAULTS
 
   if(check){
-    nam = c(names(defaultSettings), "sampler", "nrChains",
+    nam = c(names(defaultSettings), "sampler", "nrChains", "currentChain",
             "runtime", "sessionInfo", "parallel") # runtime, sessionInfo: settings of older versions (#152)
     if(settings$sampler == "SMC") nam <- c(nam, "iterations", "resampling") # deprecated, smcSampler warns
     
@@ -470,7 +471,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 }
 
 
-#' Help function to find starvalues and proposalGenerator settings
+#' Help function to find start values and proposalGenerator settings
 #' @author Florian Hartig
 #' @param proposalGenerator proposal generator
 #' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 

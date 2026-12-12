@@ -12,7 +12,7 @@ Twalk(
 )
 }
 \arguments{
-\item{bayesianSetup}{object of class 'BayesianSetup' or 'BayesianOuput'.}
+\item{bayesianSetup}{object of class 'BayesianSetup' or 'BayesianOutput'.}
 
 \item{settings}{list with parameter values.}
 
@@ -30,13 +30,13 @@ Twalk(
 
 \item{Pblow}{move probability of "blow" moves, default to 0.0082}
 
-\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain.}
+\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.}
 
-\item{thin}{thinning parameter. Determines the interval in which values are recorded.}
+\item{thin}{thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.}
 
 \item{startValue}{matrix with start values}
 
-\item{consoleUpdates}{intervall in which the sampling progress is printed to the console}
+\item{consoleUpdates}{interval in which the sampling progress is printed to the console}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }

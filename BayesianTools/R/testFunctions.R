@@ -80,7 +80,7 @@ testDensityNormal <- function(x, sum = T){
 }
 
 
-#' 3d Mutivariate Normal likelihood
+#' 3d Multivariate Normal likelihood
 #' @param x a parameter vector of arbitrary length
 #' @param sigma either a correlation matrix, or "strongcorrelation", or "no correlation"
 #' @export

@@ -21,7 +21,7 @@ Those can be sampled with \code{\link{runMCMC}}, which can call a number of gene
 
 The output of runMCMC is of class mcmcSampler / smcSampler if one run is performed, or mcmcSamplerList / smcSamplerList if several sampler are run. Various functions are available for plotting, model comparison (DIC, marginal likelihood), or to use the output as a new prior.
 
-For details on how to use the packgage, run vignette("BayesianTools", package="BayesianTools").
+For details on how to use the package, run vignette("BayesianTools", package="BayesianTools").
 
 To get the suggested citation, run citation("BayesianTools")
 
@@ -74,8 +74,9 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Florian Hartig \email{florian.hartig@biologie.uni-regensburg.de} (\href{https://orcid.org/0000-0002-6255-9059}{ORCID})
   \item Francesco Minunno
-  \item Stefan  Paul
+  \item Stefan Paul
 }
 
 Other contributors:

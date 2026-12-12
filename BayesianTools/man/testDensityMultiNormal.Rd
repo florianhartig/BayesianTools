@@ -2,7 +2,7 @@
 % Please edit documentation in R/testFunctions.R
 \name{testDensityMultiNormal}
 \alias{testDensityMultiNormal}
-\title{3d Mutivariate Normal likelihood}
+\title{3d Multivariate Normal likelihood}
 \usage{
 testDensityMultiNormal(x, sigma = "strongcorrelation")
 }
@@ -12,5 +12,5 @@ testDensityMultiNormal(x, sigma = "strongcorrelation")
 \item{sigma}{either a correlation matrix, or "strongcorrelation", or "no correlation"}
 }
 \description{
-3d Mutivariate Normal likelihood
+3d Multivariate Normal likelihood
 }

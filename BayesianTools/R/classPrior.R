@@ -11,7 +11,7 @@
 #' 
 #' @details This is the general prior generator (factory) in BayesianTools.
 #' 
-#' A prior encodes the information on the model parameters that is available a priori, i.e. before confronting the model with observed data. Thus, if one knows very little about a parameter, one will tend to set a wide prior, wheras in the case of detailed information, one will set a narrow prior. 
+#' A prior encodes the information on the model parameters that is available a priori, i.e. before confronting the model with observed data. Thus, if one knows very little about a parameter, one will tend to set a wide prior, whereas in the case of detailed information, one will set a narrow prior. 
 #' 
 #' To specify a prior in BT, you have to provide a n-dimensional density functions, and optionally, but highly recommended, a sampler function that generates draws from the prior density. This sampler function is used to generate start values in the MCMCs. If no sampler is provided and lower and upper are finite, draws are taken from the density by SMC (slow, see argument sampler); otherwise the user will have to provide explicit starting values for many of the MCMC samplers. 
 #' 
@@ -191,7 +191,7 @@ createUniformPrior<- function(lower, upper, best = NULL){
 #' Convenience function to create a truncated normal prior
 #' @author Florian Hartig
 #' @param mean best estimate for each parameter
-#' @param sd sdandard deviation
+#' @param sd standard deviation
 #' @param lower vector of lower prior range for all parameters
 #' @param upper vector of upper prior range for all parameters
 #' @details Arguments of length 1 are recycled to the number of parameters.

@@ -138,3 +138,14 @@ test_that("an error on a cluster worker gives -Inf with a message (#300)", {
   expect_message(d <- bs$likelihood$density(rbind(c(0.8, 0), c(0, 0))), "model failed")
   expect_equal(d, c(-Inf, ll(c(0, 0))))
 })
+
+test_that("DEzs() called directly evaluates proposals as a matrix with parallel = 2", {
+  skip_on_cran()
+  bs <- createBayesianSetup(ll, lower = c(-1, -1), upper = c(1, 1), parallel = 2)
+  on.exit(stopParallel(bs))
+  orig <- bs$posterior$density
+  rows <- integer(0)
+  bs$posterior$density <- function(x, ...) {rows <<- c(rows, NROW(x)); orig(x, ...)}
+  DEzs(bs, settings = list(iterations = 30, message = FALSE))
+  expect_true(all(rows == 3)) # 3 chains (default), 2 parameters: single proposals would give NROW 2
+})

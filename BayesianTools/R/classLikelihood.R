@@ -23,17 +23,17 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
     {
       y = likelihood(x, ...)
       if (any(y == Inf | is.nan(y) | is.na(y) | !is.numeric(y))){
-        message(paste("BayesianTools warning: positive Inf or NA / nan values, or non-numeric values occured in the likelihood. Setting likelihood to -Inf.\n Original value was", y, "for parameters", x, "\n\n "))
+        message("BayesianTools warning: positive Inf or NA / nan values, or non-numeric values occurred in the likelihood. Setting likelihood to -Inf.\n Original value was ", paste(y, collapse = ", "), " for parameters ", paste(x, collapse = ", "))
         y[is.infinite(y) | is.nan(y) | is.na(y) | !is.numeric(y)] = -Inf
       }
       y 
     },
     error=function(cond){
-      cat(c("Parameter values ", x, "\n"))
-      message("Problem encountered in the calculation of the likelihood with parameter ", x, "\n Error message was", cond, "\n set result of the parameter evaluation to -Inf ", "ParameterValues ")
+      message("Problem encountered in the calculation of the likelihood with parameters ", paste(x, collapse = ", "), ".\n Error message was: ", conditionMessage(cond), "\n Setting result of the parameter evaluation to -Inf.")
       return(-Inf)
     }
         )
+    if (length(out) > 1 && !isFALSE(list(...)$sum)) stop("The likelihood must return a single value (the summed log-likelihood), but returned ", length(out), " values. If point-wise values are needed (e.g. for WAIC), give the likelihood an argument sum = TRUE and return point-wise values only for sum = FALSE (see ?WAIC).")
     return(out)
   }
 

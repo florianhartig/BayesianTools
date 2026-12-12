@@ -2,7 +2,7 @@
 
 #' DREAMzs
 #' @author Stefan Paul
-#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOuput'.
+#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOutput'.
 #' @param settings list with parameter values
 #' @param iterations number of model evaluations
 #' @param nCR parameter determining the number of cross-over proposals. If nCR = 1 all parameters are updated jointly.

@@ -13,7 +13,7 @@ DREAM(
 )
 }
 \arguments{
-\item{bayesianSetup}{object of class 'bayesianSetup' or 'bayesianOuput'.}
+\item{bayesianSetup}{object of class 'bayesianSetup' or 'bayesianOutput'.}
 
 \item{settings}{list with parameter values}
 
@@ -39,7 +39,7 @@ DREAM(
 
 \item{DEpairs}{number of pairs used to generate proposal}
 
-\item{startValue}{either a matrix containing the start values (see details), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters chains). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs to large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
+\item{startValue}{either a matrix containing the start values (see details), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters chains). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
 
 \item{consoleUpdates}{interval at which the sampling progress is printed to the console}
 
@@ -55,7 +55,7 @@ DREAM
 Instead of a bayesianSetup, the function can take the output of a previous run to restart the sampler
 from the last iteration. Due to the sampler's internal structure you can only use the output of DREAM.
 If you provide a matrix with start values, the number of rows determines the number of chains that will be run.
-The number of coloumns must be equivalent to the number of parameters in your bayesianSetup. \cr\cr
+The number of columns must be equivalent to the number of parameters in your bayesianSetup. \cr\cr
 There are several small differences in the algorithm presented here compared to the original paper by Vrugt et al. (2009). Mainly
 The algorithm implemented here does not have an automatic stopping criterion. Hence, it will
 always run the number of iterations specified by the user. Also, convergence is not
@@ -63,7 +63,7 @@ monitored and left to the user. This can easily be done with coda::gelman.diag(c
 Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here.\cr\cr
 
 During the adaptation phase DREAM is running two mechanisms to enhance the sampler's efficiency.
-First, the disribution of crossover values is tuned to favor large jumps in the parameter space.
+First, the distribution of crossover values is tuned to favor large jumps in the parameter space.
 The crossover probabilities determine how many parameters are updated simultaneously.
 Second, outlier chains are replaced as they can largely deteriorate the sampler's performance:
 every updateInterval generations, a chain whose mean log posterior over the last half of the generations is below
