@@ -1,8 +1,10 @@
 # Builds the pkgdown site and deploys it with GitHub Pages (Settings > Pages > Source: "GitHub Actions").
 # The generated site is not committed to the repository.
+# The site shows the released version: it is built when a GitHub release is published, or by hand
+# ("Run workflow", choose a release tag); Settings > Environments > github-pages must allow tags v*.
 on:
-  push:
-    branches: [master]
+  release:
+    types: [published]
   workflow_dispatch:
 
 name: pkgdown

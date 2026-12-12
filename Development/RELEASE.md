@@ -22,5 +22,5 @@ Steps for a CRAN release of BayesianTools, on a branch `release-<version>` with 
 1. Merge the release PR into master.
 2. Tag `v<version>` on the merge commit and create the GitHub release with the NEWS entry.
 3. On master: version `<version>.9000` and a new development section in `NEWS.md`.
-4. pkgdown: the workflow rebuilds the site after the push to master; check that the run succeeded and the site shows the new version and its NEWS.
+4. pkgdown: publishing the GitHub release (step 2) rebuilds the site; check that the run succeeded and the site shows the new version and its NEWS.
 5. Move open issues of the release milestone to the next milestone.
