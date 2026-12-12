@@ -118,6 +118,7 @@ createBayesianSetup <- function(likelihood,
     else if (!is.null(likelihoodClass$parNames)) names = likelihoodClass$parNames
     else if (numPars > 0) names = paste("par", 1:numPars)
   }
+  if (!is.null(names) && length(names) != numPars) stop("names has ", length(names), " entries, but the model has ", numPars, " parameters.")
   
   # CONSTRUCT OUTPUT
   info <- list(priorLower = priorClass$lower, priorUpper = priorClass$upper, priorBest = priorClass$best,

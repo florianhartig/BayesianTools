@@ -28,6 +28,7 @@ Bugfixes
 - Metropolis, AM, DR, DRAM: continued runs reported a wrong acceptance rate.
 - runMCMC(): continuing a run failed for an mcmcSamplerList with one sampler (#281) and dropped settings given as NULL (#302).
 - runMCMC(): burnin = iterations now stops with an error instead of returning an empty chain.
+- createBayesianSetup(), runMCMC(): clear errors when names has the wrong length, settings is not a list, or the likelihood returns more than one value (without parallel evaluation); the messages for a failing or non-finite likelihood show the parameter values in one message.
 - runMCMC() no longer resets the global option warn to 0.
 - runMCMC(nrChains > 1) with Metropolis, AM, DR, DRAM or Twalk: no longer reports "currentChain not used".
 - createSmcSamplerList() failed for smcSampler objects.

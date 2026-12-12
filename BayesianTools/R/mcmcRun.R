@@ -38,6 +38,7 @@
 runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
   
   ptm <- proc.time()  
+  if(!is.null(settings) && !is.list(settings)) stop("settings must be a list, e.g. settings = list(iterations = 3000)")
  
   ######## RESTART ########## 
   

@@ -18,8 +18,7 @@ chk("likelihood with an error", runMCMC(createBayesianSetup(function(p) stop("mo
 chk("likelihood returning a vector", runMCMC(createBayesianSetup(function(p) dnorm(y, p[1], log = TRUE), lower = c(-10, -10), upper = c(10, 10)), settings = st), expect = "error")
 chk("likelihood returning NA at some parameters",
     runMCMC(createBayesianSetup(function(p) if(p[1] > 2) NA else ll(p), lower = c(-10, -10), upper = c(10, 10)), settings = st))
-# known problems (0.2.1): the run does not stop if the likelihood is never finite; the error for a likelihood
-# returning a vector, for nrChains = 0 and for settings given as a vector does not name the problem;
+# known problems (0.2.1): the run does not stop if the likelihood is never finite; nrChains = 0 runs one chain;
 # Metropolis prints an error from nearPD for a start value outside the prior; prior constructors accept invalid values
 chk("likelihood returning NaN everywhere", runMCMC(createBayesianSetup(function(p) NaN, lower = c(-10, -10), upper = c(10, 10)), settings = st), expect = "error")
 chk("likelihood returning a positive density (not log)", runMCMC(createBayesianSetup(function(p) exp(ll(p)), lower = c(-10, -10), upper = c(10, 10)), settings = st))
