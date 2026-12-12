@@ -40,6 +40,10 @@ test_that("a continued run keeps the burn-in of its first run; old objects use s
   old <- b
   old$info$burnin <- NULL
   expect_equal(getSample(old), getSample(old, start = 901)) # falls back to settings$burnin = 0
+  old$info$recording <- NULL
+  resetMessages()
+  expect_message(x <- getSample(old, coda = TRUE, start = 1), "not known")
+  expect_equal(range(times(x)), c(1, nrow(old$chain)))
 })
 
 test_that("coda time attributes count recorded iterations (#194)", {
@@ -83,7 +87,8 @@ test_that("gelmanDiagnostics(): coda's autoburnin works on rows, as before; MAP(
   expect_equal(gelmanDiagnostics(b)$mpsrf, coda::gelman.diag(rows)$mpsrf)
   expect_equal(gelmanDiagnostics(b, start = 100)$mpsrf, coda::gelman.diag(window(rows, start = 100))$mpsrf)
   dz <- run("DEzs", iterations = 1500)
-  expect_equal(MAP(dz), MAP(dz, start = 1))
+  dz$chain[[1]][1, 3] <- max(dz$chain[[1]][, 3]) + 1 # highest posterior in the burn-in
+  expect_equal(MAP(dz)$parametersMAP, dz$chain[[1]][1, 1:2])
 })
 
 test_that("tracePlot() and plotDiagnostic() run with burn-in and thinning (#330)", {
@@ -93,6 +98,12 @@ test_that("tracePlot() and plotDiagnostic() run with burn-in and thinning (#330)
   expect_no_error(tracePlot(l))
   expect_no_warning(plotDiagnostic(l, start = 20, plotPSRF = FALSE)) # gave "end is greater" warnings
   expect_no_error(tracePlot(getSample(l, coda = TRUE)))
+  expect_no_error(plotDiagnostic(run(iterations = 1000, nrChains = 3), whichParameters = 1)) # failed before 0.2.1
+  labs <- NULL
+  local_mocked_bindings(traceplot = function(x, xlab, ...) labs <<- c(labs, xlab), .package = "coda")
+  tracePlot(run("DEzs", iterations = 300))
+  tracePlot(getSample(l, coda = TRUE))
+  expect_equal(unique(labs), c("Generations", "Iterations"))
 })
 
 test_that("tracePlot() marks where start = \"auto\" begins, also with end; units of mixed sampler lists", {
