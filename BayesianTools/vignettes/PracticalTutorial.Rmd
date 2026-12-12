@@ -86,7 +86,7 @@ Plots of the marginal prior and posterior distribution
 marginalPlot(res, start = 1000, prior = T)
 ```
 
-A correlation plot shows a very strong correlction between slope and intercept. This is because the predictor variable wasn't centered. 
+A correlation plot shows a very strong correlation between slope and intercept. This is because the predictor variable wasn't centered. 
 
 ```{r}
 correlationPlot(res, start = 1000)
@@ -96,7 +96,7 @@ Tip: in a Bayesian analysis, it is useful to scale and center all predictors. Sc
 
 # Linear mixed model with the BT package
 
-To demonstrate how to fit a linera mixed model, I create a test dataset with a linear dependency between x and y, with an additional effect that is applied on a grouping factor - you can think of this as a region or site. The structure conforms to a random intercept model.
+To demonstrate how to fit a linear mixed model, I create a test dataset with a linear dependency between x and y, with an additional effect that is applied on a grouping factor - you can think of this as a region or site. The structure conforms to a random intercept model.
 
 ```{r, fig.width=5, fig.height=5}
 a <- 5
@@ -150,7 +150,7 @@ Traceplots for the 4 main parameters
 plot(res, which = 1:4)
 ```
 
-Looks good, let's look at the summary
+The trace plots look acceptable; in the summary below, the multivariate psrf and the low effective sample size suggest that a longer run would be advisable.
 
 ```{r}
 summary(res, start=5000)

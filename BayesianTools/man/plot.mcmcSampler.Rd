@@ -19,7 +19,7 @@ Plots MCMC output
 }
 \section{Functions}{
 \itemize{
-\item \code{plot(mcmcSamplerList)}: 
+\item \code{plot(mcmcSamplerList)}: trace plots for a list of MCMC samplers
 
 }}
 \seealso{

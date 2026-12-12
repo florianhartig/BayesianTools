@@ -66,7 +66,7 @@ an object of class smcSampler, a list with
 and \code{setup} (the bayesianSetup), \code{initialParticles} and \code{proposalGenerator} (for "Metropolis"). runMCMC adds \code{settings}, and \code{info$sessionInfo}.
 }
 \description{
-A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021)
+A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021). Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments below are given as the settings list.
 }
 \details{
 The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta. In each iteration,
@@ -77,7 +77,7 @@ The sampler moves the particles from the initial distribution p0 (by default the
 }
 When beta has reached 1, \code{lastMutateSteps} further MCMC steps on the posterior are made. One run needs at most N x (1 + I x resamplingSteps + lastMutateSteps) likelihood evaluations (N = number of particles, I = number of iterations = length(info$exponents)); proposals outside the prior range are not evaluated.
 
-Unlike Speich et al. (2021), who accept the MCMC moves with the Metropolis ratio of the posterior in all iterations, the moves here use the ratio of the current intermediate distribution. Only this leaves the intermediate distributions invariant; with the posterior ratio, the final particles are too narrow. The effect on the results of Speich et al. (2021) is documented with the code of the paper at \url{https://github.com/florianhartig/BayesianTools/tree/master/Publications/SpeichEtAl-SMCForModelCalibration}.
+The sampling algorithm was slightly changed from Speich et al. (2021) in BayesianTools 0.2.0. In Speich et al. (2021), the algorithm accepts MCMC moves with the Metropolis ratio of the posterior in all iterations. Since BT 0.2.0, the moves use the ratio of the current intermediate distribution. This leaves the intermediate distributions invariant and solves the problem that with the posterior ratio, the final particle distribution could be too narrow. The effect of this change on the results of Speich et al. (2021) is documented with the code of the paper at \url{https://github.com/florianhartig/BayesianTools/tree/master/Publications/SpeichEtAl-SMCForModelCalibration}.
 
 \strong{When to use:} the posterior is evaluated for all particles at once, so the SMC is well suited for parallel computing (create the bayesianSetup with \code{parallel = TRUE}, or with \code{parallel = "external"} and a likelihood that takes a matrix of parameters, rows = particles, see the examples). It copes with multimodal posteriors and estimates the marginal likelihood. For models that cannot be run in parallel and have a unimodal posterior, MCMC samplers such as \code{\link{DEzs}} are often more efficient.
 

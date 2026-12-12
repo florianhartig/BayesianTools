@@ -24,4 +24,12 @@ summary(out)
 expect_error(runMCMC(bayesianSetup = ll, settings = settings))
 
 
-
+test_that("runMCMC with nrChains > 1 does not report currentChain as unused setting", {
+  bs <- createBayesianSetup(testDensityNormal, lower = rep(-5, 2), upper = rep(5, 2))
+  for (s in c("Metropolis", "Twalk")) {
+    msgs <- character(0)
+    withCallingHandlers(runMCMC(bs, s, settings = list(iterations = 50, nrChains = 2, message = FALSE)),
+                        message = function(m) {msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage")})
+    expect_false(any(grepl("not used", msgs)), info = s)
+  }
+})

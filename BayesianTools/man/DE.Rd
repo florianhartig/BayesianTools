@@ -25,16 +25,16 @@ DE(
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 
-\item{f}{scaling factor gamma}
+\item{f}{scaling factor of the jump rate gamma = abs(f) / sqrt(2 * d), where d is the number of parameters (ter Braak 2006). The sign of f matters: for negative f (default -2.38), gamma is set to 0.98 in every 10th generation to allow jumps between modes; for positive f, gamma is never changed.}
 
-\item{eps}{small number to avoid singularity}
+\item{eps}{standard deviation of a normal term added to each parameter of the proposal}
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see Details.}
 
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }
 \description{
-Differential-Evolution MCMC
+Differential-Evolution MCMC (ter Braak, 2006). Usually run through \code{\link{runMCMC}} with sampler = "DE", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 }
 \details{
 DE has no memory (see \code{\link{DEzs}}), which is why it needs a larger population than DEzs.
@@ -59,41 +59,28 @@ bayesianSetup <- createBayesianSetup(likelihood = ll,
                                      upper = rep(10, 3))
 
 settings = list(iterations = 200)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DE", settings = settings)
 summary(out)
 
-# DE family samplers are population MCMCs that run a number of internal chains
-# in parallel. Here examples how to change the internal chains
-# note that internal chains can be executedi n parallel
-settings = list(startValue = 4, iterations = 200)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
+# DE is a population MCMC that runs a number of internal chains (default:
+# 3 times the number of parameters). DE needs more internal chains than 
+# parameters; here we use 6 internal chains, sampled from the prior
+settings = list(startValue = 6, iterations = 200)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DE", settings = settings)
 summary(out)
 
 # Modify the start values of the internal chains (note that this is a matrix
 # of dim nChain * nPar)
-settings = list(startValue = matrix(rnorm(12), nrow = 4, ncol = 3), 
+settings = list(startValue = matrix(rnorm(18), nrow = 6, ncol = 3), 
                 iterations = 200)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DE", settings = settings)
 summary(out)
-
-# In the DE sampler family with Z matrix, the previous chains are written in 
-# a common matrix, from which proposals are generated. Per default this matrix
-# is started with samples from the prior, but we can change this. Often useful
-# to improve sampler convergence, 
-# see  https://github.com/florianhartig/BayesianTools/issues/79
-settings = list(startValue = matrix(rnorm(12), nrow = 4, ncol = 3),
-                Z = matrix(rnorm(300), nrow = 100, ncol = 3),
-                iterations = 200)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
-summary(out)
-
-
 }
 \references{
 Braak, Cajo JF Ter. "A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces." Statistics and Computing 16.3 (2006): 239-249.
 }
 \seealso{
-\code{\link{DEzs}}
+\code{\link{runMCMC}}, \code{\link{DEzs}}
 }
 \author{
 Francesco Minunno and Stefan Paul

@@ -12,7 +12,7 @@ Twalk(
 )
 }
 \arguments{
-\item{bayesianSetup}{object of class 'BayesianSetup' or 'BayesianOuput'.}
+\item{bayesianSetup}{object of class 'BayesianSetup' or 'BayesianOutput'.}
 
 \item{settings}{list with parameter values.}
 
@@ -30,13 +30,13 @@ Twalk(
 
 \item{Pblow}{move probability of "blow" moves, default to 0.0082}
 
-\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain.}
+\item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.}
 
-\item{thin}{thinning parameter. Determines the interval in which values are recorded.}
+\item{thin}{thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.}
 
-\item{startValue}{matrix with start values}
+\item{startValue}{matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix when called with argument 2 and without argument, e.g. function(n = 2) bayesianSetup$prior$sampler(n). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.}
 
-\item{consoleUpdates}{intervall in which the sampling progress is printed to the console}
+\item{consoleUpdates}{interval in which the sampling progress is printed to the console}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }
@@ -44,13 +44,16 @@ Twalk(
 Object of class bayesianOutput.
 }
 \description{
-T-walk MCMC
+T-walk MCMC (Christen & Fox, 2010). Usually run through \code{\link{runMCMC}} with sampler = "Twalk", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 }
 \details{
 The probability of "hop" moves is 1 minus the sum of all other probabilities.
 }
 \references{
 Christen, J. Andres, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)." Bayesian Analysis 5.2 (2010): 263-281.
+}
+\seealso{
+\code{\link{runMCMC}}
 }
 \author{
 Stefan Paul

@@ -2,8 +2,7 @@
 % Please edit documentation in R/GOF.R
 \name{GOF}
 \alias{GOF}
-\title{Standard GOF metrics
-Startvalues for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide a list}
+\title{Standard GOF metrics}
 \usage{
 GOF(observed, predicted, plot = F, centered = T)
 }
@@ -21,13 +20,12 @@ A list with the following entries: rmse = root mean squared error, mae = mean ab
 }
 \description{
 Standard GOF metrics
-Startvalues for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide a list
 }
 \details{
 The function considers observed ~ predicted and calculates
 \enumerate{
 \item rmse = root mean squared error
-\item mae = mean absolute errorr
+\item mae = mean absolute error
 \item a linear regression with slope, intercept and coefficient of determination R2
 }
 

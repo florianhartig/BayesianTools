@@ -3,11 +3,12 @@
 #' @author Florian Hartig
 #' @param likelihood log likelihood density
 #' @param names parameter names (optional)
-#' @param parallel parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use, or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
+#' @param parallel parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
 #' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. With sum = FALSE (point-wise values), duplicates are evaluated, not copied. 
-#' @param parallelOptions a list containing two lists. First, "packages" specifies the R packages necessary to run the likelihood function. Second, "objects" contains the objects in the global environment needed to run the likelihood function (for details see [createBayesianSetup]).
+#' @param parallelOptions a list with the elements "packages" (the R packages necessary to run the likelihood function), "variables" (the objects in the global environment needed to run the likelihood function) and "dlls" (for details see [createBayesianSetup]).
 #' 
 #' @param sampler sampler
+#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught, and with parallel evaluation a likelihood returning more than one value is not detected.
 #' @seealso \code{\link{likelihoodIidNormal}} \cr
 #'          \code{\link{likelihoodAR1}} \cr
 #' @example /inst/examples/createLikelihoodHelp.R
@@ -23,17 +24,17 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
     {
       y = likelihood(x, ...)
       if (any(y == Inf | is.nan(y) | is.na(y) | !is.numeric(y))){
-        message(paste("BayesianTools warning: positive Inf or NA / nan values, or non-numeric values occured in the likelihood. Setting likelihood to -Inf.\n Original value was", y, "for parameters", x, "\n\n "))
+        message("BayesianTools warning: positive Inf or NA / nan values, or non-numeric values occurred in the likelihood. Setting likelihood to -Inf.\n Original value was ", paste(y, collapse = ", "), " for parameters ", paste(x, collapse = ", "))
         y[is.infinite(y) | is.nan(y) | is.na(y) | !is.numeric(y)] = -Inf
       }
       y 
     },
     error=function(cond){
-      cat(c("Parameter values ", x, "\n"))
-      message("Problem encountered in the calculation of the likelihood with parameter ", x, "\n Error message was", cond, "\n set result of the parameter evaluation to -Inf ", "ParameterValues ")
+      message("Problem encountered in the calculation of the likelihood with parameters ", paste(x, collapse = ", "), ".\n Error message was: ", conditionMessage(cond), "\n Setting result of the parameter evaluation to -Inf.")
       return(-Inf)
     }
         )
+    if (length(out) > 1 && !isFALSE(list(...)$sum)) stop("The likelihood must return a single value (the summed log-likelihood), but returned ", length(out), " values. If point-wise values are needed (e.g. for WAIC), give the likelihood an argument sum = TRUE and return point-wise values only for sum = FALSE (see ?WAIC).")
     return(out)
   }
 

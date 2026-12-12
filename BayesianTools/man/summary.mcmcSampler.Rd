@@ -3,7 +3,7 @@
 \name{summary.mcmcSampler}
 \alias{summary.mcmcSampler}
 \alias{summary.mcmcSamplerList}
-\title{Summmary of MCMC output}
+\title{Summary of MCMC output}
 \usage{
 \method{summary}{mcmcSampler}(object, printCorrelation = "auto", ...)
 

@@ -165,7 +165,7 @@ print.proposalGenerator <- function(x, ...){
 }
 
 
-#' To update settings of an existing proposal genenerator
+#' To update settings of an existing proposal generator
 #' @param proposal an object of class proposalGenerator
 #' @param chain a chain to create the covariance matrix from (optional)
 #' @param message whether to print an updating message

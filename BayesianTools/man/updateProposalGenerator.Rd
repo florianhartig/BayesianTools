@@ -2,7 +2,7 @@
 % Please edit documentation in R/proposalGenerator.R
 \name{updateProposalGenerator}
 \alias{updateProposalGenerator}
-\title{To update settings of an existing proposal genenerator}
+\title{To update settings of an existing proposal generator}
 \usage{
 updateProposalGenerator(
   proposal,
@@ -24,7 +24,7 @@ updateProposalGenerator(
 \item{manualScaleAdjustment}{optional adjustment for the covariance scale (multiplicative)}
 }
 \description{
-To update settings of an existing proposal genenerator
+To update settings of an existing proposal generator
 }
 \details{
 The this function can be applied in 2 ways 1) update the covariance given an MCMC chain, and 2) update the proposal generator after parameters have been changed

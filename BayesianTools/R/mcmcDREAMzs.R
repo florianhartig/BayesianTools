@@ -1,13 +1,14 @@
 ### DREAMzs algorithm
 
 #' DREAMzs
+#' @description DREAMzs sampler, DREAM with sampling from past states (Vrugt et al., 2009; ter Braak & Vrugt, 2008). Usually run through \code{\link{runMCMC}} with sampler = "DREAMzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Stefan Paul
-#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOuput'.
+#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOutput'.
 #' @param settings list with parameter values
 #' @param iterations number of model evaluations
 #' @param nCR parameter determining the number of cross-over proposals. If nCR = 1 all parameters are updated jointly.
 #' @param updateInterval number of generations after which the crossover values are drawn anew; during the adaptation phase, the crossover probabilities are then updated and outlier chains replaced
-#' @param f scaling factor of the jump rate gamma = f / sqrt(2 * DEpairs * d), where d is the number of parameters updated in the proposal (Vrugt et al. 2009). f / 2.38 corresponds to beta0 in Vrugt (2016); decrease f to increase the acceptance rate. With probability 0.2, gamma is set to 1 to allow jumps between modes.
+#' @param f scaling factor of the jump rate gamma = f / sqrt(2 * DEpairs * d), where d is the number of parameters updated in the proposal (Vrugt et al. 2009). f / 2.38 corresponds to beta0 in Vrugt (2016); decrease f to increase the acceptance rate. With probability 0.2, gamma is set to 1 to allow jumps between modes. A setting gamma is not used (with a warning).
 #' @param eps standard deviation of a normal term added to each updated parameter of the proposal
 #' @param e the jump in each updated parameter is multiplied by 1 + u, with u drawn from U(-e, e) (Vrugt et al. 2009)
 #' @param pCRupdate logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see Details)
@@ -21,7 +22,7 @@
 #' @param startValue either a matrix containing the start values (see details), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
 #' @param consoleUpdates interval in which the sampling progress is printed to the console
 #' @param message logical, determines whether the sampler's progress should be printed
-#' @return mcmc.object containing the following elements: chains, X, pCR, Z
+#' @return a list with the elements chains, X, Z, pCR and generationsDone. \code{\link{runMCMC}} with sampler = "DREAMzs" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
 #' @references Vrugt, Jasper A., et al. "Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling." International Journal of Nonlinear Sciences and Numerical Simulation 10.3 (2009): 273-290.
 #' @references Vrugt, J. A. (2016). Markov chain Monte Carlo simulation using the DREAM software package: Theory, concepts, and MATLAB implementation. Environmental Modelling & Software 75, 273-316. https://doi.org/10.1016/j.envsoft.2015.08.013
 #' @references ter  Braak C. J. F., and Vrugt J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing http://dx.doi.org/10.1007/s11222-008-9104-9
@@ -45,8 +46,8 @@
 #' should be discarded when summarizing posterior moments. This can be done automatically during the
 #' sampling process (i.e. burn-in > adaptation) or subsequently by the user. We chose to distinguish between
 #' the burn-in and adaptation phase to allow the user more flexibility in the sampler's settings.
-#' @example /inst/examples/DEfamilyHelp.R
-#' @seealso \code{\link{DREAM}}
+#' @example /inst/examples/DREAMzsHelp.R
+#' @seealso \code{\link{runMCMC}}, \code{\link{DREAM}}
 #' @export
 DREAMzs <- function(bayesianSetup,
                     settings = list(iterations = 10000,

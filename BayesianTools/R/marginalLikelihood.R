@@ -3,7 +3,7 @@
 # https://gist.github.com/gaberoo/4619102
 
 
-#' Calculated the marginal likelihood from a set of MCMC samples
+#' Calculates the marginal likelihood from a set of MCMC samples
 #' @author Florian Hartig
 #' @param sampler an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup
 #' @param numSamples number of samples to use. How this works, and if it requires recalculating the likelihood, depends on the method

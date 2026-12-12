@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcRun.R
 \name{setupStartProposal}
 \alias{setupStartProposal}
-\title{Help function to find starvalues and proposalGenerator settings}
+\title{Help function to find start values and proposalGenerator settings}
 \usage{
 setupStartProposal(proposalGenerator = NULL, bayesianSetup, settings)
 }
@@ -14,7 +14,7 @@ setupStartProposal(proposalGenerator = NULL, bayesianSetup, settings)
 \item{settings}{list with settings}
 }
 \description{
-Help function to find starvalues and proposalGenerator settings
+Help function to find start values and proposalGenerator settings
 }
 \author{
 Florian Hartig

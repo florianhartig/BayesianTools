@@ -8,7 +8,7 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 
 
 
-#' Summmary of MCMC output
+#' Summary of MCMC output
 #' @description
 #' Creates a summary table of a MCMC output
 #' @param object object of class mcmcSampler or mcmcSamplerList

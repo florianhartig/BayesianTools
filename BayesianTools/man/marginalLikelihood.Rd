@@ -2,7 +2,7 @@
 % Please edit documentation in R/marginalLikelihood.R
 \name{marginalLikelihood}
 \alias{marginalLikelihood}
-\title{Calculated the marginal likelihood from a set of MCMC samples}
+\title{Calculates the marginal likelihood from a set of MCMC samples}
 \usage{
 marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 }
@@ -19,7 +19,7 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 A list with log of the marginal likelihood, as well as other diagnostics depending on the chosen method
 }
 \description{
-Calculated the marginal likelihood from a set of MCMC samples
+Calculates the marginal likelihood from a set of MCMC samples
 }
 \details{
 The marginal likelihood is the average likelihood across the prior space. It is used, for example, for Bayesian model selection and model averaging.
@@ -71,10 +71,10 @@ setUp2 <- createBayesianSetup(likelihood2,
                               lower = c(-5,-5,0.01), 
                               upper = c(5,5,30))
 
-out1 <- runMCMC(bayesianSetup = setUp1)
+out1 <- runMCMC(bayesianSetup = setUp1, settings = list(iterations = 6000))
 M1 = marginalLikelihood(out1, start = 1000)
 
-out2 <- runMCMC(bayesianSetup = setUp2)
+out2 <- runMCMC(bayesianSetup = setUp2, settings = list(iterations = 6000))
 M2 = marginalLikelihood(out2, start = 1000)
 
 

@@ -25,3 +25,9 @@ test_that("test start value check", {
   bayesianSetup = createBayesianSetup(likelihood = ll, prior = prior)
   expect_warning(runMCMC(bayesianSetup, sampler = "DE",settings = list(iterations = 100, message = F)))
 })
+
+test_that("DE stops with a clear error for fewer than 3 internal chains", {
+  bayesianSetup = createBayesianSetup(likelihood = testDensityNormal, lower = rep(-5, 3), upper = rep(5, 3))
+  for (sv in 1:2) expect_error(runMCMC(bayesianSetup, sampler = "DE", settings = list(iterations = 100, startValue = sv, message = F)),
+                               "at least 3 internal chains")
+})

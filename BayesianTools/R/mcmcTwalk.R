@@ -1,6 +1,8 @@
 #' T-walk MCMC
+#' @description T-walk MCMC (Christen & Fox, 2010). Usually run through \code{\link{runMCMC}} with sampler = "Twalk", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
+#' @seealso \code{\link{runMCMC}}
 #' @author Stefan Paul
-#' @param bayesianSetup object of class 'BayesianSetup' or 'BayesianOuput'.
+#' @param bayesianSetup object of class 'BayesianSetup' or 'BayesianOutput'.
 #' @param settings  list with parameter values. 
 #' @param iterations number of model evaluations
 #' @param at "traverse" move proposal parameter. Default to 6
@@ -9,10 +11,10 @@
 #' @param Ptrav move probability of "traverse" moves, default to 0.4918
 #' @param Pwalk move probability of "walk" moves, default to 0.4918
 #' @param Pblow move probability of "blow" moves, default to 0.0082
-#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain.
-#' @param thin thinning parameter. Determines the interval in which values are recorded.
-#' @param startValue matrix with start values
-#' @param consoleUpdates intervall in which the sampling progress is printed to the console
+#' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.
+#' @param thin thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.
+#' @param startValue matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix when called with argument 2 and without argument, e.g. function(n = 2) bayesianSetup$prior$sampler(n). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.
+#' @param consoleUpdates interval in which the sampling progress is printed to the console
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @details  
 ##' The probability of "hop" moves is 1 minus the sum of all other probabilities.

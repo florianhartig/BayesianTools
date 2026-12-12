@@ -21,13 +21,13 @@ createBayesianSetup(
 )
 }
 \arguments{
-\item{likelihood}{either an object of class likelihood created by \code{\link{createLikelihood}} or a specialized likelihood function, or a log likelihood density function. If you provide a function, parallel, paralleOptions and catchDuplicates will be internally used to create the likelihood object}
+\item{likelihood}{either an object of class likelihood created by \code{\link{createLikelihood}} or a specialized likelihood function, or a log likelihood density function. If you provide a function, parallel, parallelOptions and catchDuplicates will be internally used to create the likelihood object}
 
 \item{prior}{either an object of a prior created by \code{\link{createPrior}} or a log prior density function}
 
 \item{priorSampler}{if a prior density (and not a prior class) is provided to prior, the optional prior sampling function can be provided here}
 
-\item{parallel}{parallelization option. Default is F. Other options include T, or "external". See details.}
+\item{parallel}{parallelization option. Default is F. Other options include T or "auto" (n-1 of the n detected cores), a number of cores (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or "external". See details.}
 
 \item{lower}{vector with lower prior limits}
 
@@ -35,7 +35,7 @@ createBayesianSetup(
 
 \item{best}{vector with best prior values}
 
-\item{names}{optional vector with parameter names}
+\item{names}{optional vector with parameter names; must have one entry per parameter, otherwise an error is given}
 
 \item{parallelOptions}{list containing three lists.
 \itemize{
@@ -67,6 +67,8 @@ For parallelization, Bayesiantools requires that the likelihood can evaluate mul
 }
 
 If automatic parallelization is not possible (e.g., because dlls are not thread-safe or write to shared disk), and only in this case, you should specify parallel = "external". In this case, it is assumed that the likelihood is programmed to accept a matrix with parameters as columns and the different model runs as rows. The user can then choose whether and how to parallelize this function. This option provides optimal flexibility for the user, especially regarding complicated parallel architectures or shared memory issues.
+
+For errors and non-finite values of the likelihood, see the details of \code{\link{createLikelihood}}; for the prior, see the note in \code{\link{createPrior}}.
 
 For more details on parallelization, make sure to read both vignettes, especially the section on likelihood in the main vignette and the section on parallelization in the vignette on interfacing models.
 }

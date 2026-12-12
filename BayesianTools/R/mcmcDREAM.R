@@ -1,13 +1,14 @@
 ### DREAM algorithm
 
 #' DREAM
+#' @description DREAM sampler (Vrugt et al., 2009). Usually run through \code{\link{runMCMC}} with sampler = "DREAM", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Stefan Paul
-#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOuput'.
+#' @param bayesianSetup object of class 'bayesianSetup' or 'bayesianOutput'.
 #' @param settings list with parameter values
 #' @param iterations number of model evaluations
 #' @param nCR parameter determining the number of cross-over proposals. If nCR = 1 all parameters are updated jointly.
 #' @param updateInterval number of generations after which the crossover values are drawn anew; during the adaptation phase, the crossover probabilities are then updated and outlier chains replaced
-#' @param f scaling factor of the jump rate gamma = f / sqrt(2 * DEpairs * d), where d is the number of parameters updated in the proposal (Vrugt et al. 2009). f / 2.38 corresponds to beta0 in Vrugt (2016); decrease f to increase the acceptance rate. With probability 0.2, gamma is set to 1 to allow jumps between modes.
+#' @param f scaling factor of the jump rate gamma = f / sqrt(2 * DEpairs * d), where d is the number of parameters updated in the proposal (Vrugt et al. 2009). f / 2.38 corresponds to beta0 in Vrugt (2016); decrease f to increase the acceptance rate. With probability 0.2, gamma is set to 1 to allow jumps between modes. A setting gamma is not used (with a warning).
 #' @param eps standard deviation of a normal term added to each updated parameter of the proposal
 #' @param e the jump in each updated parameter is multiplied by 1 + u, with u drawn from U(-e, e) (Vrugt et al. 2009)
 #' @param pCRupdate logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see Details)
@@ -15,16 +16,16 @@
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param adaptation number of iterations, or if < 1 fraction of the iterations, at the start of the run during which the crossover probabilities are adapted and outlier chains are replaced (see Details)
 #' @param DEpairs number of pairs used to generate proposal
-#' @param startValue either a matrix containing the start values (see details), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters chains). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs to large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
+#' @param startValue either a matrix containing the start values (see details), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters chains). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
 #' @param consoleUpdates interval at which the sampling progress is printed to the console
 #' @param message logical, determines whether the sampler's progress should be printed
-#' @return mcmc.object containing the following elements: chains, X, pCR
+#' @return a list with the elements chains, X, pCR and generationsDone. \code{\link{runMCMC}} with sampler = "DREAM" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
 #' @references Vrugt, Jasper A., et al. "Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling." International Journal of Nonlinear Sciences and Numerical Simulation 10.3 (2009): 273-290.
 #' @references Vrugt, J. A. (2016). Markov chain Monte Carlo simulation using the DREAM software package: Theory, concepts, and MATLAB implementation. Environmental Modelling & Software 75, 273-316. https://doi.org/10.1016/j.envsoft.2015.08.013
 #' @details Instead of a bayesianSetup, the function can take the output of a previous run to restart the sampler
 #' from the last iteration. Due to the sampler's internal structure you can only use the output of DREAM.
 #' If you provide a matrix with start values, the number of rows determines the number of chains that will be run.
-#' The number of coloumns must be equivalent to the number of parameters in your bayesianSetup. \cr\cr
+#' The number of columns must be equivalent to the number of parameters in your bayesianSetup. \cr\cr
 #' There are several small differences in the algorithm presented here compared to the original paper by Vrugt et al. (2009). Mainly
 #' The algorithm implemented here does not have an automatic stopping criterion. Hence, it will
 #' always run the number of iterations specified by the user. Also, convergence is not
@@ -32,7 +33,7 @@
 #' Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here.\cr\cr
 #'
 #' During the adaptation phase DREAM is running two mechanisms to enhance the sampler's efficiency.
-#' First, the disribution of crossover values is tuned to favor large jumps in the parameter space.
+#' First, the distribution of crossover values is tuned to favor large jumps in the parameter space.
 #' The crossover probabilities determine how many parameters are updated simultaneously.
 #' Second, outlier chains are replaced as they can largely deteriorate the sampler's performance:
 #' every updateInterval generations, a chain whose mean log posterior over the last half of the generations is below
@@ -43,8 +44,8 @@
 #' the burn-in and adaptation phase to allow the user more flexibility in the sampler's settings.
 #'
 #'
-#' @example /inst/examples/DEfamilyHelp.R
-#' @seealso \code{\link{DREAMzs}}
+#' @example /inst/examples/DREAMHelp.R
+#' @seealso \code{\link{runMCMC}}, \code{\link{DREAMzs}}
 #' @export
 DREAM <- function(bayesianSetup,   settings = list(
   iterations = 10000,
@@ -121,7 +122,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   Npop <- nrow(X)
   
   # Check for consistency of DEpairs
-  if(settings$DEpairs > (Npop-2)) stop("DEpairs to large for number of chains")
+  if(settings$DEpairs > (Npop-2)) stop("DEpairs too large for number of chains")
 
   # Set adaptation if percentage is supplied
   if(settings$adaptation <1) settings$adaptation <- settings$adaptation*settings$iterations

@@ -9,7 +9,7 @@ createTruncatedNormalPrior(mean, sd, lower, upper)
 \arguments{
 \item{mean}{best estimate for each parameter}
 
-\item{sd}{sdandard deviation}
+\item{sd}{standard deviation}
 
 \item{lower}{vector of lower prior range for all parameters}
 

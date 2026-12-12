@@ -123,16 +123,11 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
     # qq-plot
     gap::qqunif(dh$scaledResiduals, pch=2, bty="n", logscale = F, col = "black", cex = 0.6, main = "QQ plot residuals", cex.main = 1)
     
-    # residuals vs fitted
-    noNa <- which(!is.na(dh$scaledResiduals))
+    # residuals vs fitted and vs time; fixes old plotResiduals(x, y) calls, DHARMa now expects the DHARMa object
+    DHARMa::plotResiduals(dh, main = "Residual vs. predicted\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1, xlab = "Predicted value (rank transformed)", ylab = "Standardized residual")
+    DHARMa::plotResiduals(dh, form = seq_along(observed), rank = FALSE, xlab = "Time", ylab = "Standardized residual", main = "Residual vs. time\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1)
     
-    DHARMa::plotResiduals(dh$fittedPredictedResponse[noNa], dh$scaledResiduals[noNa], main = "Residual vs. predicted\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1, xlab = "Predicted value", ylab = "Standardized residual")
-    
-    # residuals vs time
-    t <- 1:length(dh$fittedPredictedResponse[noNa])
-    DHARMa::plotResiduals(t, dh$scaledResiduals[noNa], xlab = "Time", ylab = "Standardized residual", main = "Residual vs. time\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1)
-    
-    message("DHARMa::plotTimeSeriesResults called with posterior predictive (residual) diagnostics. Type vignette(\"DHARMa\", package=\"DHARMa\") for a guide on how to interpret these plots")
+    message("plotTimeSeriesResults() called with posterior predictive (residual) diagnostics. Type vignette(\"DHARMa\", package=\"DHARMa\") for a guide on how to interpret these plots")
 
   }
   
@@ -148,6 +143,7 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
 #' @param observed a vector of observed values
 #' @param error function with signature f(mean, par) that generates error expectations from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function
 #' @param plot logical, determining whether the simulated residuals should be plotted
+#' @keywords internal
 # #' @export
 getDharmaResiduals <- function(model, parMatrix, numSamples, observed, error, plot = TRUE){
 

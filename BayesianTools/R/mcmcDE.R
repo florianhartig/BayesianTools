@@ -1,4 +1,5 @@
 #' Differential-Evolution MCMC
+#' @description Differential-Evolution MCMC (ter Braak, 2006). Usually run through \code{\link{runMCMC}} with sampler = "DE", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from
 #' @param settings list with parameter settings
@@ -6,14 +7,14 @@
 #' @param iterations number of function evaluations.
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
-#' @param f scaling factor gamma
-#' @param eps small number to avoid singularity
+#' @param f scaling factor of the jump rate gamma = abs(f) / sqrt(2 * d), where d is the number of parameters (ter Braak 2006). The sign of f matters: for negative f (default -2.38), gamma is set to 0.98 in every 10th generation to allow jumps between modes; for positive f, gamma is never changed.
+#' @param eps standard deviation of a normal term added to each parameter of the proposal
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see Details.
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @references Braak, Cajo JF Ter. "A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces." Statistics and Computing 16.3 (2006): 239-249.
 #' @export
-#' @example /inst/examples/DEfamilyHelp.R
-#' @seealso \code{\link{DEzs}}
+#' @example /inst/examples/DEHelp.R
+#' @seealso \code{\link{runMCMC}}, \code{\link{DEzs}}
 #' @details DE has no memory (see \code{\link{DEzs}}), which is why it needs a larger population than DEzs.
 #'
 #' For blockUpdate the first element in the list determines the type of blocking.
@@ -83,6 +84,8 @@ DE <- function(bayesianSetup,
   
  # X = startValue
  if (!is.matrix(X)) stop("wrong starting values")
+ if (nrow(X) < 3) stop("DE needs at least 3 internal chains, but startValue gives ", nrow(X),
+                       "; use a start population of at least 3 and larger than the number of parameters")
 
   FUN = setup$posterior$density
   
