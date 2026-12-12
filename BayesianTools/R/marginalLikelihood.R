@@ -63,8 +63,9 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     
     x <- chain[,1:sampler$setup$numPars,drop=F]
     
+    post <- chain[,sampler$setup$numPars + 1]
     lik <- chain[,sampler$setup$numPars + 2]
-    MAPindex <- which.max(chain[,sampler$setup$numPars + 1])
+    MAPindex <- which.max(post)
     
     #propGen = createProposalGenerator(covariance = cov(x))
     
@@ -74,21 +75,18 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     
     theta.star <- x[MAPindex,,drop=F]
     lik.star <- lik[MAPindex]
+    post.star <- post[MAPindex]
     
     # get samples from posterior
     
     g <- sample.int(nrow(x), numSamples, replace=TRUE) # should replace really be true?
     q.g <- mvtnorm::dmvnorm(x[g,,drop=F], mean = theta.star, sigma = V, log = FALSE)
-    lik.g <- lik[g]
-    alpha.g <- sapply(lik.g, function(l) min(1, exp(lik.star - l))) # Metropolis Ratio
+    # fixes #104 (acceptance uses the posterior ratio, not the likelihood ratio; Chib & Jeliazkov 2001)
+    alpha.g <- pmin(1, exp(post.star - post[g]))
     
-    #lik.g <- apply(theta.g,1,sampler$setup$likelihood$density,...)
-    
-    
-    # get samples from proposal
+    # get samples from proposal; outside the prior the posterior is -Inf, so alpha.j = 0
     theta.j <- mvtnorm::rmvnorm(numSamples, mean = theta.star, sigma = V)
-    lik.j <- apply(theta.j, 1, sampler$setup$likelihood$density)
-    alpha.j <- sapply(lik.j, function(l) min(1, exp(l - lik.star)))  # Metropolis Ratio
+    alpha.j <- pmin(1, exp(apply(theta.j, 1, sampler$setup$posterior$density) - post.star))
     
     # Prior 
     pi.hat <- mean(alpha.g * q.g) / mean(alpha.j)
