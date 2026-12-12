@@ -16,8 +16,8 @@
 #
 # Seed: 3 (data), replicate r uses set.seed(1000 + r). Expected run time: ~3-6 min.
 # Package: written for BayesianTools 0.1.9 (master ffa631c); rerun for the fix of #104 with
-#          master a2fe2b9 (before) and branch i104-chib (after), lib from env var BT_LIB.
-#          Results and decision: 104.md. Since the fix, chibPost() below equals the package code.
+#          master a2fe2b9 (before) and the fix of #104 (after), lib from env var BT_LIB.
+#          Results and decision: 104.md. Since the fix, chibPost() below is equivalent to the package code.
 # R and package versions: see sessionInfo() at the end.
 
 dir.create("output", showWarnings = FALSE)

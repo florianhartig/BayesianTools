@@ -81,7 +81,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     
     g <- sample.int(nrow(x), numSamples, replace=TRUE) # should replace really be true?
     q.g <- mvtnorm::dmvnorm(x[g,,drop=F], mean = theta.star, sigma = V, log = FALSE)
-    # fixes #104 (acceptance uses the posterior ratio, not the likelihood ratio; Chib & Jeliazkov 2001, eq. 9)
+    # fixes #104 (acceptance uses the posterior ratio, not the likelihood ratio; Chib & Jeliazkov 2001)
     alpha.g <- pmin(1, exp(post.star - post[g]))
     
     # get samples from proposal; outside the prior the posterior is -Inf, so alpha.j = 0

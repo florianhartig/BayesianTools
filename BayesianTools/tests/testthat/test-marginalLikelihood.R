@@ -57,5 +57,5 @@ testthat::test_that("marginalLikelihood 'Chib' matches the exact evidence with a
   th <- cbind(rnorm(20000, mn[1], sqrt(sn2)), rnorm(20000, mn[2], sqrt(sn2)))
   out$chain <- cbind(th, bs$posterior$density(th, returnAll = TRUE))
   est <- marginalLikelihood(out, method = "Chib", numSamples = 5000)$ln.ML
-  expect_equal(est, exact, tolerance = 0.1, scale = 1) # the likelihood-ratio version was biased by about +0.44
+  expect_equal(est, exact, tolerance = 0.1, scale = 1) # the likelihood-ratio version was biased by about +0.43
 })
