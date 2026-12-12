@@ -60,3 +60,17 @@ x <- testGenerator$returnProposalMatrix(testMatrix)
 boxplot(x)
 table(x[,4])
 
+
+
+##-Discrete parameter: the second parameter takes the values 1, 2, 3 or 4
+## and is changed by steps of -1 or +1; covariance is for the first parameter
+
+step <- function(x) sample(c(-1, 1), length(x), replace = TRUE)
+discreteGenerator <- createProposalGenerator(covariance = 1, otherDistribution = step,
+                                             otherDistributionLocation = c(0, 1))
+
+ll <- function(x) dnorm(x[1], log = TRUE) + log(c(0.1, 0.2, 0.3, 0.4)[x[2]])
+setup <- createBayesianSetup(ll, lower = c(-10, 0.5), upper = c(10, 4.5))
+out <- runMCMC(setup, "Metropolis", settings = list(proposalGenerator = discreteGenerator,
+                                                    startValue = c(0, 1), iterations = 10000))
+table(getSample(out)[, 2]) # approximately in the proportions 1:2:3:4

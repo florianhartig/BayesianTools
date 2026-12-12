@@ -17,17 +17,17 @@ createProposalGenerator(
 )
 }
 \arguments{
-\item{covariance}{covariance matrix. Can also be vector of the sqrt of diagonal elements --> standard deviation}
+\item{covariance}{covariance matrix. Can also be vector of the sqrt of diagonal elements --> standard deviation. With otherDistribution, only for the parameters not modified by otherDistribution.}
 
 \item{gibbsProbabilities}{optional, probabilities for the number of parameters to vary in a Metropolis within Gibbs style - for 4 parameters, c(1,1,0.5,0) means that at most 3 parameters will be varied, and it is twice as likely to vary one or two than to vary 3}
 
 \item{gibbsWeights}{optional, probabilities for parameters to be varied in a Metropolis within Gibbs style - default is equal weight for all parameters - for 4 parameters, c(1,1,1,100) would mean that if 2 parameters were selected, parameter 4 would be 100 times more likely to be picked than the others. If 4 is selected, the remaining parameters have equal probability.}
 
-\item{otherDistribution}{optional, additional distribution to be mixed with the default multivariate normal. The distribution needs to accept a parameter vector (to allow the option of making the distribution dependent on the parameter values), but it is still assumed that the change from the current values is returned, not the new absolute values.}
+\item{otherDistribution}{optional, distribution for the parameters selected by otherDistributionLocation, which are not changed by the multivariate normal. The function gets the current values of these parameters and returns their change, not the new absolute values. The proposal must be symmetric (the probability of moving from x to x + d must equal that of moving from x + d back to x), because no Hastings correction is applied.}
 
 \item{otherDistributionLocation}{a vector with 0 and 1, denoting which parameters are modified by the otherDistribution}
 
-\item{otherDistributionScaled}{logical, should the other distribution be scaled if Gibbs updates are calculated?}
+\item{otherDistributionScaled}{logical, should the changes from otherDistribution also be multiplied with the scaling factor and the scale of the proposal (e.g. proposalScale in \code{\link{smcSampler}})? Default FALSE, which is needed for discrete steps.}
 
 \item{message}{print out parameter settings}
 
@@ -37,6 +37,9 @@ createProposalGenerator(
 }
 \description{
 Factory that creates a proposal generator
+}
+\details{
+\strong{Discrete parameters:} parameters that can only take discrete values (e.g. 1, 2, 3, 4) can be sampled with otherDistribution, e.g. with steps of -1 or +1 (see examples). This is supported by the samplers "Metropolis" and "AM" in \code{\link{runMCMC}} (AM adapts only the covariance of the other parameters) and by \code{\link{smcSampler}} with mutate.method = "Metropolis". "DR" and "DRAM" stop with an error for such proposals, and "DE", "DEzs", "DREAM", "DREAMzs" and "Twalk" do not use a proposal generator, so they cannot sample discrete parameters this way. The start values (for SMC: the initial particles) must be valid discrete values; if they are drawn from the prior, its sampler must return such values (see \code{\link{createPrior}}). The prior must be -Inf outside the allowed values (e.g. via lower and upper), so that steps outside are rejected; steps must not be reflected at the bounds. With optimize = TRUE, the optimization of start values and covariance is skipped.
 }
 \examples{
 testMatrix = matrix(rep(c(0,0,0,0), 1000), ncol = 4)
@@ -101,6 +104,20 @@ x <- testGenerator$returnProposalMatrix(testMatrix)
 boxplot(x)
 table(x[,4])
 
+
+
+##-Discrete parameter: the second parameter takes the values 1, 2, 3 or 4
+## and is changed by steps of -1 or +1; covariance is for the first parameter
+
+step <- function(x) sample(c(-1, 1), length(x), replace = TRUE)
+discreteGenerator <- createProposalGenerator(covariance = 1, otherDistribution = step,
+                                             otherDistributionLocation = c(0, 1))
+
+ll <- function(x) dnorm(x[1], log = TRUE) + log(c(0.1, 0.2, 0.3, 0.4)[x[2]])
+setup <- createBayesianSetup(ll, lower = c(-10, 0.5), upper = c(10, 4.5))
+out <- runMCMC(setup, "Metropolis", settings = list(proposalGenerator = discreteGenerator,
+                                                    startValue = c(0, 1), iterations = 10000))
+table(getSample(out)[, 2]) # approximately in the proportions 1:2:3:4
 }
 \seealso{
 \code{\link{updateProposalGenerator}}

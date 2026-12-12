@@ -8,6 +8,15 @@ Bugfixes
 - marginalLikelihood(method = "Chib"): the acceptance probabilities used the likelihood ratio instead of the posterior ratio (Chib & Jeliazkov 2001), which biased the log marginal likelihood for informative priors and for bounded priors when proposals fell outside the bounds; with flat priors and no proposals outside the bounds, results are unchanged (#104).
 - runMCMC(): continuing a run with a parallel BayesianSetup failed with "invalid connection" in a new R session or after stopParallel(); a new cluster with the same number of cores is now created (#199).
 - createBayesianSetup(parallel = "auto") with a likelihood object (createLikelihood()) left parallel as "auto", so DEzs and DREAMzs ran serially.
+- updateProposalGenerator(), used by AM and adaptive SMC, reset method and scalingFactor of the proposal generator to their defaults (#206).
+
+Discrete parameters (#206)
+
+- Metropolis, AM and smcSampler(mutate.method = "Metropolis") sample discrete parameters with createProposalGenerator(otherDistribution); the help says which samplers support them.
+- createProposalGenerator(otherDistribution) with only one parameter outside otherDistributionLocation: every proposal failed unless method = NULL.
+- AM and adaptive SMC estimated the proposal covariance also from the otherDistribution parameters, with warnings; now only from the others.
+- smcSampler(proposalScale) also scaled the otherDistribution steps, so discrete values left their grid; now only with otherDistributionScaled = TRUE (also for DR proposalScaling).
+- Metropolis, AM: optimize = TRUE is skipped with a message for proposals with otherDistribution, instead of moving discrete start values.
 
 Input checks (#329)
 
