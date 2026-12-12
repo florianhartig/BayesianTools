@@ -39,6 +39,7 @@ Bugfixes
 - checkStart() ignored start vectors (#293).
 - Prior constructors recycle arguments of length 1; print() works for priors without bounds.
 - createBayesianSetup(parallel = 1) started all cores but one instead of one worker.
+- createBayesianSetup(parallel = "auto"): DEzs and DREAMzs evaluated the proposals one by one although a cluster was started; "auto" now works like TRUE.
 - createBayesianSetup(): no longer draws from the prior to count parameters; seeded runs with any prior give other random numbers than before (#63).
 - parallel = TRUE or a number of cores: a likelihood error on a worker stopped the run; it now gives -Inf with a message (#300).
 - Likelihood on a parameter matrix with parallel = TRUE or "external": NA, NaN and +Inf now give -Inf; duplicates are copied faster (#313).
@@ -99,8 +100,10 @@ Minor changes
 - summary(): parameter names of a single run with several chains are no longer shortened to 8 characters; DIC is not printed when NA.
 - Help of DE, DEzs, DREAM, DREAMzs, runMCMC: meaning of startValue as population size, minimal population and difference to nrChains (#273).
 - Help of Twalk: burnin and thin count the steps of each of the two walkers.
+- Help of Metropolis(), DE(), DEzs(), DREAM(), DREAMzs(), Twalk() and smcSampler(): says that the samplers are usually run through runMCMC() and links to it.
 - Help pages ?AM, ?DR, ?DRAM, ?M of old unexported samplers removed; runMCMC() with sampler = "AM", "DR" or "DRAM" is unchanged (#320).
 - Help and vignettes updated (#259, #275).
+- Help pages: corrected descriptions of f and eps in DE(), the return value of DREAM() and DREAMzs(), startValue in Twalk(), the WAIC penalty pWAIC2, the default thin of getSample() and the normalisation in createPrior(); documented the handling of likelihood errors and NA, NaN or +Inf values. Examples of DE, DREAM and DREAMzs now run their own sampler.
 
 # BayesianTools 0.1.9
 

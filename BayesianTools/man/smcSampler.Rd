@@ -66,7 +66,7 @@ an object of class smcSampler, a list with
 and \code{setup} (the bayesianSetup), \code{initialParticles} and \code{proposalGenerator} (for "Metropolis"). runMCMC adds \code{settings}, and \code{info$sessionInfo}.
 }
 \description{
-A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021)
+A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021). Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments below are given as the settings list.
 }
 \details{
 The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta. In each iteration,

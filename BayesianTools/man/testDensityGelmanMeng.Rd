@@ -17,10 +17,9 @@ testDensityGelmanMeng(x, A = 1, B = 0, C1 = 3, C2 = 3, log = TRUE)
 
 \item{C2}{function parameter}
 
-\item{log}{log
-
-A non-elliptical, bivariate density function proposed by Gelman and Meng (1991).}
+\item{log}{log}
 }
 \description{
-GelmanMeng test function
+A non-elliptical, bivariate density function proposed by Gelman and Meng (1991).
 }
+\keyword{internal}

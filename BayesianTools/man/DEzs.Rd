@@ -32,7 +32,7 @@ DEzs(
 
 \item{f}{scaling factor for gamma}
 
-\item{parallel}{logical, determines weather parallel computing should be attempted (see details)}
+\item{parallel}{whether parallel computing should be attempted: FALSE, TRUE, a number of cores or "external" (see details)}
 
 \item{pGamma1}{probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)}
 
@@ -45,7 +45,7 @@ DEzs(
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }
 \description{
-Differential-Evolution MCMC zs
+Differential-Evolution MCMC with sampling from past states and snooker update (ter Braak & Vrugt, 2008). Usually run through \code{\link{runMCMC}} with sampler = "DEzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 }
 \details{
 For parallel computing, the likelihood density in the bayesianSetup needs to be parallelized, i.e., it needs to be able to operate on a matrix of proposals
@@ -93,9 +93,9 @@ settings = list(iterations = 200)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
 
-# DE family samplers are population MCMCs that run a number of internal chains
-# in parallel. Here examples how to change the internal chains
-# note that internal chains can be executedi n parallel
+# DEzs is a population MCMC that runs a number of internal chains (default: 3).
+# Here we change the number of internal chains to 4, sampled from the prior.
+# Note that internal chains can be executed in parallel
 settings = list(startValue = 4, iterations = 200)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
@@ -107,24 +107,21 @@ settings = list(startValue = matrix(rnorm(12), nrow = 4, ncol = 3),
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
 
-# In the DE sampler family with Z matrix, the previous chains are written in 
-# a common matrix, from which proposals are generated. Per default this matrix
-# is started with samples from the prior, but we can change this. Often useful
-# to improve sampler convergence, 
-# see  https://github.com/florianhartig/BayesianTools/issues/79
+# In DEzs, the previous states of the chains are written in a common matrix Z, 
+# from which proposals are generated. Per default this matrix is started with 
+# samples from the prior, but we can change this. Often useful to improve 
+# sampler convergence, see https://github.com/florianhartig/BayesianTools/issues/79
 settings = list(startValue = matrix(rnorm(12), nrow = 4, ncol = 3),
                 Z = matrix(rnorm(300), nrow = 100, ncol = 3),
                 iterations = 200)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
-
-
 }
 \references{
 ter  Braak C. J. F., and Vrugt J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing http://dx.doi.org/10.1007/s11222-008-9104-9
 }
 \seealso{
-\code{\link{DE}}
+\code{\link{runMCMC}}, \code{\link{DE}}
 }
 \author{
 Francesco Minunno and Stefan Paul

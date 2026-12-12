@@ -7,8 +7,8 @@
 #' @param lower vector with lower prior limits
 #' @param upper vector with upper prior limits
 #' @param best vector with best prior values
-#' @param names optional vector with parameter names
-#' @param parallel parallelization option. Default is F. Other options include T, or "external". See details.
+#' @param names optional vector with parameter names; must have one entry per parameter, otherwise an error is given
+#' @param parallel parallelization option. Default is F. Other options include T or "auto" (n-1 of the n detected cores), a number of cores (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or "external". See details.
 #' @param parallelOptions list containing three lists.
 #' * First, "packages" determines the R packages necessary to run the likelihood function.
 #' * Second, "variables" - the objects in the global environment needed to run the likelihood function and 
@@ -27,6 +27,8 @@
 #' * parallel = T attempts to parallelize likelihood via a standard R socket cluster using the \code{\link{generateParallelExecuter}} function. By default, of the N cores detected on the computer, N-1 cores are requested. Alternatively, you can provide a integer number to parallel, specifying the cores reserved for the cluster. When the cluster is created, a copy of your workspace, including DLLs and objects are exported to the cluster workers. As this approach can be highly inefficient, it is recommended to explicitly specify the packages, objects and DLLs to export using parallelOptions. Using parallel = T requires that the function to be parallelized is well encapsulated, i.e. can run in parallel on a shared memory / shared hard disk machine in parallel without interfering with each other. 
 #' 
 #' If automatic parallelization is not possible (e.g., because dlls are not thread-safe or write to shared disk), and only in this case, you should specify parallel = "external". In this case, it is assumed that the likelihood is programmed to accept a matrix with parameters as columns and the different model runs as rows. The user can then choose whether and how to parallelize this function. This option provides optimal flexibility for the user, especially regarding complicated parallel architectures or shared memory issues.
+#'
+#' For errors and non-finite values of the likelihood, see the details of \code{\link{createLikelihood}}; for the prior, see the note in \code{\link{createPrior}}.
 #'
 #' For more details on parallelization, make sure to read both vignettes, especially the section on likelihood in the main vignette and the section on parallelization in the vignette on interfacing models.
 #' 
@@ -93,6 +95,7 @@ createBayesianSetup <- function(likelihood,
     likelihoodClass = likelihood
   } else if ("function" %in% class(likelihood)) {
     likelihoodClass = createLikelihood(likelihood, parallel = parallel, parallelOptions = parallelOptions, catchDuplicates = catchDuplicates)
+    if (identical(parallel, "auto")) parallel = TRUE # the samplers compare parallel with TRUE; "auto" left DEzs and DREAMzs serial
   } else {
     stop("likelihood must be an object of class likelihood or a function")
   }

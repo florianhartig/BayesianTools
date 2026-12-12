@@ -1,18 +1,20 @@
 #' Creates a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering
+#' @description Usually run through \code{\link{runMCMC}} with sampler = "Metropolis" (or "AM", "DR", "DRAM"), which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
+#' @seealso \code{\link{runMCMC}}
 #' @author Florian Hartig
 #' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 
 #' @param settings a list of settings - possible options follow 
 #' @param startValue startValue for the MCMC and optimization (if optimize = T). If not provided, the sampler will attempt to obtain the startValue from the bayesianSetup
 #' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling
 #' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}})
-#' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(mcmcSampler$settings$DRlevels -1)
+#' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(DRlevels - 1)).
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param consoleUpdates integer, determines the frequency with which sampler progress is printed to the console
 #' @param adapt logical, determines whether an adaptive algorithm should be implemented. Default in runMCMC() is FALSE (TRUE for AM and DRAM); a direct call of Metropolis() without settings uses adapt = TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.
 #' @param adaptationInterval integer, determines the interval  of the adaption if adapt = TRUE.
 #' @param adaptationNotBefore integer, determines the start value for the adaption if adapt = TRUE. For a new run, burnin must be smaller than adaptationNotBefore.
-#' @param DRlevels integer, determines the number of levels for a delayed rejection sampler. Default is 1, which means no delayed rejection is used.
+#' @param DRlevels integer, determines the number of levels for a delayed rejection sampler. Default is 1, which means no delayed rejection is used; at most 2 levels are implemented.
 #' @param temperingFunction function to implement simulated tempering in the algorithm. The function describes how the acceptance rate will be influenced in the course of the iterations.
 #' @param gibbsProbabilities vector that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).
 #' @param message logical, determines whether the sampler's progress should be printed

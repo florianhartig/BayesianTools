@@ -1,7 +1,7 @@
 # TODO - implement WAIC as AIC, can look at https://github.com/jrnold/mcmcStats/blob/master/R/waic.R, check against http://finzi.psych.upenn.edu/library/blmeco/html/WAIC.html, https://cran.r-project.org/web/packages/loo/index.html, http://stats.stackexchange.com/questions/173128/watanabe-akaike-widely-applicable-information-criterion-waic-using-pymc
 
 
-#' calculates the WAIC 
+#' Calculates the WAIC 
 #' @author Florian Hartig
 #' @param bayesianOutput an object of class BayesianOutput. Must implement a log-likelihood density function that can return point-wise log-likelihood values ("sum" argument).
 #' @param numSamples the number of samples to calculate the WAIC
@@ -18,13 +18,12 @@
 #' \deqn{lppd = \sum_{i=1}^n \log \left(\frac{1}{S} \sum_{s=1}^S p(y_i | \theta^s)\right)}
 #' 
 #'
-#' The value of \eqn{p_WAIC} can be calculated in two ways, the method used is determined by the
-#' \code{method} argument.
+#' The value of \eqn{p_WAIC} can be calculated in two ways. WAIC() returns a list with both results (WAIC1, WAIC2), the lppd and both penalties (pWAIC1, pWAIC2).
 #'
 #' Method 1 is defined as,
-#' \deqn{p_{WAIC1} = 2 \sum_{i=1}^{n} (\log (\frac{1}{S} \sum_{s=1}^{S} p(y_i \ \theta^s)) - \frac{1}{S} \sum_{s = 1}^{S} \log p(y_i | \theta^s))}
+#' \deqn{p_{WAIC1} = 2 \sum_{i=1}^{n} (\log (\frac{1}{S} \sum_{s=1}^{S} p(y_i | \theta^s)) - \frac{1}{S} \sum_{s = 1}^{S} \log p(y_i | \theta^s))}
 #' Method 2 is defined as,
-#' \deqn{p_{WAIC2} = 2 \sum_{i=1}^{n} V_{s=1}^{S} (\log p(y_i | \theta^s))}
+#' \deqn{p_{WAIC2} = \sum_{i=1}^{n} V_{s=1}^{S} (\log p(y_i | \theta^s))}
 #' where  \eqn{V_{s=1}^{S}} is the sample variance.
 #' 
 #' @references

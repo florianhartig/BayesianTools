@@ -215,7 +215,7 @@ Algorithms in the BayesianTools package can make use of parallel computing if th
 
 Here are some more details about the parallelization.
 
-#### 1. In-build parallelization:
+#### 1. Built-in parallelization:
 
 In-built parallelizing is the easiest way to use parallel computing. The "parallel" argument allows you to select the number of cores to use for parallelization. Alternatively, TRUE or "auto" will use all available cores except one. Now the proposals are evaluated in parallel. Technically, the built-in parallelization uses an R cluster to evaluate the posterior density function. The input to the parallel function is a matrix where each column represents a parameter and each row represents a proposal. This allows the proposals to be evaluated in parallel. For samplers that evaluate only one proposal at a time (namely the Metropolis-based algorithms and DE/DREAM without the 'zs' extension, apart from their start population), parallelization cannot be used.
 
@@ -344,7 +344,7 @@ This information can be passed by first creating an extra object, via `createPri
 
 You have 4 options to create a prior
 
-#### Set min/max values
+#### Set lower/upper values
 
 A bounded flat prior and the corresponding sampling function will be created
 
@@ -365,7 +365,7 @@ These cover many cases. Note that the beta prior is defined on [0,1] by default;
 When creating a user-defined prior, the following information can/should be passed to `createPrior`
 
 -   A log density function, as a function of a parameter vector x, same syntax as the likelihood
--   Additionally, you should consider providing a function that samples from the prior, because many samplers (SMC, DE, DREAM) can make use of this function for initial conditions. If you use one of the pre-defined priors, the sampling function is already implemented. If you provide a density and finite lower / upper, but no sampler, createPrior() draws from the density by SMC, which needs many (typically 10^5 to 5*10^5) density evaluations at the first draw; provide a sampler for slow densities
+-   Additionally, you should consider providing a function that samples from the prior, because many samplers (SMC, DE, DREAM) can make use of this function for initial conditions. If you use one of the pre-defined priors, the sampling function is already implemented. If you provide a density and finite lower / upper, but no sampler, createPrior() draws from the density by SMC, which evaluates the density about 60 to 500 times for each of 1000 particles at the first draw (see `?createPrior`); provide a sampler for slow densities
 -   lower / upper boundaries (can be set on top of any prior, to create truncation)
 -   Additional info - best values, names of the parameters, ...
 
@@ -504,7 +504,7 @@ plot(out)
 
 The BT package implements two differential evolution MCMCs. When in doubt, use the DEzs option.
 
-The first is the normal DE MCMC, according to Ter Braak, Cajo JF. "A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces". Statistics and Computing 16.3 (2006): 239-249. This sampler runs multiple chains in parallel (but not in the sense of parallel computing). The main difference to the Metropolis based algorithms is the generation of the proposal. In general, all samplers use the current position of the chain and add a step in the parameter space to generate a new proposal. While in the Metropolis based sampler this step is usually drawn from a multivariate normal distribution (but any distribution is possible), the DE sampler uses the current position of two other chains to generate the step for each chain. For successful sampling, at least `2*d` chains, where `d` is the number of parameters, must be run in parallel.
+The first is the normal DE MCMC, according to Ter Braak, Cajo JF. "A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces". Statistics and Computing 16.3 (2006): 239-249. This sampler runs multiple chains in parallel (but not in the sense of parallel computing). The main difference to the Metropolis based algorithms is the generation of the proposal. In general, all samplers use the current position of the chain and add a step in the parameter space to generate a new proposal. While in the Metropolis based sampler this step is usually drawn from a multivariate normal distribution (but any distribution is possible), the DE sampler uses the current position of two other chains to generate the step for each chain. For successful sampling, more internal chains than parameters must be run in parallel; the default is `3*d` internal chains, where `d` is the number of parameters (see `?DE`).
 
 ```{r, results = 'hide', eval = F}
 settings <- list(iterations = iter,  message = FALSE)

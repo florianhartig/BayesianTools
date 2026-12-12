@@ -25,3 +25,4 @@ Creates a DHARMa object
 \author{
 Tankred Ott
 }
+\keyword{internal}

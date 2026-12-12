@@ -2,7 +2,7 @@
 % Please edit documentation in R/WAIC.R
 \name{WAIC}
 \alias{WAIC}
-\title{calculates the WAIC}
+\title{Calculates the WAIC}
 \usage{
 WAIC(bayesianOutput, numSamples = 1000, ...)
 }
@@ -14,7 +14,7 @@ WAIC(bayesianOutput, numSamples = 1000, ...)
 \item{...}{optional values to be passed on the the getSample function}
 }
 \description{
-calculates the WAIC
+Calculates the WAIC
 }
 \details{
 The WAIC is constructed as
@@ -24,13 +24,12 @@ The lppd (log pointwise predictive density), defined in Gelman et al., 2013, eq.
 
 \deqn{lppd = \sum_{i=1}^n \log \left(\frac{1}{S} \sum_{s=1}^S p(y_i | \theta^s)\right)}
 
-The value of \eqn{p_WAIC} can be calculated in two ways, the method used is determined by the
-\code{method} argument.
+The value of \eqn{p_WAIC} can be calculated in two ways. WAIC() returns a list with both results (WAIC1, WAIC2), the lppd and both penalties (pWAIC1, pWAIC2).
 
 Method 1 is defined as,
-\deqn{p_{WAIC1} = 2 \sum_{i=1}^{n} (\log (\frac{1}{S} \sum_{s=1}^{S} p(y_i \ \theta^s)) - \frac{1}{S} \sum_{s = 1}^{S} \log p(y_i | \theta^s))}
+\deqn{p_{WAIC1} = 2 \sum_{i=1}^{n} (\log (\frac{1}{S} \sum_{s=1}^{S} p(y_i | \theta^s)) - \frac{1}{S} \sum_{s = 1}^{S} \log p(y_i | \theta^s))}
 Method 2 is defined as,
-\deqn{p_{WAIC2} = 2 \sum_{i=1}^{n} V_{s=1}^{S} (\log p(y_i | \theta^s))}
+\deqn{p_{WAIC2} = \sum_{i=1}^{n} V_{s=1}^{S} (\log p(y_i | \theta^s))}
 where  \eqn{V_{s=1}^{S}} is the sample variance.
 }
 \note{

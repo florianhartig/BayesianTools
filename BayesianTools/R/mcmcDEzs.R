@@ -1,6 +1,7 @@
 #TODO: long-term - consider combinining DE and DE.ZS
 
 #' Differential-Evolution MCMC zs
+#' @description Differential-Evolution MCMC with sampling from past states and snooker update (ter Braak & Vrugt, 2008). Usually run through \code{\link{runMCMC}} with sampler = "DEzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from
 #' @param settings list with parameter settings
@@ -11,7 +12,7 @@
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param f scaling factor for gamma
-#' @param parallel logical, determines weather parallel computing should be attempted (see details)
+#' @param parallel whether parallel computing should be attempted: FALSE, TRUE, a number of cores or "external" (see details)
 #' @param pGamma1 probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)
 #' @param eps.mult multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)
 #' @param eps.add additive random term: standard deviation of a normal term added to each dimension of the proposal
@@ -19,8 +20,8 @@
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @references ter  Braak C. J. F., and Vrugt J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing http://dx.doi.org/10.1007/s11222-008-9104-9 
 #' @export
-#' @example /inst/examples/DEfamilyHelp.R
-#' @seealso \code{\link{DE}}
+#' @example /inst/examples/DEzsHelp.R
+#' @seealso \code{\link{runMCMC}}, \code{\link{DE}}
 #' @details For parallel computing, the likelihood density in the bayesianSetup needs to be parallelized, i.e., it needs to be able to operate on a matrix of proposals
 #' 
 #' For blockUpdate the first element in the list determines the type of blocking.

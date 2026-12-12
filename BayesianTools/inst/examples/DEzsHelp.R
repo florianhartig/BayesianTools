@@ -9,9 +9,9 @@ settings = list(iterations = 200)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
 
-# DE family samplers are population MCMCs that run a number of internal chains
-# in parallel. Here examples how to change the internal chains
-# note that internal chains can be executedi n parallel
+# DEzs is a population MCMC that runs a number of internal chains (default: 3).
+# Here we change the number of internal chains to 4, sampled from the prior.
+# Note that internal chains can be executed in parallel
 settings = list(startValue = 4, iterations = 200)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
@@ -23,15 +23,12 @@ settings = list(startValue = matrix(rnorm(12), nrow = 4, ncol = 3),
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
 
-# In the DE sampler family with Z matrix, the previous chains are written in 
-# a common matrix, from which proposals are generated. Per default this matrix
-# is started with samples from the prior, but we can change this. Often useful
-# to improve sampler convergence, 
-# see  https://github.com/florianhartig/BayesianTools/issues/79
+# In DEzs, the previous states of the chains are written in a common matrix Z, 
+# from which proposals are generated. Per default this matrix is started with 
+# samples from the prior, but we can change this. Often useful to improve 
+# sampler convergence, see https://github.com/florianhartig/BayesianTools/issues/79
 settings = list(startValue = matrix(rnorm(12), nrow = 4, ncol = 3),
                 Z = matrix(rnorm(300), nrow = 100, ncol = 3),
                 iterations = 200)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 summary(out)
-
-
