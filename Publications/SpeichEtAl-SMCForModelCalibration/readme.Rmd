@@ -17,7 +17,7 @@ set.seed(123)
 
 **Summary:** This folder documents the scripts used to generate the simulations described in the manuscript “Sequential Monte-Carlo algorithms for Bayesian model calibration – a review and method comparison” by M. Speich, C.F. Dormann and F. Hartig, Ecological Modelling 455 (2021) 109608, https://doi.org/10.1016/j.ecolmodel.2021.109608.
 
-## Update (December 2026): corretion of SMC mutation step with tempering
+## Update (December 2026): correction of SMC mutation step with tempering
 
 The algorithm in the paper defines the mutation step as accepting moves with the Metropolis ratio of the posterior p(θ|y) (Section 1). We later realized that this is not always optimal. In an SMC with tempering, the moves must instead leave the current intermediate distribution p0(θ)^(1−β) p(θ|y)^β invariant, i.e. be accepted with the ratio of that distribution. With the posterior ratio, the particles are moved towards the posterior too early, and the final sample is too narrow. In addition, the code used for the paper (commit 84980d1) did not reorder the stored posterior values after the last resampling.
 
