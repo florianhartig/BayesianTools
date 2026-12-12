@@ -28,7 +28,7 @@ Console output (#331)
 
 Other
 
-- .Rbuildignore: the patterns vignettes/*.R and vignettes/*.html are now anchored regular expressions; the first also excluded vignettes/PracticalTutorial.Rmd, which is now excluded explicitly, so the package tarball is unchanged.
+- The vignette "Practical examples fitting models with Bayesian Tools" (linear regression and linear mixed model) is now part of the package; the pattern vignettes/*.R in .Rbuildignore, a regular expression, had excluded it from the package by mistake.
 
 # BayesianTools 0.2.0
 
