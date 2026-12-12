@@ -7,12 +7,12 @@ test_that("createBetaPrior is normalised on [lower, upper] (#293)", {
 })
 
 test_that("createBetaPrior checks all bounds (#293)", {
-  expect_error(createBetaPrior(2, 3, lower = c(0, 1), upper = c(1, 0)), "wrong values")
+  expect_error(createBetaPrior(2, 3, lower = c(0, 1), upper = c(1, 0)), "lower must be smaller than upper")
 })
 
 test_that("checkStart checks a start vector (#293)", {
   pr <- createUniformPrior(c(0, 0, 0), c(1, 1, 1))
-  expect_warning(pr$checkStart(c(5, 5, 5)), "Start values outside prior range")
+  expect_error(pr$checkStart(c(5, 5, 5)), "Start values outside the prior range") # #329: error instead of warning
   expect_silent(pr$checkStart(c(0.5, 0.5, 0.5)))
   # a single number that is not a parameter vector (e.g. number of DE chains) is not checked as a start value
   expect_silent(pr$checkStart(3))
@@ -22,7 +22,7 @@ test_that("runMCMC does not check a number of DE chains as start value (#293)", 
   skip_on_cran()
   bs1 <- createBayesianSetup(function(x) dnorm(x, 0.5, log = TRUE), lower = 0, upper = 1)
   expect_silent(runMCMC(bs1, "DE", settings = list(startValue = 3, iterations = 30, message = FALSE)))
-  expect_warning(runMCMC(bs1, "Metropolis", settings = list(startValue = 3, iterations = 30, message = FALSE)), "Start values outside prior range")
+  expect_error(runMCMC(bs1, "Metropolis", settings = list(startValue = 3, iterations = 30, message = FALSE)), "Start values outside the prior range")
 })
 
 test_that("DE family accepts an integer number of chains and Z rows", {

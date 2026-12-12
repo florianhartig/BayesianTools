@@ -27,7 +27,7 @@ summary.smcSamplerList <- function(object, printCorrelation = FALSE, ...){
 #' @describeIn print.smcSampler print for a list of SMC samplers
 #' @export
 print.smcSamplerList <- function(x, ...){
-  print("smcSamplerList - you can use the following methods to summarize, plot or reduce this class:")
+  cat("smcSamplerList - you can use the following methods to summarize, plot or reduce this class:\n")
   print(methods(class ="smcSamplerList"))
 }
 

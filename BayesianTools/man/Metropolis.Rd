@@ -42,7 +42,7 @@ Metropolis(
 
 \item{temperingFunction}{function to implement simulated tempering in the algorithm. The function describes how the acceptance rate will be influenced in the course of the iterations.}
 
-\item{gibbsProbabilities}{vector that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).}
+\item{gibbsProbabilities}{vector with one entry per parameter that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }

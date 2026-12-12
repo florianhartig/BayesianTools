@@ -30,7 +30,7 @@ createLikelihood(
 Creates a standardized likelihood class
 }
 \details{
-Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see \link{WAIC}). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught, and with parallel evaluation a likelihood returning more than one value is not detected.
+Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see \link{WAIC}). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
 }
 \examples{
 # data comes from normal distribution 

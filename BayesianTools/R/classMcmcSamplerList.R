@@ -29,7 +29,7 @@ summary.mcmcSamplerList <- function(object, printCorrelation = "auto", ...){
 #' @describeIn print.mcmcSampler prints the available methods for a list of MCMC samplers
 #' @export
 print.mcmcSamplerList <- function(x, ...){
-  print("mcmcSamplerList - you can use the following methods to summarize, plot or reduce this class:")
+  cat("mcmcSamplerList - you can use the following methods to summarize, plot or reduce this class:\n")
   print(methods(class ="mcmcSamplerList"))
 }
 

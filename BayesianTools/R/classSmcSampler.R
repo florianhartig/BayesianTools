@@ -45,7 +45,7 @@ plot.smcSampler<- function(x, ...){
 #' @method print smcSampler
 #' @export
 print.smcSampler <- function(x, ...){
-  print("smcSampler - you can use the following methods to summarize, plot or reduce this class:")
+  cat("smcSampler - you can use the following methods to summarize, plot or reduce this class:\n")
   print(methods(class ="smcSampler"))
 }
 
