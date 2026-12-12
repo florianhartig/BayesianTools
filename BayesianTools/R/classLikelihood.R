@@ -8,7 +8,7 @@
 #' @param parallelOptions a list with the elements "packages" (the R packages necessary to run the likelihood function), "variables" (the objects in the global environment needed to run the likelihood function) and "dlls" (for details see [createBayesianSetup]).
 #' 
 #' @param sampler sampler
-#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught, and with parallel evaluation a likelihood returning more than one value is not detected.
+#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
 #' @seealso \code{\link{likelihoodIidNormal}} \cr
 #'          \code{\link{likelihoodAR1}} \cr
 #' @example /inst/examples/createLikelihoodHelp.R
@@ -18,6 +18,8 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
   
   # check if point-wise likelihood available
   pwLikelihood = if ("sum" %in% names(as.list(args(likelihood)))) TRUE else FALSE
+  
+  multiValueError <- function(returned) stop("The likelihood must return a single value (the summed log-likelihood) per parameter vector, but returned ", returned, ". If point-wise values are needed (e.g. for WAIC), give the likelihood an argument sum = TRUE and return point-wise values only for sum = FALSE (see ?WAIC).", call. = FALSE)
   
   catchingLikelihood <- function(x, ...){
     out <- tryCatch(
@@ -34,7 +36,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       return(-Inf)
     }
         )
-    if (length(out) > 1 && !isFALSE(list(...)$sum)) stop("The likelihood must return a single value (the summed log-likelihood), but returned ", length(out), " values. If point-wise values are needed (e.g. for WAIC), give the likelihood an argument sum = TRUE and return point-wise values only for sum = FALSE (see ?WAIC).")
+    if (length(out) > 1 && !isFALSE(list(...)$sum)) multiValueError(paste(length(out), "values"))
     return(out)
   }
 
@@ -55,9 +57,11 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       # a single row is evaluated serially with error catching, as a vector was before the posterior kept matrix input
       if (parallel == T && nrow(x) == 1) return(catchingLikelihood(x[1, ], ...))
       evaluate <- function(m, ...){
-        if (parallel == "external") likelihood(m, ...)
+        res <- if (parallel == "external") likelihood(m, ...)
         else if (parallel == T) parallelLikelihood(m, ...)
         else apply(m, 1, catchingLikelihood, ...)
+        if (length(res) != nrow(m) && !isFALSE(list(...)$sum)) multiValueError(paste(length(res), if (length(res) == 1) "value for" else "values for", nrow(m), "parameter vectors")) # fixes #329 for parallel evaluation
+        res
       }
       if(catchDuplicates == TRUE && !isFALSE(list(...)$sum)){ # pointwise values (sum = FALSE) are a matrix and are not copied
         # evaluate unique rows only and copy the values to duplicates by the first occurrence (#313);

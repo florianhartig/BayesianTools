@@ -38,6 +38,7 @@ createProposalGenerator <- function(
   
   if(is.null(otherDistribution)) numberOfParameters = max(1,nrow(covariance)) 
   else numberOfParameters = length(otherDistributionLocation)
+  if(!is.null(gibbsProbabilities) && length(gibbsProbabilities) != numberOfParameters) stop("gibbsProbabilities must have one entry per parameter (", numberOfParameters, "), but has ", length(gibbsProbabilities)) # fixes #329
   
   if(is.null(method) | numberOfParameters < 2){
     covarianceDecomp = NULL

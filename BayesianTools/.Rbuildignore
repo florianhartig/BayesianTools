@@ -2,8 +2,8 @@
 ^_pkgdown\.yml$
 ^CRAN.md
 tests/testthat/Rplots.pdf
-vignettes/*.R
-vignettes/*.html
+^vignettes/.*\.R$
+^vignettes/.*\.html$
 ^doc$
 ^Meta$
 ^pkgdown$

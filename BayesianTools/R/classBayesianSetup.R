@@ -95,10 +95,10 @@ createBayesianSetup <- function(likelihood,
     likelihoodClass = likelihood
   } else if ("function" %in% class(likelihood)) {
     likelihoodClass = createLikelihood(likelihood, parallel = parallel, parallelOptions = parallelOptions, catchDuplicates = catchDuplicates)
-    if (identical(parallel, "auto")) parallel = TRUE # the samplers compare parallel with TRUE; "auto" left DEzs and DREAMzs serial
   } else {
     stop("likelihood must be an object of class likelihood or a function")
   }
+  if (identical(parallel, "auto")) parallel = TRUE # the samplers compare parallel with TRUE; "auto" left DEzs and DREAMzs serial
   pwLikelihood = likelihoodClass$pwLikelihood
   
   # GET NUMBER OF PARAMETERS
@@ -113,7 +113,7 @@ createBayesianSetup <- function(likelihood,
   if (is.null(plotBest)) plotBest <- priorClass$best
   
   if (is.null(plotLower) | is.null(plotUpper) | is.null(plotBest))
-    print("Info is missing upper/lower/best. This can cause plotting and sensitivity analysis functions to fail. If you want to use those functions provide (plot)upper/lower/best either in createBayesianSetup or prior")
+    message("Info is missing upper/lower/best. This can cause plotting and sensitivity analysis functions to fail. If you want to use those functions provide (plot)upper/lower/best either in createBayesianSetup or prior")
   
   # CHECK NAMES
   if (is.null(names)) {
@@ -121,7 +121,7 @@ createBayesianSetup <- function(likelihood,
     else if (!is.null(likelihoodClass$parNames)) names = likelihoodClass$parNames
     else if (numPars > 0) names = paste("par", 1:numPars)
   }
-  if (!is.null(names) && length(names) != numPars) stop("names has ", length(names), " entries, but the model has ", numPars, " parameters.")
+  if (!is.null(names) && length(names) != numPars) stop("names has ", length(names), if (length(names) == 1) " entry" else " entries", ", but the model has ", numPars, if (numPars == 1) " parameter." else " parameters.")
   
   # CONSTRUCT OUTPUT
   info <- list(priorLower = priorClass$lower, priorUpper = priorClass$upper, priorBest = priorClass$best,

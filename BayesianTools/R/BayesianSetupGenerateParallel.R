@@ -112,7 +112,7 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
 #       if(! is.null(dim(res))) res = t(res) # to have results row-wise if multiple results are returned
 #       return(res)
 #    }
-    message("parallel function execution created with", cores, "cores.")
+    message("parallel function execution created with ", cores, " cores.")
     
   } 
   
@@ -120,16 +120,18 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+# fixes #199: the cluster stored in a BayesianSetup is invalid in a new R session (or after stopParallel());
+# a continued run then creates a new cluster with the same number of cores and the same parallelOptions
+renewParallelSetup <- function(setup){
+  cl <- setup$likelihood$cl
+  if(!inherits(cl, "cluster")) return(setup)
+  # a connection number may be reused in a new session, so its conn_id is compared as well
+  valid <- tryCatch(all(vapply(cl, function(n) identical(attr(getConnection(as.integer(n$con)), "conn_id"), attr(n$con, "conn_id")), NA)), error = function(e) FALSE)
+  if(valid) return(setup)
+  message("BayesianTools: the cluster for the parallel likelihood is no longer available (e.g. in a new R session); creating a new one.")
+  env <- environment(setup$likelihood$density)
+  setup$likelihood <- createLikelihood(env$likelihood, names = env$names, parallel = length(cl), catchDuplicates = env$catchDuplicates,
+                                       sampler = env$sampler, parallelOptions = env$parallelOptions)
+  setup$posterior <- createPosterior(setup$prior, setup$likelihood)
+  return(setup)
+}

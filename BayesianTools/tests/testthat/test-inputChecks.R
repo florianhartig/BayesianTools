@@ -1,0 +1,129 @@
+context("Input checks and console output (#329, #331, #199)")
+
+ll2 <- function(x) sum(dnorm(x, log = TRUE))
+
+test_that("prior constructors reject invalid parameters (#329)", {
+  expect_error(createBetaPrior(a = -1, b = 2), "a and b must be positive")
+  expect_error(createBetaPrior(a = 1, b = 2, lower = 1, upper = 1), "lower must be smaller than upper")
+  expect_error(createUniformPrior(lower = 1, upper = 1), "lower must be smaller than upper")
+  expect_error(createTruncatedNormalPrior(mean = 0, sd = 0, lower = -1, upper = 1), "sd must be positive")
+  expect_error(createTruncatedNormalPrior(mean = 0, sd = 1, lower = 1, upper = -1), "lower must be smaller than upper")
+  expect_silent(createTruncatedNormalPrior(mean = 0, sd = c(1, 2), lower = -1, upper = 1))
+})
+
+test_that("runMCMC rejects invalid nrChains (#329)", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  for (n in list(0, -1, 1.5, "2")) expect_error(runMCMC(bs, settings = list(nrChains = n, iterations = 30, message = FALSE)), "nrChains must be a positive whole number")
+})
+
+test_that("start values outside the prior give an error (#329)", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  expect_error(runMCMC(bs, "Metropolis", settings = list(startValue = c(20, 0), iterations = 30, message = FALSE)), "Start values outside the prior range")
+  expect_error(runMCMC(bs, "DEzs", settings = list(startValue = rbind(c(0, 0), c(20, 0), c(1, 1)), iterations = 30, message = FALSE)), "row\\(s\\) 2 of startValue")
+})
+
+test_that("gibbsProbabilities of wrong length give an error (#329)", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  expect_error(runMCMC(bs, "Metropolis", settings = list(gibbsProbabilities = c(1, 1, 1), iterations = 30, message = FALSE)), "gibbsProbabilities must have one entry per parameter \\(2\\), but has 3")
+})
+
+test_that("a run stops if no sample has a finite posterior (#329)", {
+  bs <- createBayesianSetup(function(x) NaN, lower = c(-5, -5), upper = c(5, 5))
+  for (s in c("Metropolis", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk")){
+    expect_error(suppressMessages(runMCMC(bs, s, settings = list(iterations = 60, optimize = FALSE, message = FALSE))), "not finite for any recorded sample", info = s)
+  }
+  # start values with posterior -Inf are allowed: the chain can move to finite values
+  bs2 <- createBayesianSetup(function(x) if (all(abs(x) < 0.05)) -Inf else ll2(x), lower = c(-5, -5), upper = c(5, 5))
+  set.seed(1)
+  out <- runMCMC(bs2, "Metropolis", settings = list(startValue = c(0, 0), iterations = 300, optimize = FALSE, message = FALSE))
+  expect_true(all(is.finite(out$chain[-1, "LP"])))
+})
+
+test_that("a likelihood returning several values gives an error with matrix evaluation (#329)", {
+  ll <- function(x) if (is.matrix(x)) cbind(x[, 1], x[, 2]) else x
+  bs <- createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5), parallel = "external")
+  expect_error(runMCMC(bs, settings = list(iterations = 60, message = FALSE)), "returned 6 values for 3 parameter vectors")
+  l <- createLikelihood(function(x) x[, 1][1], parallel = "external", catchDuplicates = FALSE)
+  expect_error(l$density(rbind(c(0, 0), c(1, 1))), "returned 1 value for 2 parameter vectors")
+})
+
+test_that("a likelihood returning several values gives an error with a cluster (#329)", {
+  skip_on_cran()
+  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = c(-5, -5), upper = c(5, 5), parallel = 2)
+  on.exit(stopParallel(bs))
+  expect_error(withCallingHandlers(runMCMC(bs, settings = list(iterations = 60, message = FALSE)),
+                                 warning = function(w) stop("unexpected warning: ", conditionMessage(w))),
+               "returned 6 values for 3 parameter vectors")
+})
+
+test_that("names of wrong length: error message in correct grammar", {
+  expect_error(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5), names = "a"), "names has 1 entry, but the model has 2 parameters")
+  expect_error(createBayesianSetup(ll2, lower = -5, upper = 5, names = c("a", "b")), "names has 2 entries, but the model has 1 parameter\\.")
+})
+
+test_that("parallel = 'auto' is converted when createBayesianSetup gets a likelihood object", {
+  l <- createLikelihood(ll2)
+  bs <- createBayesianSetup(l, lower = c(-5, -5), upper = c(5, 5), parallel = "auto")
+  expect_true(isTRUE(bs$parallel))
+})
+
+test_that("print of sampler output has no [1] and no quotes (#331)", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  out <- runMCMC(bs, settings = list(iterations = 60, message = FALSE))
+  expect_match(capture.output(print(out))[1], "^mcmcSampler - you can use")
+  outL <- runMCMC(bs, settings = list(iterations = 60, nrChains = 2, message = FALSE))
+  expect_match(capture.output(print(outL))[1], "^mcmcSamplerList - you can use")
+})
+
+test_that("Metropolis optimisation reports rounded values (#331)", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  msg <- character()
+  withCallingHandlers(capture.output(runMCMC(bs, "Metropolis", settings = list(iterations = 60, startValue = c(1, 1)))),
+                      message = function(m) {msg <<- c(msg, conditionMessage(m)); invokeRestart("muffleMessage")})
+  msg <- grep("Optimization finished", msg, value = TRUE)
+  expect_length(msg, 1)
+  num <- as.numeric(regmatches(msg, gregexpr("-?[0-9.]+(e-?[0-9]+)?", msg))[[1]])
+  expect_equal(num, signif(num, 4)) # at most 4 significant digits
+  expect_match(msg, "; ") # covariance rows separated
+})
+
+test_that("parallel message has spaces around the number of cores (#331)", {
+  skip_on_cran()
+  expect_message(bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5), parallel = 1), "created with 1 cores")
+  stopParallel(bs)
+})
+
+test_that("marginalLikelihood(method = 'Bridge') prints no iteration lines (#331)", {
+  skip_if_not_installed("bridgesampling")
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  out <- runMCMC(bs, settings = list(iterations = 1500, message = FALSE))
+  expect_silent(marginalLikelihood(out, method = "Bridge"))
+})
+
+test_that("a parallel run continues after its cluster has been stopped (#199)", {
+  skip_on_cran()
+  bs <- suppressMessages(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5), parallel = 2))
+  out <- runMCMC(bs, settings = list(iterations = 60, message = FALSE))
+  stopParallel(bs) # the stored cluster is now invalid, as in a new R session
+  cl2 <- parallel::makeCluster(2) # may take over the connection numbers of the stopped cluster
+  on.exit(parallel::stopCluster(cl2), add = TRUE)
+  expect_message(out2 <- runMCMC(out, settings = list(iterations = 60, message = FALSE)), "creating a new one")
+  on.exit(stopParallel(out2$setup), add = TRUE)
+  expect_gt(nrow(getSample(out2)), nrow(getSample(out)))
+  expect_length(out2$setup$likelihood$cl, 2)
+  # a list of chains gets one new cluster
+  outL <- runMCMC(out2$setup, settings = list(iterations = 60, nrChains = 2, message = FALSE))
+  stopParallel(out2$setup)
+  expect_message(outL2 <- runMCMC(outL, settings = list(iterations = 60, message = FALSE)), "creating a new one")
+  expect_identical(outL2[[1]]$setup$likelihood$cl, outL2[[2]]$setup$likelihood$cl)
+  stopParallel(outL2[[1]]$setup)
+})
+
+test_that("continuing a list of chains keeps the setup of each chain", {
+  b1 <- createBayesianSetup(function(x) sum(dnorm(x, -3, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  b2 <- createBayesianSetup(function(x) sum(dnorm(x, 3, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  l <- createMcmcSamplerList(list(runMCMC(b1, settings = list(iterations = 300, message = FALSE)),
+                                  runMCMC(b2, settings = list(iterations = 300, message = FALSE))))
+  l2 <- runMCMC(l, settings = list(iterations = 300, message = FALSE))
+  expect_identical(l2[[2]]$setup$likelihood, b2$likelihood)
+})

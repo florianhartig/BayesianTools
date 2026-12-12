@@ -146,14 +146,17 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   }
   
   checkPrior <- function(x = NULL, z = FALSE){
+    userValues <- !is.null(x)
     if(is.null(x)) { if(smcFallback) return(invisible()); x <- parallelSampler(1000) } # draws of the fallback sampler are inside the bounds by construction (and slow to get)
     if(is.function(x)) x <- x()
     # a single start vector is checked as a one-row matrix (#293); other non-matrix values (e.g. the number of chains or Z rows for DE / DREAM) check the prior sampler instead
     if(!z && is.numeric(x) && is.null(dim(x)) && isTRUE(length(x) == npar)) x <- matrix(x, nrow = 1)
-    if(!is.matrix(x)) { if(smcFallback) return(invisible()); x <- parallelSampler(1000) }
+    if(!is.matrix(x)) { if(smcFallback) return(invisible()); x <- parallelSampler(1000); userValues <- FALSE }
     check <- parallelDensity(x)
       if(any(is.infinite(check))) {
         if(z) warning("Z matrix values outside prior range", call. = FALSE)
+        # fixes #329 (a start value outside the prior has posterior -Inf)
+        else if(userValues) stop("Start values outside the prior range or where the prior density is zero, in row(s) ", paste(which(is.infinite(check)), collapse = ", "), " of startValue; choose start values inside the prior", call. = FALSE)
         else warning("Start values outside prior range", call. = FALSE)
       }
   }
@@ -179,6 +182,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
 createUniformPrior<- function(lower, upper, best = NULL){
   if(any(!is.finite(c(lower, upper)))) stop("createUniformPrior requires finite lower and upper bounds")
   len = getPriorLength(lower, upper)
+  if(!isTRUE(all(lower < upper))) stop("createUniformPrior: lower must be smaller than upper for all parameters; for fixed parameters, use createPrior(lower = , upper = )")
   density <- function(x){
     if (length(x) != len) stop("parameter vector does not match prior")
     else return(sum(dunif(x, min = lower, max = upper, log = T)))
@@ -207,6 +211,8 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
   len = getPriorLength(mean, sd, lower, upper)
   lower = rep(lower, length.out = len)
   upper = rep(upper, length.out = len)
+  if(any(!(sd > 0 & is.finite(sd))) || any(!is.finite(mean))) stop("createTruncatedNormalPrior: sd must be positive and finite, mean must be finite")
+  if(!isTRUE(all(lower < upper))) stop("createTruncatedNormalPrior: lower must be smaller than upper for all parameters")
   density <- function(x){
     if (length(x) != len) stop("parameter vector does not match prior")
     else return(sum(msm::dtnorm(x, mean = mean, sd = sd, lower = lower, upper = upper, log = T)))
@@ -238,7 +244,8 @@ createBetaPrior<- function(a, b, lower=0, upper=1){
   len = getPriorLength(a, b, lower, upper)
   lower = rep(lower, length.out = len)
   upper = rep(upper, length.out = len)
-  if (! all(upper > lower)) stop("wrong values in beta prior")
+  if(any(!(a > 0 & b > 0 & is.finite(a) & is.finite(b)))) stop("createBetaPrior: the shape parameters a and b must be positive and finite")
+  if(!isTRUE(all(lower < upper))) stop("createBetaPrior: lower must be smaller than upper for all parameters")
   range = upper - lower
   logRange = sum(log(range)) # Jacobian of the rescaling to [0, 1], normalises the density on [lower, upper] (#293)
   density <- function(x){

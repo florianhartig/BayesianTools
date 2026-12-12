@@ -40,7 +40,7 @@ The harmonic mean approximation, is implemented only for comparison. Note that t
 
 The third method is simply sampling from the prior. While in principle unbiased, it will only converge for a large number of samples, and is therefore numerically inefficient.
 
-The Bridge method uses bridge sampling as implemented in the R package "bridgesampling". It is potentially more exact than the Chib method, but might require more computation time. However, this may be very dependent on the sampler.
+The Bridge method uses bridge sampling as implemented in the R package "bridgesampling". It is potentially more exact than the Chib method, but might require more computation time. However, this may be very dependent on the sampler. The iteration output of bridge_sampler is not printed.
 }
 \examples{
 ##############################################################

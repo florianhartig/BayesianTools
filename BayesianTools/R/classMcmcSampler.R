@@ -35,7 +35,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
 #' @export
 #' @seealso \code{\link{getSample.mcmcSampler}}
 print.mcmcSampler <- function(x, ...){
-  print("mcmcSampler - you can use the following methods to summarize, plot or reduce this class:")
+  cat("mcmcSampler - you can use the following methods to summarize, plot or reduce this class:\n")
   print(methods(class ="mcmcSampler"))
 }
 

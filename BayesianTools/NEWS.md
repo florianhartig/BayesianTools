@@ -6,6 +6,29 @@ NOTE: for more news about the package, see https://github.com/florianhartig/Baye
 Bugfixes
 
 - marginalLikelihood(method = "Chib"): the acceptance probabilities used the likelihood ratio instead of the posterior ratio (Chib & Jeliazkov 2001), which biased the log marginal likelihood for informative priors and for bounded priors when proposals fell outside the bounds; with flat priors and no proposals outside the bounds, results are unchanged (#104).
+- runMCMC(): continuing a run with a parallel BayesianSetup failed with "invalid connection" in a new R session or after stopParallel(); a new cluster with the same number of cores is now created (#199).
+- createBayesianSetup(parallel = "auto") with a likelihood object (createLikelihood()) left parallel as "auto", so DEzs and DREAMzs ran serially.
+
+Input checks (#329)
+
+- createBetaPrior(), createUniformPrior() and createTruncatedNormalPrior() give an error for invalid parameters (shape parameters not positive, sd not positive, lower not smaller than upper) instead of returning a prior that failed later. This includes createBayesianSetup(lower, upper) with lower == upper for a parameter, where the prior density was NaN everywhere; createPrior() still accepts lower == upper.
+- runMCMC(): nrChains that is not a positive whole number gives an error; nrChains = 0 ran one chain.
+- runMCMC(): start values given in settings that lie outside the prior give an error instead of a warning; Metropolis then printed an error from Matrix::nearPD and returned a chain stuck at the start value.
+- runMCMC() with the MCMC samplers (not SMC): a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere) ends with an error instead of returning a chain of -Inf.
+- Metropolis: gibbsProbabilities with a length different from the number of parameters gives a clear error.
+- A likelihood that returns more than one value per parameter vector now gives the clear error also with parallel = TRUE, a number of cores or "external", instead of warnings or a wrong chain.
+
+Console output (#331)
+
+- createBayesianSetup(parallel = n): the message now reads "parallel function execution created with n cores."
+- print() of mcmcSampler, mcmcSamplerList, smcSampler and smcSamplerList objects no longer prints the header line with [1] and quotes.
+- Metropolis with optimize = TRUE reports the new start values and the covariance with 4 significant digits, covariance rows separated by ";".
+- marginalLikelihood(method = "Bridge") no longer prints the iteration lines of bridgesampling::bridge_sampler().
+- The error for names of wrong length in createBayesianSetup() uses singular and plural correctly, and the note about missing upper/lower/best is a message instead of print() output.
+
+Other
+
+- The vignette "Practical examples fitting models with Bayesian Tools" (linear regression and linear mixed model) is now part of the package; the pattern vignettes/*.R in .Rbuildignore, a regular expression, had excluded it from the package by mistake.
 
 # BayesianTools 0.2.0
 

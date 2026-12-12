@@ -164,3 +164,10 @@ rescale <- function (x, from, to) {
 }
 
 
+
+# fixes #329: a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere)
+# returned a chain of -Inf; chain: matrix (Metropolis) or list of matrices with column "LP"
+checkFinitePosterior <- function(chain){
+  lp <- if (is.matrix(chain)) chain[, "LP"] else unlist(lapply(chain, function(x) x[, "LP"]))
+  if(length(lp) > 0 && !any(is.finite(lp))) stop("The posterior density was not finite for any recorded sample. Check that the likelihood returns finite values for parameters inside the prior, or choose other start values.", call. = FALSE)
+}
