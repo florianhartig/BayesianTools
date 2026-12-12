@@ -9,7 +9,7 @@ mergeChains(l, ...)
 \arguments{
 \item{l}{a list with objects that can be accessed with \code{\link{getSample}}}
 
-\item{...}{arguments to be passed on to \code{\link{getSample}}}
+\item{...}{arguments to be passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
 a matrix

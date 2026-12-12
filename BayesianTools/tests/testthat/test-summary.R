@@ -47,7 +47,7 @@ test_that("MAP(), DIC(), WAIC() and plotTimeSeriesResults(prior = TRUE) work for
 test_that("summary() invisibly returns the printed values (#168)", {
   out <- runMCMC(bsSum, "Metropolis", list(iterations = 2000, message = FALSE))
   capture.output(expect_invisible(s <- summary(out)))
-  expect_named(s, c("sampler", "chains", "iterations", "rejectionRate", "effectiveSize", "runtime",
+  expect_named(s, c("sampler", "chains", "iterations", "rows", "recorded", "rejectionRate", "effectiveSize", "runtime",
                     "parameters", "DIC", "convergence", "correlations"))
   expect_equal(s$parameters[, "median"], apply(getSample(out), 2, median))
   expect_equal(s$DIC, DIC(out)$DIC)
@@ -102,13 +102,13 @@ test_that("summary() of SMC output reports the MCMC parameter table (#127)", {
 test_that("summary() works with one recorded row per chain", {
   one <- runMCMC(bsSum, "Metropolis", list(iterations = 100, burnin = 99, message = FALSE))
   expect_equal(nrow(getSample(one)), 1)
-  expect_output(s <- summary(one), "Iterations per chain:  1")
+  expect_output(s <- summary(one), "Samples per chain: 1 (rows 1 to 1, iterations 100 to 100)", fixed = TRUE)
   expect_true(is.na(s$rejectionRate))
   expect_true(is.na(s$effectiveSize))
   expect_output(s <- summary(createMcmcSamplerList(list(one, one))), "fewer than 2 samples")
   expect_true(is.na(s$convergence))
   oneDE <- runMCMC(bsSum, "DEzs", list(iterations = 30, burnin = 27, message = FALSE))
-  expect_output(summary(oneDE), "Iterations per chain:  1")
+  expect_output(summary(oneDE), "Samples per chain: 1 (rows 1 to 1, generations 10 to 10)", fixed = TRUE)
 })
 
 test_that("MAP(), DIC() and summary() with whichParameters", {

@@ -11,7 +11,7 @@ calibrationTest(posteriorList, priorDraws, ...)
 
 \item{priorDraws}{a matrix of parameter values, drawn from the prior, that were used to simulate the data underlying the posteriorList. If colnames are provided, they are used in the plots}
 
-\item{...}{arguments to be passed to \code{\link{getSample}}. Consider in particular the thinning option.}
+\item{...}{arguments to be passed to \code{\link{getSample}}. Consider in particular the thinning option. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
 An object of class \code{calibrationTest} (inheriting from \code{htest}) with the KS statistic and p-value for each parameter, and the element \code{ranks}, a matrix with the randomised normalised ranks u (one row per data set, one column per parameter).

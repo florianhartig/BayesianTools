@@ -48,6 +48,8 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     
     previousMcmcSampler <- bayesianSetup
     burninGiven <- !is.null(settings$burnin)
+    # burn-in of the first run, for getSample(start = "auto") (#328); objects of older versions only have the settings
+    firstBurnin <- if(is.null(bayesianSetup$info$burnin)) bayesianSetup$settings$burnin else bayesianSetup$info$burnin
     
     
     # Catch the settings in case of nrChains > 1
@@ -259,6 +261,8 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     
     
     if ((sampler != "SMC")){
+      mcmcSampler$info$burnin <- if(restart) firstBurnin else settings$burnin
+      mcmcSampler$info$recording <- recordingLabels(mcmcSampler, settings, restart, bayesianSetup$info$recording)
       checkFinitePosterior(mcmcSampler$chain)
       class(mcmcSampler) <- c("mcmcSampler", "bayesianOutput")
     }
