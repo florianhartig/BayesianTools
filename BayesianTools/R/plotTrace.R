@@ -21,7 +21,7 @@ tracePlot <- function(sampler, thin = "auto", start = 1, end = NULL, ...){
   on.exit(par(oldpar))
   for (i in seq_len(nv)) {
     y <- codaChain[, i, drop = FALSE]
-    coda::traceplot(y, main = paste("Trace of", coda::varnames(codaChain)[i]), xlab = paste0(toupper(substring(x$unit, 1, 1)), substring(x$unit, 2)))
+    coda::traceplot(y, main = paste("Trace of", coda::varnames(codaChain)[i]), xlab = if (is.null(x$unit)) "Iterations" else paste0(toupper(substring(x$unit, 1, 1)), substring(x$unit, 2)))
     if (!is.null(line)) abline(v = line, lty = 2)
     coda::densplot(if (is.null(line)) y else stats::window(y, start = line), main = paste("Density of", coda::varnames(codaChain)[i]))
   }
