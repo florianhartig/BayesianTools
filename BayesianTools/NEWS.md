@@ -14,7 +14,7 @@ Input checks (#329)
 - createBetaPrior(), createUniformPrior() and createTruncatedNormalPrior() give an error for invalid parameters (shape parameters not positive, sd not positive, lower not smaller than upper) instead of returning a prior that failed later. This includes createBayesianSetup(lower, upper) with lower == upper for a parameter, where the prior density was NaN everywhere; createPrior() still accepts lower == upper.
 - runMCMC(): nrChains that is not a positive whole number gives an error; nrChains = 0 ran one chain.
 - runMCMC(): start values given in settings that lie outside the prior give an error instead of a warning; Metropolis then printed an error from Matrix::nearPD and returned a chain stuck at the start value.
-- runMCMC(): a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere) ends with an error instead of returning a chain of -Inf.
+- runMCMC() with the MCMC samplers (not SMC): a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere) ends with an error instead of returning a chain of -Inf.
 - Metropolis: gibbsProbabilities with a length different from the number of parameters gives a clear error.
 - A likelihood that returns more than one value per parameter vector now gives the clear error also with parallel = TRUE, a number of cores or "external", instead of warnings or a wrong chain.
 
@@ -28,7 +28,7 @@ Console output (#331)
 
 Other
 
-- .Rbuildignore: the patterns for vignettes/*.R and *.html were regular expressions that also excluded vignettes/PracticalTutorial.Rmd; this file is now excluded explicitly, so the package tarball is unchanged.
+- .Rbuildignore: the patterns vignettes/*.R and vignettes/*.html are now anchored regular expressions; the first also excluded vignettes/PracticalTutorial.Rmd, which is now excluded explicitly, so the package tarball is unchanged.
 
 # BayesianTools 0.2.0
 
