@@ -4,12 +4,14 @@
 \alias{MAP}
 \title{Calculates the Maximum APosteriori value (MAP)}
 \usage{
-MAP(bayesianOutput, ...)
+MAP(bayesianOutput, start = 1, ...)
 }
 \arguments{
 \item{bayesianOutput}{an object of class BayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList)}
 
-\item{...}{optional values passed on to \code{\link{getSample}}, e.g. start, end and whichParameters}
+\item{start}{first row of each chain to search, see \code{\link{getSample}}. The default 1 searches all rows: unlike other estimates, the maximum is not distorted by burn-in samples, and a subset can only give a lower posterior. Thus MAP() does not use the default start = "auto" of \code{\link{getSample}} (see section "Burn-in and iteration labels" there).}
+
+\item{...}{optional values passed on to \code{\link{getSample}}, e.g. end and whichParameters}
 }
 \description{
 Calculates the Maximum APosteriori value (MAP)

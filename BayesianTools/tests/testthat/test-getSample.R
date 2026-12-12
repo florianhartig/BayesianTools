@@ -11,7 +11,7 @@ smc <- runMCMC(bs2, "SMC", list(initialParticles = 200))
 
 test_that("one parameter keeps the matrix dimension (#294)", {
   expect_true(is.matrix(getSample(out1, thin = 10)))
-  expect_equal(dim(getSample(out1, thin = 10, whichParameters = 1)), c(200, 1))
+  expect_equal(dim(getSample(out1, start = 1, thin = 10, whichParameters = 1)), c(200, 1))
   expect_equal(dim(getSample(smc, whichParameters = 1)), c(200, 1))
   expect_equal(dim(getSample(getSample(out1), numSamples = 10)), c(10, 1))
   w <- WAIC(out1)
@@ -22,8 +22,8 @@ test_that("one parameter keeps the matrix dimension (#294)", {
 })
 
 test_that("coda output has correct time attributes (#294)", {
-  x <- getSample(out2, coda = TRUE, thin = 10)
-  expect_equal(range(time(x)), c(1, 1991))
+  x <- getSample(out2, coda = TRUE, start = 1, thin = 10)
+  expect_equal(range(time(x)), c(0, 1990)) # iterations; the start value is iteration 0 (#194)
   x <- getSample(out2, coda = TRUE, numSamples = 100)
   expect_equal(nrow(x), 100)
   expect_length(time(x), 100)
@@ -35,9 +35,9 @@ test_that("coda output has correct time attributes (#294)", {
   expect_s3_class(getSample(smcList, coda = TRUE), "mcmc.list")
   expect_equal(dim(getSample(smcList, numSamples = 50)), c(50, 2))
   # input with mcpar start / thin not 1: start, end and numSamples refer to rows
-  x <- getSample(coda::mcmc(getSample(out2), start = 1001, thin = 5), coda = TRUE, start = 11, numSamples = 4)
+  x <- getSample(coda::mcmc(getSample(out2, start = 1), start = 1001, thin = 5), coda = TRUE, start = 11, numSamples = 4)
   expect_equal(as.vector(time(x)), c(1051, 4366, 7681, 10996))
-  expect_warning(x <- getSample(coda::mcmc(getSample(out2)), end = 3000, coda = TRUE), "end is greater")
+  expect_warning(x <- getSample(coda::mcmc(getSample(out2, start = 1)), end = 3000, coda = TRUE), "end is greater")
   expect_equal(nrow(x), 2000)
 })
 
@@ -56,7 +56,7 @@ test_that("numSamples works for coda objects (#176)", {
   expect_equal(nrow(getSample(x[[1]], numSamples = 100)), 100)
   expect_message(y <- getSample(x, numSamples = 100, coda = TRUE), "changed to 102")
   expect_equal(sapply(y, nrow), rep(34, 3))
-  expect_message(y <- getSample(getSample(out2), numSamples = 1001, coda = TRUE), "changed to 1000")
+  expect_message(y <- getSample(getSample(out2, start = 1), numSamples = 1001, coda = TRUE), "changed to 1000")
   expect_equal(range(time(y)), c(1, 1999)) # spans the whole chain
   expect_equal(nrow(getSample(as.data.frame(getSample(out2)), numSamples = 10)), 10)
 })
@@ -75,14 +75,14 @@ test_that("automatic thinning is consistent across classes (#57)", {
 test_that("numSamples and thin interact consistently, with one warning (#154)", {
   expect_equal(nrow(getSample(out2, numSamples = 100)), 100)
   expect_equal(nrow(getSample(out2, thin = 10, numSamples = 50)), 50)
-  expect_warning(x <- getSample(out2, thin = 10, numSamples = 1e5), "numSamples is greater")
+  expect_warning(x <- getSample(out2, start = 1, thin = 10, numSamples = 1e5), "numSamples is greater")
   expect_equal(nrow(x), 200)
   expect_equal(nrow(getSample(dz, numSamples = 1000)), 1000)
   expect_equal(nrow(getSample(dz, numSamples = 999)), 999)
   l <- createMcmcSamplerList(list(dz, dz, dz))
   expect_equal(nrow(getSample(l, numSamples = 1000)), 1000)
-  expect_equal(sapply(getSample(l, coda = TRUE), nrow), rep(1000, 9))
-  expect_message(x <- getSample(l, coda = TRUE, numSamples = 1000), "changed to 1008")
+  expect_equal(sapply(getSample(l, coda = TRUE, start = 1), nrow), rep(1000, 9))
+  expect_message(x <- getSample(l, coda = TRUE, start = 1, numSamples = 1000), "changed to 1008")
   expect_equal(sum(sapply(x, nrow)), 1008)
 })
 
@@ -110,6 +110,6 @@ test_that("mergeChains accepts a list with one chain (#203)", {
   expect_equal(mergeChains(list(dz$chain[[1]])), as.matrix(dz$chain[[1]]), ignore_attr = TRUE)
   expect_equal(mergeChains(list(smc)), getSample(smc))
   expect_equal(dim(mergeChains(dz$chain)), c(3000, 5))
-  expect_equal(nrow(mergeChains(list(out2, out2), thin = 10)), 400)
+  expect_equal(nrow(mergeChains(list(out2, out2), start = 1, thin = 10)), 400)
   expect_equal(mergeChains(list(createMcmcSamplerList(list(out2)))), getSample(out2))
 })

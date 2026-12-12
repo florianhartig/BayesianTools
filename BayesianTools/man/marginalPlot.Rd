@@ -30,7 +30,7 @@ marginalPlot(
 
 \item{nPriorDraws}{number of draws from the prior, if x is bayesianOutput}
 
-\item{...}{additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons.}
+\item{...}{additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \description{
 Plot MCMC marginals

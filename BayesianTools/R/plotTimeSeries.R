@@ -58,14 +58,14 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 #' @param model function that calculates model predictions for a given parameter vector
 #' @param observed observed values as vector
 #' @param error function with signature f(mean, par) that generates observations with error (error = stochasticity according to what is assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. See example in \code{\link{VSEM}}
-#' @param start numeric start value for the plot (see \code{\link{getSample}})
+#' @param start first row of each chain used for the plot, see \code{\link{getSample}}. The default "auto" discards the first half of runMCMC output that was run without burn-in, see section "Burn-in and iteration labels" there.
 #' @param plotResiduals logical determining whether residuals should be plotted
 #' @param prior if a prior sampler is implemented, setting this parameter to TRUE will draw model parameters from the prior instead of the posterior distribution
 #' @param ... further arguments passed to \code{\link[graphics]{plot}}
 #' @seealso \code{\link{getPredictiveIntervals}}
 #' @example /inst/examples/plotTimeSeriesHelp.R
 #' @export
-plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotResiduals = TRUE, start = 1, prior = FALSE, ...){
+plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotResiduals = TRUE, start = "auto", prior = FALSE, ...){
   oldPar = par(no.readonly = TRUE)
   
   if (plotResiduals == TRUE && is.null(error)) {
@@ -76,7 +76,7 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
   
   if (plotResiduals == TRUE && !is.null(error)) {
     layout(matrix(c(1, 1, 1, 2, 3, 4), 2, 3, byrow = TRUE))
-    par(mar = c(3, 3, 3, 3), oma = c(2, 2, 2, 2))
+    par(mar = c(4.5, 4.5, 4.5, 1)) # room for axis titles and two-line panel titles (fixes #330)
   }
   
   # ... can we pass on to both getSample and plot? 
@@ -124,7 +124,7 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
     gap::qqunif(dh$scaledResiduals, pch=2, bty="n", logscale = F, col = "black", cex = 0.6, main = "QQ plot residuals", cex.main = 1)
     
     # residuals vs fitted and vs time; fixes old plotResiduals(x, y) calls, DHARMa now expects the DHARMa object
-    DHARMa::plotResiduals(dh, main = "Residual vs. predicted\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1, xlab = "Predicted value (rank transformed)", ylab = "Standardized residual")
+    DHARMa::plotResiduals(dh, main = "Residual vs. predicted\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1, xlab = "Predicted value", ylab = "Standardized residual")
     DHARMa::plotResiduals(dh, form = seq_along(observed), rank = FALSE, xlab = "Time", ylab = "Standardized residual", main = "Residual vs. time\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1)
     
     message("plotTimeSeriesResults() called with posterior predictive (residual) diagnostics. Type vignette(\"DHARMa\", package=\"DHARMa\") for a guide on how to interpret these plots")

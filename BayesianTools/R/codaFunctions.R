@@ -79,7 +79,8 @@ convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){
     setup <- list(names = names, numPars = ncol(sampler), likelihood = likelihood)
     
     if(is.null(info)) info <- matrix(NA, nrow = nrow(sampler), ncol = 3)
-    out <- list(chain = cbind(sampler,info), setup = setup, settings = list(thin = coda::thin(sampler))) # thin, for the rejection rate in summary()
+    out <- list(chain = cbind(sampler,info), setup = setup, settings = list(thin = coda::thin(sampler)), # thin, for the rejection rate in summary()
+                info = list(recording = coda::mcpar(sampler))) # iteration labels for getSample(coda = TRUE) (#194)
     class(out) = c("mcmcSampler", "bayesianOutput")
     
     
@@ -100,7 +101,7 @@ convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){
       chain[[i]] <- cbind(sampler[[i]], info[[i]])
     }
     class(chain) = "mcmc.list"
-    out <- list(chain  = chain, setup = setup, settings = list(thin = coda::thin(sampler)))
+    out <- list(chain  = chain, setup = setup, settings = list(thin = coda::thin(sampler)), info = list(recording = coda::mcpar(sampler[[1]])))
     class(out) = c("mcmcSampler", "bayesianOutput")
   }else stop("sampler must be of class 'coda::mcmc' or 'coda::mcmc.list'")
   }

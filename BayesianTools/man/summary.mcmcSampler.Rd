@@ -14,10 +14,10 @@
 
 \item{printCorrelation}{TRUE or FALSE, or "auto"; if TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.}
 
-\item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples}
+\item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
-Invisibly, a list with the elements sampler (name), chains (number of chains), iterations (recorded samples per chain), rejectionRate, effectiveSize (mean over parameters), runtime (in seconds), parameters (matrix with the columns psf if available, MAP, 2.5\%, median and 97.5\%), DIC, convergence (multivariate psrf, NA if not computed) and correlations (also returned if not printed). Values are not rounded; the printed report rounds them. Values that cannot be computed are NA, values that do not exist for the sampler type are NULL.
+Invisibly, a list with the elements sampler (name), chains (number of chains), iterations (samples per chain), rows (first and last row of each chain used), recorded (list with first and last iteration of the samples used and their unit, see section "Burn-in and iteration labels" in \code{\link{getSample}}; NULL if the iterations are not known), rejectionRate, effectiveSize (mean over parameters), runtime (in seconds), parameters (matrix with the columns psf if available, MAP, 2.5\%, median and 97.5\%), DIC, convergence (multivariate psrf, NA if not computed) and correlations (also returned if not printed). Values are not rounded; the printed report rounds them. Values that cannot be computed are NA, values that do not exist for the sampler type are NULL.
 }
 \description{
 Creates a summary table of a MCMC output

@@ -10,7 +10,7 @@ plotTimeSeriesResults(
   observed,
   error = NULL,
   plotResiduals = TRUE,
-  start = 1,
+  start = "auto",
   prior = FALSE,
   ...
 )
@@ -26,7 +26,7 @@ plotTimeSeriesResults(
 
 \item{plotResiduals}{logical determining whether residuals should be plotted}
 
-\item{start}{numeric start value for the plot (see \code{\link{getSample}})}
+\item{start}{first row of each chain used for the plot, see \code{\link{getSample}}. The default "auto" discards the first half of runMCMC output that was run without burn-in, see section "Burn-in and iteration labels" there.}
 
 \item{prior}{if a prior sampler is implemented, setting this parameter to TRUE will draw model parameters from the prior instead of the posterior distribution}
 

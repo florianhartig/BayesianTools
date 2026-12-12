@@ -13,7 +13,7 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 
 \item{method}{method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See details}
 
-\item{...}{further arguments passed to \code{\link{getSample}}}
+\item{...}{further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
 A list with log of the marginal likelihood, as well as other diagnostics depending on the chosen method

@@ -151,7 +151,9 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   
   chain <- coda::mcmc.list(coda::mcmc(chain), coda::mcmc(chain2))
   
-  out <- list(chain = chain, settings = settings)
+  # per walker, for the iteration labels of getSample(coda = TRUE) (#194); NA for continued objects of older versions
+  done <- if(!restart) 0 else if(is.null(bayesianSetup$iterationsDone)) NA else bayesianSetup$iterationsDone
+  out <- list(chain = chain, settings = settings, iterationsDone = done + iterations)
   class(out) <- c("mcmcSampler", "bayesianOutput")
   return(out)
 }

@@ -109,15 +109,15 @@ out2 <- runMCMC(bayesianSetup = out)
 
 In this case, the sampling continues with the same parameters as before, which means that we will sample for another 1000 iterations, as if the first run had been longer: the burn-in is not applied again unless a new burnin is given in settings. However, you can change all parameters in settings at this point. 
 
-If you want to extract the MCMC chain from such an output, you can use the `getSample()` function. The `getSample()` function allows to specify which parameters to extract, start and end points (e.g. to discard burn-in), thinning, and can return the chain either as a matrix or as a coda object. Note that the `getSample()` function is also used by most downstream function and its parameters can thus be provided in `...` in those downstream functions.
+If you want to extract the MCMC chain from such an output, you can use the `getSample()` function. The `getSample()` function allows to specify which parameters to extract, start and end points (e.g. to discard burn-in), thinning, and can return the chain either as a matrix or as a coda object. Note that the `getSample()` function is also used by most downstream function and its parameters can thus be provided in `...` in those downstream functions. By default (`start = "auto"`), they discard the first half of each chain of a run without burn-in (setting `burnin = 0`, the default), see section "Burn-in and iteration labels" in `?getSample`; `start = 1` uses the whole chain.
 
-As an example how to use getSample, we'll extract the first parameter of both the shorter and the longer MCMC chain and plot them
+As an example how to use getSample, we'll extract the first parameter of both the shorter and the longer MCMC chain, including the burn-in, and plot them
 
 ```{r}
 opar = par(mfrow=c(2,1))
 
-plot(getSample(out, whichParameters = 1), type = "l", ylab = "par1", xlab = "iteration")
-plot(getSample(out2, whichParameters = 1) , type = "l", ylab = "par1", xlab = "iteration")
+plot(getSample(out, start = 1, whichParameters = 1), type = "l", ylab = "par1", xlab = "iteration")
+plot(getSample(out2, start = 1, whichParameters = 1) , type = "l", ylab = "par1", xlab = "iteration")
 
 par(opar)
 ```
@@ -143,9 +143,9 @@ Basic convergence is checked via so-called trace plots, which show the 3 MCMC ch
 tracePlot(out) # identical to plot(out)
 ```
 
-The trace plot is examined for major problems (chains look different, systematic trends) and to decide on the burn-in, i.e. the point at which the MCMC has reached the sampling range (i.e. the chains no longer systematically go in one direction). Here, they have basically reached this point immediately, so we could set the burn-in to 0, but I choose 100, i.e. discard the first 100 samples in all further plots.
+The trace plot is examined for major problems (chains look different, systematic trends) and to decide on the burn-in, i.e. the point at which the MCMC has reached the sampling range (i.e. the chains no longer systematically go in one direction). The dashed line marks where the default `start = "auto"` begins: as this run had no burn-in, all functions that extract samples discard the first half of each chain unless `start` is given. Here, the chains have basically reached the sampling range immediately, so a shorter burn-in would do; below, `start = 100` discards only the first 100 samples where it is given.
 
-If the trace plots look good, we can look at the Gelman-Rubin convergence diagnostics. Note that you have to discard the burn-in.
+If the trace plots look good, we can look at the Gelman-Rubin convergence diagnostics, after discarding the burn-in.
 
 ```{r}
 gelmanDiagnostics(out, plot = T, start = 100)
