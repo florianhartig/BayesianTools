@@ -63,6 +63,7 @@ Metropolis <- function(bayesianSetup,
   ## Parameter consistency checks 
 
   if(settings$DRlevels > 1 && !is.null(settings$gibbsProbabilities)) stop("Metropolis: delayed rejection (DRlevels > 1) cannot be combined with gibbsProbabilities") # #288 point 2
+  if(settings$DRlevels > 1 && !is.null(settings$proposalGenerator$otherDistribution)) stop("Metropolis: delayed rejection (DRlevels > 1) cannot be combined with a proposalGenerator with otherDistribution") # #206: checked before sampling
   # checked only for new runs; a continued run adapts from the rows recorded before
   if(settings$adapt && settings$burnin >= settings$adaptationNotBefore) stop("Metropolis: setting burnin must be smaller than setting adaptationNotBefore, because the proposal is adapted from the recorded samples")
 

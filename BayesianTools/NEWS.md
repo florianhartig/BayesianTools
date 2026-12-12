@@ -15,7 +15,8 @@ Discrete parameters (#206)
 - Metropolis, AM and smcSampler(mutate.method = "Metropolis") sample discrete parameters with createProposalGenerator(otherDistribution); the help says which samplers support them.
 - createProposalGenerator(otherDistribution) with only one parameter outside otherDistributionLocation: every proposal failed unless method = NULL.
 - AM and adaptive SMC estimated the proposal covariance also from the otherDistribution parameters, with warnings; now only from the others.
-- smcSampler(proposalScale) also scaled the otherDistribution steps, so discrete values left their grid; now only with otherDistributionScaled = TRUE (also for DR proposalScaling).
+- smcSampler(proposalScale), Metropolis(proposalScaling) also scaled otherDistribution steps, so discrete values left their grid; now only with otherDistributionScaled = TRUE (changes results for continuous otherDistribution).
+- DR, DRAM with a proposalGenerator with otherDistribution stop before sampling; with discrete steps they ran as plain Metropolis (halved second steps were always rejected).
 - Metropolis, AM: optimize = TRUE is skipped with a message for proposals with otherDistribution, instead of moving discrete start values.
 
 Input checks (#329)
