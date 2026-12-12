@@ -50,5 +50,5 @@ test_that("optimize = TRUE is skipped for proposals with otherDistribution", {
 test_that("DR and DRAM stop before sampling for proposals with otherDistribution", {
   bs <- discreteSetup()
   pg <- createProposalGenerator(covariance = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
-  for(s in c("DR", "DRAM")) expect_error(runMCMC(bs, s, settings = list(proposalGenerator = pg, startValue = c(0, 2), iterations = 200, message = FALSE)), "otherDistribution")
+  for(s in c("DR", "DRAM")) expect_error(runMCMC(bs, s, settings = list(proposalGenerator = pg, startValue = c(0, 2), iterations = 200, message = FALSE)), "cannot be combined with a proposalGenerator")
 })
