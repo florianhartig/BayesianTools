@@ -1,6 +1,8 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/BayesianTools/releases
 
 
+# BayesianTools 0.2.0.9000 (development version, target 0.2.1)
+
 # BayesianTools 0.2.0
 
 This release fixes several sampler bugs that biased posteriors and rewrites the SMC sampler. Results for the same seed change for Metropolis, AM, DR, DRAM, DREAM, DREAMzs and SMC, for DE and DEzs with burn-in, and for Twalk in longer or continued runs.
