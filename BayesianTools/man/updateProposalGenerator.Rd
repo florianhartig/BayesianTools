@@ -15,7 +15,7 @@ updateProposalGenerator(
 \arguments{
 \item{proposal}{an object of class proposalGenerator}
 
-\item{chain}{a chain to create the covariance matrix from (optional)}
+\item{chain}{a chain to create the covariance matrix from (optional). With otherDistribution, the columns of the parameters modified by otherDistribution are not used.}
 
 \item{message}{whether to print an updating message}
 

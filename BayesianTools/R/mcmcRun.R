@@ -26,6 +26,8 @@
 #' 
 #' Note that DE and DREAM variants as well as T-walk start from a population (for SMC, use the setting initialParticles). For the DE family, startValue can be a matrix with one row per internal chain, a number of internal chains, or a function (see above); T-walk needs a matrix with two rows, one for each of its two walkers, or a function (see \code{\link{Twalk}}). Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to the larger of 4 and 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide the population as startValue and the z matrix as the setting Z.
 #' 
+#' Discrete parameters can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}; the other samplers do not support them.
+#' 
 #' setting startValue for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide them as a list
 #' 
 #' @return The function returns an object of class mcmcSampler (if one chain is run) or mcmcSamplerList. Both have the superclass bayesianOutput. The runtime and the sessionInfo of the run are stored in out$info$runtime and out$info$sessionInfo (for mcmcSamplerList: per chain). It is possible to extract the samples as a coda object or matrix with \code{\link{getSample}}. Other S3 classes that are implemented include \code{\link{summary.mcmcSampler}} or \code{\link{summary.mcmcSamplerList}}, \code{\link{print.mcmcSampler}} or \code{\link{print.mcmcSamplerList}}, \code{\link{plot.mcmcSampler}} or \code{\link{plot.mcmcSamplerList}}
@@ -509,6 +511,11 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
   }
 
   ####### OPTIMIZATION
+  
+  if (settings$optimize == T && !is.null(proposalGenerator$otherDistribution)){ # would move discrete start values (#206)
+    settings$optimize = FALSE
+    if(is.null(settings$message) || settings$message == TRUE) message("BT runMCMC: optimize = TRUE is ignored for a proposalGenerator with otherDistribution; the start values and covariance are used as given")
+  }
   
   if (settings$optimize == T){
     if(is.null(settings$message) || settings$message == TRUE){

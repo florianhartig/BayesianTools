@@ -1,0 +1,54 @@
+# Discrete parameters with createProposalGenerator(otherDistribution) (#206)
+
+step <- function(x) sample(c(-1, 1), length(x), replace = TRUE)
+w <- c(0.1, 0.2, 0.3, 0.4) # posterior probabilities of the discrete values 1:4
+
+discreteSetup <- function(){
+  ll <- function(p) dnorm(p[1], 1, 1, log = TRUE) + log(w[p[2]])
+  prior <- createPrior(density = function(p) dunif(p[1], -10, 10, log = TRUE) + log(p[2] %in% 1:4),
+                       sampler = function(n = 1) cbind(runif(n, -10, 10), sample.int(4, n, replace = TRUE)),
+                       lower = c(-10, 1), upper = c(10, 4))
+  createBayesianSetup(ll, prior = prior)
+}
+
+test_that("proposal generator with otherDistribution and one continuous parameter", {
+  set.seed(1)
+  pg <- createProposalGenerator(covariance = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
+  prop <- pg$returnProposal(c(0, 2), scale = 0.5)
+  expect_true(prop[2] %in% c(1, 3)) # discrete steps are not scaled
+  pg2 <- createProposalGenerator(covariance = 1, scalingFactor = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
+  pg2 <- updateProposalGenerator(pg2, chain = cbind(rnorm(100), sample(1:4, 100, TRUE)))
+  expect_equal(dim(pg2$covariance), c(1, 1)) # adapted from the continuous parameter only
+  expect_equal(pg2$scalingFactor, 1)
+})
+
+test_that("Metropolis, AM and SMC sample the posterior of a discrete parameter", {
+  skip_on_cran()
+  bs <- discreteSetup()
+  pg <- createProposalGenerator(covariance = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
+  set.seed(123)
+  runs <- list(
+    Metropolis = runMCMC(bs, "Metropolis", settings = list(proposalGenerator = pg, iterations = 40000, message = FALSE)),
+    AM = runMCMC(bs, "AM", settings = list(proposalGenerator = pg, iterations = 40000, message = FALSE)),
+    SMC = runMCMC(bs, "SMC", settings = list(mutate.method = "Metropolis", proposal = pg, initialParticles = 3000, message = FALSE))
+  )
+  for(s in names(runs)){
+    x <- getSample(runs[[s]])
+    expect_true(all(x[, 2] %in% 1:4), info = s)
+    expect_equal(as.vector(prop.table(table(factor(x[, 2], levels = 1:4)))), w, tolerance = 0.03, scale = 1, info = s)
+    expect_equal(mean(x[, 1]), 1, tolerance = 0.1, scale = 1, info = s)
+  }
+})
+
+test_that("optimize = TRUE is skipped for proposals with otherDistribution", {
+  bs <- discreteSetup()
+  pg <- createProposalGenerator(covariance = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
+  expect_message(out <- runMCMC(bs, "Metropolis", settings = list(proposalGenerator = pg, startValue = c(0, 2), iterations = 200, optimize = TRUE)), "optimize = TRUE is ignored")
+  expect_equal(unname(out$chain[1, 2]), 2)
+})
+
+test_that("DR and DRAM stop before sampling for proposals with otherDistribution", {
+  bs <- discreteSetup()
+  pg <- createProposalGenerator(covariance = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
+  for(s in c("DR", "DRAM")) expect_error(runMCMC(bs, s, settings = list(proposalGenerator = pg, startValue = c(0, 2), iterations = 200, message = FALSE)), "cannot be combined with a proposalGenerator")
+})

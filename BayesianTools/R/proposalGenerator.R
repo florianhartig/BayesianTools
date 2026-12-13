@@ -1,15 +1,16 @@
 
 #' Factory that creates a proposal generator
 #' @author Florian Hartig
-#' @param covariance covariance matrix. Can also be vector of the sqrt of diagonal elements --> standard deviation
+#' @param covariance covariance matrix. Can also be vector of the sqrt of diagonal elements --> standard deviation. With otherDistribution, only for the parameters not modified by otherDistribution.
 #' @param gibbsProbabilities optional, probabilities for the number of parameters to vary in a Metropolis within Gibbs style - for 4 parameters, c(1,1,0.5,0) means that at most 3 parameters will be varied, and it is twice as likely to vary one or two than to vary 3 
 #' @param gibbsWeights optional, probabilities for parameters to be varied in a Metropolis within Gibbs style - default is equal weight for all parameters - for 4 parameters, c(1,1,1,100) would mean that if 2 parameters were selected, parameter 4 would be 100 times more likely to be picked than the others. If 4 is selected, the remaining parameters have equal probability.
-#' @param otherDistribution optional, additional distribution to be mixed with the default multivariate normal. The distribution needs to accept a parameter vector (to allow the option of making the distribution dependent on the parameter values), but it is still assumed that the change from the current values is returned, not the new absolute values. 
+#' @param otherDistribution optional, distribution for the parameters selected by otherDistributionLocation, which are not changed by the multivariate normal. The function gets the current values of these parameters and returns their change, not the new absolute values. The proposal must be symmetric (the probability of moving from x to x + d must equal that of moving from x + d back to x), because no Hastings correction is applied.
 #' @param otherDistributionLocation a vector with 0 and 1, denoting which parameters are modified by the otherDistribution
-#' @param otherDistributionScaled logical, should the other distribution be scaled if Gibbs updates are calculated?
+#' @param otherDistributionScaled logical, should the changes from otherDistribution also be multiplied with the scaling factor and the scale of the proposal (e.g. proposalScale in \code{\link{smcSampler}})? Default FALSE, which is needed for discrete steps.
 #' @param message print out parameter settings
 #' @param method method for covariance decomposition
 #' @param scalingFactor scaling factor for the proposals
+#' @details \strong{Discrete parameters:} parameters that can only take discrete values (e.g. 1, 2, 3, 4) can be sampled with otherDistribution, e.g. with steps of -1 or +1 (see examples). This is supported by the samplers "Metropolis" and "AM" in \code{\link{runMCMC}} (AM adapts only the covariance of the other parameters) and by \code{\link{smcSampler}} with mutate.method = "Metropolis". "DR" and "DRAM" stop with an error for such proposals, and "DE", "DEzs", "DREAM", "DREAMzs" and "Twalk" do not use a proposal generator, so they cannot sample discrete parameters this way. The start values (for SMC: the initial particles) must be valid discrete values; if they are drawn from the prior, its sampler must return such values (see \code{\link{createPrior}}). The prior must be -Inf outside the allowed values (e.g. via lower and upper), so that steps outside are rejected; steps must not be reflected at the bounds. With optimize = TRUE, the optimization of start values and covariance is skipped.
 #' @seealso \code{\link{updateProposalGenerator}}
 #' @export 
 #' @example /inst/examples/proposalGeneratorHelp.R
@@ -40,9 +41,9 @@ createProposalGenerator <- function(
   else numberOfParameters = length(otherDistributionLocation)
   if(!is.null(gibbsProbabilities) && length(gibbsProbabilities) != numberOfParameters) stop("gibbsProbabilities must have one entry per parameter (", numberOfParameters, "), but has ", length(gibbsProbabilities)) # fixes #329
   
-  if(is.null(method) | numberOfParameters < 2){
+  if(is.null(method) | NROW(covariance) < 2){
     covarianceDecomp = NULL
-    if(numberOfParameters > 1) samplingFunction = function() as.vector(mvtnorm::rmvnorm(n = 1, sigma = covariance))
+    if(NROW(covariance) > 1) samplingFunction = function() as.vector(mvtnorm::rmvnorm(n = 1, sigma = covariance))
     else samplingFunction = function() rnorm(n = 1, sd = sqrt(covariance)) 
   } else {
     covarianceDecomp = factorMatrice(covariance, method = method)
@@ -90,13 +91,13 @@ createProposalGenerator <- function(
     ### 
     
     if(!is.null(otherDistribution) & otherDistributionScaled == F){
-      nGibbs = nrow(covariance) 
-      move[!otherDistributionLocation] = move[!otherDistributionLocation] * scalingFactor / sqrt(nGibbs)
+      nGibbs = NROW(covariance)
+      move[!otherDistributionLocation] = move[!otherDistributionLocation] * scalingFactor / sqrt(nGibbs) * scale # otherDistribution steps unscaled (#206)
     }else{
-      move = move * scalingFactor / sqrt(nGibbs)
+      move = move * scalingFactor / sqrt(nGibbs) * scale
     }
       
-    newParam = x + move * scale
+    newParam = x + move
     
     return(newParam)
   }
@@ -140,7 +141,9 @@ createProposalGenerator <- function(
     returnProposalMatrix = returnProposalMatrix, 
     returnDensity = returnDensity,
     updateProposalGenerator = updateProposalGenerator ,
-    samplingFunction = samplingFunction
+    samplingFunction = samplingFunction,
+    method = method,
+    scalingFactor = scalingFactor
   )
   class(classFields) <- c("proposalGenerator")
   
@@ -168,7 +171,7 @@ print.proposalGenerator <- function(x, ...){
 
 #' To update settings of an existing proposal generator
 #' @param proposal an object of class proposalGenerator
-#' @param chain a chain to create the covariance matrix from (optional)
+#' @param chain a chain to create the covariance matrix from (optional). With otherDistribution, the columns of the parameters modified by otherDistribution are not used.
 #' @param message whether to print an updating message
 #' @param eps numeric tolerance for covariance
 #' @param manualScaleAdjustment optional adjustment for the covariance scale (multiplicative)
@@ -176,7 +179,9 @@ print.proposalGenerator <- function(x, ...){
 #' @export
 updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1e-10, manualScaleAdjustment = 1){
   
-  if(!is.null(chain)){
+  # with otherDistribution, the covariance is only for the other (continuous) parameters (#206)
+  if(!is.null(chain) && !is.null(proposal$otherDistribution)) chain = as.matrix(chain)[, !as.logical(proposal$otherDistributionLocation), drop = FALSE]
+  if(!is.null(chain) && NCOL(chain) > 0){
     npar = ncol(chain)
     if(is.null(npar)) npar = 1
     
@@ -195,7 +200,9 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
     gibbsWeights = proposal$gibbsWeights,
     otherDistribution = proposal$otherDistribution, 
     otherDistributionLocation = proposal$otherDistributionLocation, 
-    otherDistributionScaled = proposal$otherDistributionScaled
+    otherDistributionScaled = proposal$otherDistributionScaled,
+    method = if(is.null(proposal$scalingFactor)) "chol" else proposal$method, # objects created before 0.2.1 have neither
+    scalingFactor = if(is.null(proposal$scalingFactor)) 2.38 else proposal$scalingFactor
   )
   
   if(message == T){

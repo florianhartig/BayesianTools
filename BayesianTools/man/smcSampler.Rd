@@ -38,7 +38,7 @@ smcSampler(
 
 \item{adaptive}{for "Metropolis" only: should the proposal covariance be updated from the particles before each round of mutation steps?}
 
-\item{proposal}{for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used. The proposal must be symmetric; with \code{adaptive = TRUE}, its covariance is replaced by the covariance of the particles.}
+\item{proposal}{for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used. The proposal must be symmetric; with \code{adaptive = TRUE}, its covariance is replaced by the covariance of the particles (with otherDistribution, of the other parameters only; for discrete parameters see \code{\link{createProposalGenerator}}).}
 
 \item{sampling}{resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".}
 

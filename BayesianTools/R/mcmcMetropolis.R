@@ -5,7 +5,7 @@
 #' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 
 #' @param settings a list of settings - possible options follow 
 #' @param startValue startValue for the MCMC and optimization (if optimize = T). If not provided, the sampler will attempt to obtain the startValue from the bayesianSetup
-#' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling
+#' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)
 #' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}})
 #' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(DRlevels - 1)).
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
@@ -18,7 +18,7 @@
 #' @param temperingFunction function to implement simulated tempering in the algorithm. The function describes how the acceptance rate will be influenced in the course of the iterations.
 #' @param gibbsProbabilities vector with one entry per parameter that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).
 #' @param message logical, determines whether the sampler's progress should be printed
-#' @details The 'Metropolis' function is the main function for all Metropolis based samplers in this package. The derivatives of the basic Metropolis-Hastings MCMC are selected via the parameters of this function. You can easily combine different properties (e.g. adaptive sampling and delayed rejection sampling) without changing the function.
+#' @details The 'Metropolis' function is the main function for all Metropolis based samplers in this package. The derivatives of the basic Metropolis-Hastings MCMC are selected via the parameters of this function. You can easily combine different properties (e.g. adaptive sampling and delayed rejection sampling) without changing the function. For discrete parameters, see the section on discrete parameters in \code{\link{createProposalGenerator}}; they cannot be combined with delayed rejection.
 #' @import coda
 #' @example /inst/examples/MetropolisHelp.R
 #' @export
@@ -63,6 +63,7 @@ Metropolis <- function(bayesianSetup,
   ## Parameter consistency checks 
 
   if(settings$DRlevels > 1 && !is.null(settings$gibbsProbabilities)) stop("Metropolis: delayed rejection (DRlevels > 1) cannot be combined with gibbsProbabilities") # #288 point 2
+  if(settings$DRlevels > 1 && !is.null(settings$proposalGenerator$otherDistribution)) stop("Metropolis: delayed rejection (DRlevels > 1) cannot be combined with a proposalGenerator with otherDistribution") # #206: checked before sampling
   # checked only for new runs; a continued run adapts from the rows recorded before
   if(settings$adapt && settings$burnin >= settings$adaptationNotBefore) stop("Metropolis: setting burnin must be smaller than setting adaptationNotBefore, because the proposal is adapted from the recorded samples")
 
