@@ -42,6 +42,36 @@ recordSchedule <- function(iterations, burnin = 0, thin = 1, done = 0){
 }
 
 
+#' Iteration labels of the recorded rows of an MCMC run
+#' @param mcmcSampler the sampler after the run
+#' @param settings settings of the run
+#' @param restart whether the run continued a previous run
+#' @param prev iteration labels of the previous run, c(start, end, thin) or NA; NULL for objects of older versions
+#' @return c(start, end, thin) of the recorded rows, used as coda time attributes by \code{\link{getSample}} (#194), or NA if the recorded iterations are not equally spaced or not known (objects of older versions). Iterations count generations for the DE family (generation 1 is the start population) and iterations per walker for Twalk; the start value of a Metropolis run is iteration 0.
+#' @keywords internal
+recordingLabels <- function(mcmcSampler, settings, restart = FALSE, prev = NULL){
+  if(settings$sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs")){
+    nPop <- length(mcmcSampler$chain)
+    n <- ceiling(settings$iterations / nPop)
+    done <- mcmcSampler$generationsDone - n
+    k <- which(recordSchedule(n, settings$burnin / nPop, settings$thin, done))
+    new <- if(restart) done + k else c(if(settings$burnin == 0) 1, k[k > 1])
+  } else if(settings$sampler == "Twalk"){
+    n <- floor(settings$iterations / 2)
+    new <- mcmcSampler$iterationsDone - n + which(recordSchedule(n, settings$burnin, settings$thin))
+  } else {
+    n <- settings$iterations
+    done <- mcmcSampler$iterationsDone - n
+    new <- c(if(!restart && settings$burnin == 0) 0, done + which(recordSchedule(n, settings$burnin, settings$thin, done)))
+  }
+  if(restart && (length(prev) != 3 || anyNA(prev))) return(NA)
+  thin <- if(restart) prev[[3]] else settings$thin
+  labels <- c(if(restart) prev[[2]], new)
+  if(!length(labels) || anyNA(labels) || any(diff(labels) != thin)) return(NA)
+  c(start = if(restart) prev[[1]] else labels[1], end = labels[length(labels)], thin = thin)
+}
+
+
 #' Function to calculate the metropolis ratio
 #' @author Florian Hartig
 #' @param LP2 log posterior old position
@@ -170,4 +200,14 @@ rescale <- function (x, from, to) {
 checkFinitePosterior <- function(chain){
   lp <- if (is.matrix(chain)) chain[, "LP"] else unlist(lapply(chain, function(x) x[, "LP"]))
   if(length(lp) > 0 && !any(is.finite(lp))) stop("The posterior density was not finite for any recorded sample. Check that the likelihood returns finite values for parameters inside the prior, or choose other start values.", call. = FALSE)
+}
+
+
+# messages shown only once per R session, e.g. about the default start = "autoburnin" of getSample() (#328)
+messagesShown <- new.env()
+messageOnce <- function(id, ...){
+  if (is.null(messagesShown[[id]])) {
+    messagesShown[[id]] <- TRUE
+    message(...)
+  }
 }

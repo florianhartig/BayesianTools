@@ -6,11 +6,11 @@
 #' @param sampler an object of class mcmcSampler or mcmcSamplerList (SMC output is refused)
 #' @param thin thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.
 #' @param plot should a Gelman plot be generated
-#' @param ... further arguments passed to \code{\link{getSample}}
+#' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' 
 #' @details The function calls [coda::gelman.diag] to calculate Gelman-Rubin diagnostics [coda::gelman.plot] to produce the plots. 
 #' 
-#' The function uses the default \code{autoburnin = TRUE} of [coda::gelman.diag], i.e. the first half of each chain of the sample returned by \code{\link{getSample}} is discarded before the diagnostics (and the plot) are calculated, unless that sample already starts in its second half.
+#' The function uses the default \code{autoburnin = TRUE} of [coda::gelman.diag], i.e. the first half of each chain of the sample returned by \code{\link{getSample}} is discarded before the diagnostics (and the plot) are calculated, unless that sample already starts in its second half (counted in rows of the chain). With the default start = "autoburnin" of \code{\link{getSample}}, a run without burn-in thus loses the first half of its rows once, not twice (see section "Burn-in and iteration labels" in \code{\link{getSample}}). The Gelman plot counts rows on its x-axis.
 #' 
 #' The idea of these diagnostics is to compare within and between chain variance of several independent MCMC runs (Gelman & Rubin, 1992). The ratio of the 2 is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggest that the independent MCMC runs are essentially identical, and which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable. 
 #' 
@@ -33,7 +33,7 @@
 #' @export
 gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   if(inherits(sampler, c("smcSampler", "smcSamplerList"))) stop("gelmanDiagnostics() compares MCMC chains and cannot be applied to SMC output.")
-  sample = getSample(sampler, coda = T, thin = thin, ...)
+  sample = asRows(getSample(sampler, coda = T, thin = thin, ...), sampler) # autoburnin on rows, as before 0.2.1 (#328)
   if(! ("mcmc.list" == class(sample))) stop("Trying to apply gelmanDiagnostics to an object that doesn't return an mcmc.list. Make sure you have a sampler that runs several chains, or an mcmcSamplerList")
   pars = ncol(sample[[1]])
   diag = NULL

@@ -9,7 +9,7 @@
 #' @param sampler an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, matrix, data.frame, double, numeric
 #' @param parametersOnly for a BT output, if F, likelihood, posterior and prior values are also provided in the output
 #' @param coda if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.
-#' @param start for mcmc samplers, start value in the chain. For SMC samplers, start particle. Counted in rows of each chain (also for coda input), must be at least 1; non-integer values are rounded down
+#' @param start first row of each chain to use (for SMC samplers: first particle), or "autoburnin" (default). Counted in rows of each chain (also for coda input), must be at least 1; non-integer values are rounded down. "autoburnin" discards the first half of each chain as burn-in if the object was created by \code{\link{runMCMC}} without burn-in (setting burnin = 0, the default), and uses start = 1 otherwise; see section "Burn-in and iteration labels". start = 1 uses all rows, as the default up to version 0.2.0 did
 #' @param end for mcmc samplers end value in the chain. For SMC samplers, end particle. Counted in rows; must not be smaller than start; non-integer values are rounded down
 #' @param thin thinning parameter. Either an integer determining the thinning interval (non-integer values are rounded down; values < 1 mean no thinning) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given. Default: 1 for outputs of BayesianTools (mcmcSampler, mcmcSamplerList, smcSampler, smcSamplerList), "auto" for matrix, data.frame, list, numeric vectors, coda mcmc and mcmc.list objects and nimble MCMC objects.
 #' @param numSamples number of samples, drawn equally spaced from the (thinned) sample. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.
@@ -23,20 +23,27 @@
 #' 
 #' The output always keeps its dimensions: a single parameter is returned as a one-column matrix (or a vector if the input is a vector).
 #' 
+#' @section Burn-in and iteration labels:
+#' At the start of an MCMC run, the chains are usually far from the posterior (burn-in). These samples distort posterior estimates such as DIC, WAIC, summaries and plots, and should be discarded. With \code{\link{runMCMC}}, this can be done while sampling (setting burnin) or afterwards with the argument start.
+#' 
+#' The default start = "autoburnin" handles this for all functions that extract samples with getSample, including \code{\link{summary.mcmcSampler}}, \code{\link{DIC}}, \code{\link{WAIC}}, \code{\link{marginalPlot}}, \code{\link{correlationPlot}}, \code{\link{gelmanDiagnostics}}, \code{\link{marginalLikelihood}} and \code{\link{plotTimeSeriesResults}}: if the first run of \code{\link{runMCMC}} had burnin = 0, the first half of each chain is discarded (for population samplers such as DEzs: of each internal chain; of the rows up to end if end is given; for an mcmcSamplerList: of all chains if one of its runs had burnin = 0). This is the same rule as the autoburnin option of \code{\link[coda]{gelman.diag}} and the default warm-up of Stan. If the run had a burn-in (burnin > 0), and for SMC output, objects created by \code{\link{convertCoda}}, and matrix or coda input, "autoburnin" uses start = 1. A continued run (\code{\link{runMCMC}} with an mcmcSampler) keeps the burn-in setting of its first run; objects created before version 0.2.1 only store the burn-in of their last run. A message shows the first time in an R session that "autoburnin" discards rows. Set start = 1 to use all rows, or a number to discard a different burn-in, e.g. after checking the chains with \code{\link{tracePlot}}, which shows the whole chain and marks where "autoburnin" starts. Exceptions: \code{\link{plotDiagnostic}} uses start = 50 by default; \code{\link{MAP}} (also in \code{\link{summary.mcmcSampler}}) uses start = 1, because burn-in does not distort a maximum; \code{\link{gelmanDiagnostics}} applies the autoburnin of \code{\link[coda]{gelman.diag}} in addition, which discards the first half of the rows of the sample unless it already starts in the second half of the rows, so that it discards nothing more after start = "autoburnin".
+#' 
+#' With coda = TRUE, the time attributes of the coda objects (see \code{\link[coda]{time.mcmc}}) give the iterations of the recorded samples for output of \code{\link{runMCMC}}, accounting for burn-in and thinning during sampling: iterations for the Metropolis samplers (iteration 0 is the start value), generations for the DE and DREAM samplers (generation 1 is the start population), and iterations per walker for Twalk. If the recorded iterations are not equally spaced (e.g. DE samplers with thin > 1 and burnin = 0, whose start population is recorded, or a continued run with a new burn-in or thin), and for objects created before version 0.2.1, the time attributes count rows instead, with a message once per session. For coda input, they refer to the time attributes of the input. start, end and thin always count rows.
+#' 
 #' @return a matrix or a coda object, depending on option
 #' 
 #' @example /inst/examples/getSampleHelp.R
 #' 
 #' @author Florian Hartig
 #' @export
-getSample <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE, ...) UseMethod("getSample")
+getSample <- function(sampler, parametersOnly = T, coda = F, start = "autoburnin", end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE, ...) UseMethod("getSample")
 
 
 
 #' @rdname getSample
 #' @author Florian Hartig
 #' @export
-getSample.matrix <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
+getSample.matrix <- function(sampler, parametersOnly = T, coda = F, start = "autoburnin", end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
   selectSample(getSampleChains(sampler, parametersOnly), coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
 }
 
@@ -81,7 +88,7 @@ getSample.mcmc.list <- getSample.matrix
 #' @rdname getSample
 #' @author Tankred Ott
 #' @export
-getSample.MCMC <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
+getSample.MCMC <- function(sampler, parametersOnly = T, coda = F, start = "autoburnin", end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
   return(getSample(as.matrix(sampler$mvSamples), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics))
 }
 
@@ -91,7 +98,7 @@ getSample.MCMC <- function(sampler, parametersOnly = T, coda = F, start = 1, end
 #' @rdname getSample
 #' @author Tankred Ott
 #' @export
-getSample.MCMC_refClass <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
+getSample.MCMC_refClass <- function(sampler, parametersOnly = T, coda = F, start = "autoburnin", end = NULL, thin = "auto", numSamples = NULL, whichParameters = NULL, reportDiagnostics = F, ...){
   return(getSample(as.matrix(sampler$mvSamples), parametersOnly = parametersOnly, coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics))
 }
 
@@ -117,7 +124,17 @@ getSampleChains <- function(sampler, parametersOnly = TRUE){
       if (!is.null(setup$names)) colnames(ch) <- c(setup$names, "Lposterior", "Llikelihood", "Lprior")
       if (parametersOnly) ch[, 1:setup$numPars, drop = FALSE] else ch
     })
-    return(list(chains = chains, numPars = setup$numPars, mcpar = c(1, 1), merge = !smc, vector = FALSE, isList = !smc && !is.matrix(sampler$chain)))
+    # iteration labels of the recorded rows (#194): c(start, end, thin) stored by runMCMC or convertCoda, NA if irregular
+    rec <- if (smc) NULL else sampler$info$recording
+    if (length(rec) == 3 && !anyNA(rec) && (rec[2] - rec[1]) / rec[3] + 1 != nrow(chains[[1]])) rec <- NA
+    # start = "autoburnin" discards the first half only if the first run of runMCMC had no burn-in (#328)
+    burnin <- if (is.null(sampler$info$burnin)) sampler$settings$burnin else sampler$info$burnin
+    labelled <- length(rec) == 3 && !anyNA(rec)
+    irregular <- !smc && !labelled && !is.null(sampler$settings$sampler) # not equally spaced, or runMCMC output of an older version
+    unit <- if (!labelled) "rows" else if (isTRUE(sampler$settings$sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs"))) "generations" else if (identical(sampler$settings$sampler, "Twalk")) "iterations per walker" else "iterations"
+    return(list(chains = chains, numPars = setup$numPars, mcpar = if (labelled) unname(rec[c(1, 3)]) else c(1, 1), unit = unit,
+                irregular = irregular, auto = !smc && isTRUE(burnin == 0),
+                merge = !smc, vector = FALSE, isList = !smc && !is.matrix(sampler$chain)))
   }
   if (inherits(sampler, "mcmc") || coda::is.mcmc.list(sampler)) {
     isList <- coda::is.mcmc.list(sampler)
@@ -128,6 +145,13 @@ getSampleChains <- function(sampler, parametersOnly = TRUE){
     parts <- lapply(sampler, getSampleChains, parametersOnly = parametersOnly)
     out <- parts[[1]]
     out$chains <- unlist(lapply(parts, function(p) p$chains), recursive = FALSE)
+    # chains of an mcmc.list share their time attributes
+    if (any(vapply(parts, function(p) !identical(p$mcpar, out$mcpar) || !identical(p$unit, out$unit) || isTRUE(p$irregular), TRUE))) {
+      out$mcpar <- c(1, 1)
+      out$irregular <- TRUE
+      out$unit <- "rows"
+    }
+    out$auto <- any(vapply(parts, function(p) isTRUE(p$auto), TRUE))
     out$isList <- TRUE
     return(out)
   }
@@ -135,15 +159,36 @@ getSampleChains <- function(sampler, parametersOnly = TRUE){
 }
 
 
+# iteration label of a row, from the coda time attributes of the input (#194)
+rowLabel <- function(x, rows) x$mcpar[1] + (rows - 1) * x$mcpar[2]
+
+# coda objects with time attributes counting the rows of a runMCMC output, so that the autoburnin of
+# coda::gelman.diag() and gelman.plot() discards the same samples as before iterations were labelled (#328, #194)
+asRows <- function(sample, sampler){
+  if (!inherits(sampler, "bayesianOutput")) return(sample)
+  mcpar <- getSampleChains(sampler)$mcpar
+  f <- function(ch) coda::mcmc(as.matrix(ch), start = (stats::start(ch) - mcpar[1]) / mcpar[2] + 1, thin = coda::thin(ch) / mcpar[2])
+  if (coda::is.mcmc.list(sample)) coda::mcmc.list(lapply(sample, f)) else f(sample)
+}
+
+# first row used by start = "autoburnin" (#328): the first half of each chain is burn-in if runMCMC ran without burn-in
+autoStart <- function(x, end = NULL) if (isTRUE(x$auto)) floor(min(vapply(x$chains, nrow, 1L), end) / 2) + 1 else 1
+
+
 #' Applies start, end, whichParameters, thin and numSamples to the chains collected by getSampleChains
 #' @param x output of \code{\link{getSampleChains}}
 #' @param coda,start,end,thin,numSamples,whichParameters,reportDiagnostics see \code{\link{getSample}}
 #' @return see \code{\link{getSample}}
 #' @keywords internal
-selectSample <- function(x, coda = FALSE, start = 1, end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE){
+selectSample <- function(x, coda = FALSE, start = "autoburnin", end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE){
 
   n <- vapply(x$chains, nrow, 1L)
   if (coda && any(n != n[1])) stop("coda = TRUE needs chains of equal length; use coda = FALSE.")
+  if (identical(start, "autoburnin")) {
+    start <- autoStart(x, end)
+    if (start > 1) messageOnce("auto", "start = \"autoburnin\": the first half of each chain (rows 1 to ", start - 1, ") is discarded as burn-in, because runMCMC() ran with burnin = 0. Use start = 1 to keep all rows; see ?getSample. This message is shown once per session.")
+  }
+  if (!is.numeric(start) || length(start) != 1) stop("start must be \"autoburnin\" or a number.")
   start <- floor(start)
   if (!is.null(end)) end <- floor(end)
   if (start < 1 || (!is.null(end) && end < start)) stop("start must be at least 1 and not greater than end.")
@@ -196,9 +241,10 @@ selectSample <- function(x, coda = FALSE, start = 1, end = NULL, thin = 1, numSa
       }
       chains <- lapply(chains, function(ch) ch[seq(1, by = step, length.out = perChain), , drop = FALSE])
     }
-    # the coda time attributes (mcpar) refer to the rows of the input (#294)
+    if (isTRUE(x$irregular)) messageOnce("irregular", "The recorded iterations of this run are not equally spaced (e.g. start values with thinning, or a continued run with a new burn-in or thin) or not known (objects of versions before 0.2.1), so the coda time attributes count rows instead of iterations. This message is shown once per session.")
+    # the coda time attributes (mcpar) refer to the rows of the input (#294), or to iterations for runMCMC output (#194)
     th <- x$mcpar[2] * thin * step
-    t0 <- x$mcpar[1] + (start - 1) * x$mcpar[2]
+    t0 <- rowLabel(x, start)
     out <- lapply(chains, function(ch) makeObjectClassCodaMCMC(if (x$vector) as.vector(ch) else ch, start = t0, end = t0 + (nrow(ch) - 1) * th, thin = th))
     out <- if (x$isList) structure(out, class = "mcmc.list") else out[[1]]
   } else {
@@ -218,7 +264,7 @@ selectSample <- function(x, coda = FALSE, start = 1, end = NULL, thin = 1, numSa
 #' The function merges a list of outputs from MCMC / SMC samplers into a single matrix. Requirement is that the list contains classes for which the \code{\link{getSample}} function works
 #'
 #' @param l a list with objects that can be accessed with \code{\link{getSample}}
-#' @param ... arguments to be passed on to \code{\link{getSample}}
+#' @param ... arguments to be passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #'
 #' @return a matrix
 #'
@@ -240,7 +286,8 @@ summaryValues <- function(object, ...){
   out <- list(sampler = first$settings$sampler)
 
   asList <- function(x) if(inherits(x, "mcmc.list")) as.list(x) else list(x)
-  chain <- getSample(object, parametersOnly = TRUE, coda = TRUE, ...)
+  sel <- getSample(object, parametersOnly = TRUE, coda = TRUE, reportDiagnostics = TRUE, ...)
+  chain <- sel$chain
   chainList <- asList(chain)
   out$chains <- length(chainList)
   nrIter <- nrow(chainList[[1]])
@@ -249,6 +296,10 @@ summaryValues <- function(object, ...){
   notes <- list()
   if(!smc){
     out$iterations <- nrIter
+    # rows used and, if known, their iteration labels (#328, #194)
+    out$rows <- c(sel$start, sel$end)
+    unit <- getSampleChains(object)$unit
+    if(unit != "rows") out$recorded <- list(first = start(chainList[[1]]), last = end(chainList[[1]]), unit = unit)
     # rejection rate from the recorded chain, ignoring thinning in getSample; thinning
     # during sampling (or of a chain given to convertCoda) hides rejected steps, so the rate would be far too low
     samplerThin <- max(sapply(samplers, function(x) if(is.numeric(x$settings$thin)) x$settings$thin else 1))
@@ -317,7 +368,7 @@ printSummary <- function(out, printCorrelation = FALSE){
   } else {
     cat("# MCMC sampler: ", out$sampler, "\n")
     cat("# Nr. Chains: ", out$chains, "\n")
-    cat("# Iterations per chain: ", out$iterations, "\n")
+    cat("# Samples per chain: ", out$iterations, " (rows ", out$rows[1], " to ", out$rows[2], if(!is.null(out$recorded)) paste0(", ", out$recorded$unit, " ", out$recorded$first, " to ", out$recorded$last), ")\n", sep = "")
     cat("# Rejection rate: ", if(is.null(notes$rejectionRate)) r(out$rejectionRate) else notes$rejectionRate, "\n")
     cat("# Effective sample size: ", r(out$effectiveSize, 0), "\n")
   }
