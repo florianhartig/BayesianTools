@@ -20,7 +20,7 @@ plotDiagnostic(
 \arguments{
 \item{out}{object of class "bayesianOutput" from an MCMC sampler (SMC output is refused)}
 
-\item{start}{start value for calculating DIC, WAIC, mPSRF and PSRF, default = 50}
+\item{start}{first row of each chain used for calculating DIC, WAIC, mPSRF, PSRF and the cumulative quantiles, default = 50; the values are calculated for the rows from start to an increasing end row}
 
 \item{numSamples}{for calculating WAIC, default = 100 because of high computational costs}
 
@@ -40,6 +40,9 @@ plotDiagnostic(
 }
 \description{
 This function plots the DIC, WAIC, mPSRF, PSRF(with upper C.I.) and traces of the parameters in dependence of iterations. DIC, WAIC are plotted separately for the chains and the trace plots also for the internal chains.
+}
+\details{
+The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
 }
 \examples{
 \dontrun{

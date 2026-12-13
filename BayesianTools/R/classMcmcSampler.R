@@ -2,7 +2,7 @@
 #' @rdname getSample
 #' @author Florian Hartig
 #' @export
-getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start = 1, end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics= F, ...){
+getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start = "autoburnin", end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics= F, ...){
   selectSample(getSampleChains(sampler, parametersOnly), coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
 }
 
@@ -13,11 +13,11 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 #' Creates a summary table of a MCMC output
 #' @param object object of class mcmcSampler or mcmcSamplerList
 #' @param printCorrelation TRUE or FALSE, or "auto"; if TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.
-#' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples
+#' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @details For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
 #'
 #' The rejection rate is the proportion of recorded steps in which the chain did not move, averaged over parameters and chains. It is not available if the chain was thinned during sampling (setting thin > 1) or before \code{\link{convertCoda}}, because the recorded chain then does not show the rejected steps between recorded samples.
-#' @return Invisibly, a list with the elements sampler (name), chains (number of chains), iterations (recorded samples per chain), rejectionRate, effectiveSize (mean over parameters), runtime (in seconds), parameters (matrix with the columns psf if available, MAP, 2.5%, median and 97.5%), DIC, convergence (multivariate psrf, NA if not computed) and correlations (also returned if not printed). Values are not rounded; the printed report rounds them. Values that cannot be computed are NA, values that do not exist for the sampler type are NULL.
+#' @return Invisibly, a list with the elements sampler (name), chains (number of chains), iterations (samples per chain), rows (first and last row of each chain used), recorded (list with first and last iteration of the samples used and their unit, see section "Burn-in and iteration labels" in \code{\link{getSample}}; NULL if the iterations are not known), rejectionRate, effectiveSize (mean over parameters), runtime (in seconds), parameters (matrix with the columns psf if available, MAP, 2.5%, median and 97.5%), DIC, convergence (multivariate psrf, NA if not computed) and correlations (also returned if not printed). Values are not rounded; the printed report rounds them. Values that cannot be computed are NA, values that do not exist for the sampler type are NULL.
 #' @method summary mcmcSampler
 #' @author Stefan Paul
 #' @export

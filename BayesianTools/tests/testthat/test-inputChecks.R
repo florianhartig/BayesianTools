@@ -96,8 +96,8 @@ test_that("parallel message has spaces around the number of cores (#331)", {
 test_that("marginalLikelihood(method = 'Bridge') prints no iteration lines (#331)", {
   skip_if_not_installed("bridgesampling")
   bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
-  out <- runMCMC(bs, settings = list(iterations = 1500, message = FALSE))
-  expect_silent(marginalLikelihood(out, method = "Bridge"))
+  out <- runMCMC(bs, settings = list(iterations = 3000, message = FALSE)) # rows 501 to 1000 of 3 chains: more samples than numSamples = 1000
+  expect_silent(marginalLikelihood(out, method = "Bridge", start = 501))
 })
 
 test_that("a parallel run continues after its cluster has been stopped (#199)", {

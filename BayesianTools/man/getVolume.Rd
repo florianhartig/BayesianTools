@@ -13,7 +13,7 @@ getVolume(sampler, prior = F, method = "MVN", ...)
 
 \item{method}{method for volume estimation. Currently, the only option is "MVN"}
 
-\item{...}{additional parameters to pass on to the \code{\link{getSample}}}
+\item{...}{additional parameters to pass on to the \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \description{
 Calculate posterior volume

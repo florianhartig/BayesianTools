@@ -36,3 +36,16 @@ testthat::test_that("correlationPlot works for various parameter combinations", 
   testthat::expect_error(correlationPlot(out_1, method = "spearman", start = 200), NA)
   testthat::expect_error(correlationPlot(out_1, method = "kendall", start = 200, thin = 100), NA)
 })
+testthat::test_that("correlationPlot(scaleToPrior = TRUE) spans the prior range (#214)", {
+  pdf(NULL); on.exit(dev.off())
+  r <- NULL
+  testthat::local_mocked_bindings(pairs = function(x, ...) r <<- apply(x, 2, range)) # axis ranges of pairs()
+  correlationPlot(out_1, start = 1000)
+  testthat::expect_true(all(r[1, ] > c(-10, -5, -7.5)))
+  correlationPlot(out_1, start = 1000, scaleToPrior = TRUE)
+  testthat::expect_equal(unname(r), cbind(c(-10, 10), c(-5, 7.5), c(-7.5, 3)))
+  correlationPlot(out_1, start = 1000, scaleToPrior = TRUE, whichParameters = 3:2, parametersOnly = FALSE)
+  testthat::expect_equal(unname(r[, 1:2]), cbind(c(-7.5, 3), c(-5, 7.5)))
+  testthat::expect_equal(unname(r[, 3]), range(getSample(out_1, start = 1000, parametersOnly = FALSE)[, "Lposterior"]))
+  testthat::expect_message(correlationPlot(getSample(out_1), scaleToPrior = TRUE), "finite prior bounds")
+})

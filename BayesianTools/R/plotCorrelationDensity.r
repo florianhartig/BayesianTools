@@ -7,7 +7,8 @@
 #' @param method method for calculating correlations. Possible choices are "pearson" (default), "kendall" and "spearman"
 #' @param whichParameters indices of parameters that should be plotted
 #' @param scaleCorText should the text to display correlation be scaled to the strength of the correlation?
-#' @param ... additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F, or start = 1000
+#' @param scaleToPrior if TRUE and mat is a bayesianOutput with finite prior bounds (lower and upper), the axes span the prior range of each parameter instead of the range of the samples; this shows how much the posterior is narrowed compared with the prior. Columns that are not parameters (parametersOnly = F) keep the range of their samples. Ignored for density = "ellipse".
+#' @param ... additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F, or start = 1000. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @references The code for the correlation density plot originates from Hartig, F.; Dislich, C.; Wiegand, T. & Huth, A. (2014) Technical Note: Approximate Bayesian parameterization of a process-based tropical forest model. Biogeosciences, 11, 1261-1272.
 #' @export
 #' @seealso \code{\link{marginalPlot}} \cr
@@ -15,9 +16,33 @@
 #'          \code{\link{tracePlot}} \cr
 #' @example /inst/examples/correlationPlotHelp.R
 
-correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pearson", whichParameters = NULL, scaleCorText = T, ...){
+correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pearson", whichParameters = NULL, scaleCorText = T, scaleToPrior = FALSE, ...){
+  
+  # prior bounds of the selected parameters, for the axes (#214)
+  bounds <- NULL
+  if (scaleToPrior) {
+    prior <- if (inherits(mat, "bayesianOutput")) getSetup(mat)$prior
+    if (!is.null(prior$lower) && !is.null(prior$upper)) {
+      bounds <- rbind(prior$lower, prior$upper)
+      colnames(bounds) <- getSetup(mat)$names
+      if (!is.null(whichParameters)) bounds <- bounds[, whichParameters, drop = FALSE]
+    }
+    if (is.null(bounds) || !all(is.finite(bounds))) {
+      message("correlationPlot: scaleToPrior needs a bayesianOutput with finite prior bounds (lower and upper); the axes show the range of the samples.")
+      bounds <- NULL
+    }
+  }
   
   mat = getSample(mat, thin = thin, whichParameters = whichParameters, ...)
+  
+  # the prior bounds are added as two rows that set the axis ranges of pairs(); the panels leave them out
+  k <- 0
+  if (!is.null(bounds)) {
+    extra <- seq_len(ncol(mat))[-seq_len(ncol(bounds))] # e.g. Lposterior with parametersOnly = F
+    mat <- rbind(cbind(bounds, apply(mat[, extra, drop = FALSE], 2, range)), mat)
+    k <- 2
+  }
+  keep <- function(x) if (k) x[-seq_len(k)] else x
   
   numPars = ncol(mat)
   
@@ -27,6 +52,7 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
   
   panel.hist.dens <- function(x, ...)
   {
+    x <- keep(x)
     usr <- par("usr"); on.exit(par(usr = usr))
     par(usr = c(usr[1:2], 0, 1.5) )
     h <- hist(x, plot = FALSE)
@@ -38,6 +64,7 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
   # replaced by spearman 
   panel.cor <- function(x, y, digits = 2, prefix = "", cex.cor, ...)
   {
+    x <- keep(x); y <- keep(y)
     usr <- par("usr"); on.exit(par(usr = usr))
     par(usr = c(0, 1, 0, 1))
     r <- cor(x, y, use = "complete.obs", method = method)
@@ -49,6 +76,7 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
   }
   
   plotEllipse <- function(x,y){ 
+    x <- keep(x); y <- keep(y)
     usr <- par("usr"); on.exit(par(usr = usr))
     par(usr = c(usr[1:2], 0, 1.5) )
     cor <- cor(x,y) 
@@ -77,11 +105,11 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
   }
   
   if (density == "smooth"){ 
-    return(pairs(mat, lower.panel=function(...) {par(new=TRUE);IDPmisc::ipanel.smooth(...)}, diag.panel=panel.hist.dens, upper.panel=panel.cor))
+    return(pairs(mat, lower.panel=function(x, y, ...) {par(new=TRUE);IDPmisc::ipanel.smooth(keep(x), keep(y), ...)}, diag.panel=panel.hist.dens, upper.panel=panel.cor))
   }else if (density == "corellipseCor"){
     return(pairs(mat, lower.panel=plotEllipse, diag.panel=panel.hist.dens, upper.panel=panel.cor))  
   }else if (density == "ellipse"){
-    correlationEllipse(mat)   
+    correlationEllipse(mat[seq_len(nrow(mat)) > k, , drop = FALSE])
   }else if (density == F){
     return(pairs(mat, lower.panel=panel.cor, diag.panel=panel.hist.dens, upper.panel=panel.cor))      
   }else stop("wrong sensity argument")

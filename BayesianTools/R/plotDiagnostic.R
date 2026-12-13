@@ -2,7 +2,7 @@
 #' @title Diagnostic Plot
 #' @description  This function plots the DIC, WAIC, mPSRF, PSRF(with upper C.I.) and traces of the parameters in dependence of iterations. DIC, WAIC are plotted separately for the chains and the trace plots also for the internal chains.
 #' @param out object of class "bayesianOutput" from an MCMC sampler (SMC output is refused)
-#' @param start start value for calculating DIC, WAIC, mPSRF and PSRF, default = 50
+#' @param start first row of each chain used for calculating DIC, WAIC, mPSRF, PSRF and the cumulative quantiles, default = 50; the values are calculated for the rows from start to an increasing end row
 #' @param numSamples for calculating WAIC, default = 100 because of high computational costs
 #' @param window plot range to show, vector of percents or only one value as start value for the window
 #' @param plotWAIC logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.
@@ -11,14 +11,13 @@
 #' @param plotTrace logical, whether to show trace plots or not, default = T
 #' @param graphicParameters graphic parameters as list for plot function
 #' @param ... parameters to give to getSample
+#' @details The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
 #' @example /inst/examples/plotDiagnosticHelp.R
 #' @export
 plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plotWAIC = F, plotPSRF = T, plotDIC = T, plotTrace = T, graphicParameters = NULL, ...){
   
   oldpar = NULL
   on.exit(par(oldpar))
-  
-  
   
   if(!"bayesianOutput" %in% class(out)) stop("Wrong input, object of class bayesianOutput required. see runMCMC()")
   if(inherits(out, c("smcSampler", "smcSamplerList"))) stop("plotDiagnostic() diagnoses MCMC chains and cannot be applied to SMC output.")
@@ -27,90 +26,42 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   calcWAIC <- plotWAIC && getSetup(out)$pwLikelihood
   if (plotWAIC && !calcWAIC) message("plotDiagnostic: WAIC needs a likelihood that can return point-wise values, plotWAIC is set to FALSE.")
   
+  # rows of each chain and their iteration labels, for the x-axes (fixes #330)
+  chains <- getSampleChains(out)
+  len <- min(vapply(chains$chains, nrow, 1L))
+  if (start >= len) stop("plotDiagnostic: start must be smaller than the number of rows per chain (", len, ").")
+  label <- function(rows) rowLabel(chains, rows)
+  rows <- (start + 1):len
+  Wseq <- seq(start + 1, by = 10, to = len)
+  numPars <- coda::nvar(getSample(out, start = start, end = start + 1, coda = TRUE, parametersOnly = TRUE, ...)) # of whichParameters
   
-  defaultGraphicParameters <- graphicParameters
-  
-  
-  # calculate DIC and WAIC, minimum range: start - start+1
-  if("mcmcSamplerList" %in% class(out)){
-
-    if(is.matrix(out[[1]]$chain)) len <- out[[1]]$settings$iterations
-    else len <- round(out[[1]]$settings$iterations / length(out[[1]]$chain))
-    
-    iter = out[[1]]$settings$iterations
-    
-    internal = if (is.matrix(out[[1]]$chain)) 1 else length(out[[1]]$chain)
-    
-    start = start + 1
-    
-    lenW <- length(seq(start , by = 10, to = len))
-
-    # fixes #297 (iterations as rows, chains as columns, as the plots below expect)
-    DICResult <- matrix(NA, nrow = len - start + 1, ncol = length(out))
-
-    WAICResult<- matrix(NA, nrow = lenW, ncol = length(out))
-
-    numPars   <- out[[1]]$setup$numPars
-    
-    Wseq <- seq(start , by = 10, to = len)
-
-    for(i in 1:length(out)) {
-      if(plotDIC) DICResult[,i] <- sapply(start:len, FUN = function(x){return(DIC(out[[i]], start = start - 1 , end = x, ...)$DIC)})
-      if(calcWAIC) WAICResult[,i] <- sapply(seq(start , by = 10, to = len), FUN = function(x){return(WAIC(out[[i]], start = start - 1 ,end = x, numSamples = numSamples, ...)$WAIC1)})
-    }
-    
-  } else {
-    if(is.matrix(out$chain)) len <- out$settings$iterations
-    
-    else len <- round(out$settings$iterations / length(out$chain))
-    
-    internal = if (is.matrix(out$chain)) 1 else length(out$chain)
-    
-    iter = out$settings$iterations
-    
-    start = start + 1
-    
-    lenW<- length(seq(start, by = 10, to = len))
-    
-    Wseq <- seq(start , by = 10, to = len)
-
-    if(plotDIC) DICResult <- sapply(start:len, FUN = function(x){return(DIC(out, start = start - 1, end = x, ...)$DIC)})
-
-    if(calcWAIC) WAICResult<- sapply(seq(start, by = 10, to = len), FUN = function(x){return(WAIC(out, end = x, start = start - 1, numSamples = numSamples, ...)$WAIC1)})
-
-    numPars   <- out$setup$numPars
-  }
+  # DIC and WAIC for each sampler of an mcmcSamplerList (rows = end rows, columns = samplers, #297)
+  samplers <- if (inherits(out, "mcmcSamplerList")) out else list(out)
+  if(plotDIC) DICResult <- matrix(sapply(samplers, function(s) sapply(rows, function(e) DIC(s, start = start, end = e, ...)$DIC)), ncol = length(samplers))
+  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) WAIC(s, start = start, end = e, numSamples = numSamples, ...)$WAIC1)), ncol = length(samplers))
   
   # fixes #297 (PSRF needs at least two chains)
-  if (plotPSRF && coda::nchain(getSample(out, parametersOnly = T, coda = T, ...)) < 2) {
+  if (plotPSRF && length(chains$chains) < 2) {
     message("plotDiagnostic: PSRF needs at least two chains, plotPSRF is set to FALSE.")
     plotPSRF <- FALSE
   }
   
-  # calc mPSRF, first checking which low values we could calculate
+  # PSRF (point estimates of all parameters, then their upper confidence limits) and mPSRF, for the end rows where they can be calculated
   if(plotPSRF){
-    
-    seq <- vector()
-    for(i in start:len){
-      success <- try(coda::gelman.diag(getSample(out, start = start - 1, parametersOnly = T, coda = T,  end = i, ...))$mpsrf, silent = T)
-      if(!"try-error" %in% class(success)){
-        # break
-        seq[i] <- i
+    seq <- integer(0)
+    PSRF <- NULL
+    for(i in rows){
+      res <- try(coda::gelman.diag(asRows(getSample(out, start = start, parametersOnly = T, coda = T, end = i, ...), out)), silent = T)
+      if(!inherits(res, "try-error")){
+        seq <- c(seq, i)
+        PSRF <- rbind(PSRF, c(as.vector(res$psrf), if(numPars > 1) res$mpsrf))
       }
     }
-    seq <- seq[complete.cases(seq)]
-    
-    # calculate the actual PSRF values
-    if(numPars > 1) PSRF <- matrix(0, nrow = length(seq), ncol = numPars*2 + 1)
-    else PSRF <- matrix(0, nrow = length(seq), ncol = numPars*2 )
-  
-    for(i in 1:length(seq)){ 
-      res <- coda::gelman.diag(getSample(out, start = start - 1, parametersOnly = T, coda = T, end = seq[i], ...))
-      if(numPars > 1)PSRF[i,] <- c(as.vector(res$psrf), res$mpsrf)
-      else PSRF[i,] <- c(as.vector(res$psrf))
+    if (!length(seq)) {
+      message("plotDiagnostic: PSRF could not be calculated, plotPSRF is set to FALSE.")
+      plotPSRF <- FALSE
     }
   }
-  
   
   # Get number of plots
   nrPlots <- 2
@@ -118,132 +69,32 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(plotDIC)  nrPlots <- nrPlots + 1
   if(plotPSRF) nrPlots <- nrPlots + 2
   if(plotTrace) nrPlots<- numPars*2 + nrPlots
-  par(mfrow = getPanels(nrPlots))
-  
-  
-  
+  oldpar <- par(mfrow = getPanels(nrPlots))
   
   # set graphicParameters
-  if(is.null(graphicParameters)){
-    graphicParameters = list(lty = 1, lwd = 1, type = "l", xlab = "Iterations", ylab = "", col = 1:6)
-  } else {
-    if(is.null(graphicParameters$lty)) graphicParameters$lty = 1
-    if(is.null(graphicParameters$lwd)) graphicParameters$lwd = 1
-    if(is.null(graphicParameters$type)) graphicParameters$type = "l"
-    if(is.null(graphicParameters$xlab)) graphicParameters$xlab = "Iterations"
-    if(is.null(graphicParameters$ylab)) graphicParameters$ylab = ""
-    if(is.null(graphicParameters$col)) graphicParameters$col = 1:6
+  graphicParameters <- modifyList(list(lty = 1, lwd = 1, type = "l", xlab = paste0(toupper(substring(chains$unit, 1, 1)), substring(chains$unit, 2)), ylab = "", col = 1:6), as.list(graphicParameters))
+  
+  # one panel; window selects the part of the x-axis to show, as fractions of the calculated values
+  panel <- function(y, rows, main, ...){
+    y <- as.matrix(y)
+    n <- nrow(y)
+    show <- max(1, floor(window[1] * n)):(if(is.na(window[2])) n else max(1, floor(window[2] * n)))
+    gp <- modifyList(graphicParameters, list(x = label(rows), y = y, main = main, xlim = range(label(rows[show])),
+                                             ylim = grDevices::extendrange(range(y[show, ], na.rm = TRUE), f = 0.05), ...))
+    do.call(matplot, gp)
   }
   
-
-  
-  # plot DIC
-  if(plotDIC){
-    
-    
-    if(is.matrix(DICResult)){
-      # col <- 1:ncol(DICResult)
-      if(is.na(window[2])) endV <- nrow(DICResult)
-      else endV <- window[2]*nrow(DICResult)
-      startV <- window[1]*nrow(DICResult)
-      x = nrow(DICResult)
-      ylim = c(min(DICResult[startV:endV,])*0.99, max(DICResult[startV:endV,])*1.01)
-    } else {
-      if(is.na(window[2])) endV <- length(DICResult)
-      else endV <- window[2]*length(DICResult)
-      startV <- window[1]*length(DICResult)
-      x = length(DICResult)
-      ylim = c(min(DICResult[startV:endV])*0.99, max(DICResult[startV:endV])*1.01)
-    }
-      graphicParameters$y = DICResult
-      graphicParameters$x = 1:x
-      graphicParameters$main = "DIC"
-      graphicParameters$xlim = c(startV, endV)
-      graphicParameters$ylim = ylim
-      if(is.null(graphicParameters$xaxt)) graphicParameters$xaxt = "n" 
-      do.call(matplot, graphicParameters)
-      if(graphicParameters$xaxt == "n" ){
-        axis(1, at = seq(startV, by = 100, to = endV), labels = seq(startV, by = 100, to = endV)*internal)
-        graphicParameters$xaxt <- NULL
-      }
-  }
-  
-  
-  # plot WAIC
-  if(calcWAIC){
-    if(is.matrix(WAICResult)){
-      # col <- 1:ncol(DICResult)
-      if(is.na(window[2])) endV <- nrow(WAICResult)
-      else endV <- window[2]*nrow(WAICResult)
-      startV <- window[1]*nrow(WAICResult)
-      x = nrow(WAICResult)
-      ylim = c(min(WAICResult[startV:endV,])*0.99, max(WAICResult[startV:endV,])*1.01)
-    } else {
-      if(is.na(window[2])) endV <- length(WAICResult)
-      else endV <- window[2]*length(WAICResult)
-      startV <- window[1]*length(WAICResult)
-      x = length(WAICResult)
-      ylim = c(min(WAICResult[startV:endV])*0.99, max(WAICResult[startV:endV])*1.01)
-    }
-    graphicParameters$y = WAICResult
-    graphicParameters$x = 1:x
-    graphicParameters$main = "WAIC"
-    graphicParameters$xlim = c(startV, endV)
-    graphicParameters$ylim = ylim
-    if(is.null(graphicParameters$xaxt)) graphicParameters$xaxt = "n" 
-    do.call(matplot, graphicParameters)
-    if(graphicParameters$xaxt == "n" ){
-      axis(1, at = seq(startV, by = 10, to = endV), labels = seq(startV, by = 10, to = endV)*10*internal)
-      graphicParameters$xaxt <- NULL
-    }
-    
-  }
-  
-
+  if(plotDIC) panel(DICResult, rows, "DIC")
+  if(calcWAIC) panel(WAICResult, Wseq, "WAIC")
   if(plotPSRF){
-    if(is.na(window[2])) endV <- nrow(PSRF)
-    else endV <- window[2]*nrow(PSRF)
-    startV <- window[1]*nrow(PSRF)
-    graphicParameters$xlim = c(startV, endV)
-    graphicParameters$x = 1:nrow(PSRF)
-    # plot mPSRF
-    if(numPars > 1){
-      if(!typeof(seq) == "logical" ) {
-        
-        graphicParameters$ylim = c(min(PSRF[startV:endV,ncol(PSRF)])*0.99, max(PSRF[startV:endV,ncol(PSRF)])*1.01)
-        graphicParameters$y = PSRF[,ncol(PSRF)]
-        graphicParameters$main = "mPSRF"
-        do.call(plot, graphicParameters)
-      }
-    }
-    
-    graphicParameters$ylim = c(min(PSRF[startV:endV,-ncol(PSRF)])*0.99, max(PSRF[startV:endV,-ncol(PSRF)])*1.01)
-    graphicParameters$y = PSRF[,-ncol(PSRF)]
-    graphicParameters$main = "PSRF"
-    
-    lty = NULL
-    for(i in 1:numPars)lty <- c(lty, c(1,2))
-    graphicParameters$lty <- lty
-    
-    col = NULL
-    for(i in 1:6)col <- c(col, c(i,i))
-    graphicParameters$col <- col
-    
-    do.call(matplot, graphicParameters)
-   
+    if(numPars > 1) panel(PSRF[, ncol(PSRF)], seq, "mPSRF")
+    panel(PSRF[, 1:(2 * numPars), drop = FALSE], seq, "PSRF", lty = rep(1:2, each = numPars), col = rep(seq_len(numPars), 2))
   }
-    # plot parameter traces
+  
+  # cumulative quantiles of each chain; the panel titles name the chain (fixes #330)
   if(plotTrace){
-    # if(is.null(defaultGraphicParameters)) defaultGraphicParameters <- list()
-    # if(is.na(window[2])) endV <- len
-    # else endV <- window[2]*len
-    # defaultGraphicParameters$xlim <- c(len*window[1], endV)
-    # defaultGraphicParameters$ask = F
-    # defaultGraphicParameters$auto.layout = F
-    # defaultGraphicParameters$x = getSample(out, start = start, coda = T, parametersOnly = T,...)
-    # do.call(coda::cumuplot, defaultGraphicParameters)
-    
-    coda::cumuplot(getSample(out, start = start, coda = T, parametersOnly = T, ...), ask = F, auto.layout = F)
+    x <- getSample(out, start = start, coda = T, parametersOnly = T, ...)
+    if (coda::is.mcmc.list(x)) names(x) <- paste0(" chain ", seq_along(x))
+    coda::cumuplot(x, ask = F, auto.layout = F, xlab = graphicParameters$xlab)
   }
 }
-

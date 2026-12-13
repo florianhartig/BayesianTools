@@ -7,7 +7,7 @@
 selectSample(
   x,
   coda = FALSE,
-  start = 1,
+  start = "autoburnin",
   end = NULL,
   thin = 1,
   numSamples = NULL,
