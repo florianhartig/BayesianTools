@@ -5,7 +5,7 @@
 #' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 
 #' @param settings a list of settings - possible options follow 
 #' @param startValue startValue for the MCMC and optimization (if optimize = T). If not provided, the sampler will attempt to obtain the startValue from the bayesianSetup
-#' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling
+#' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)
 #' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}})
 #' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(DRlevels - 1)).
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.

@@ -20,7 +20,7 @@ Metropolis(
 
 \item{startValue}{startValue for the MCMC and optimization (if optimize = T). If not provided, the sampler will attempt to obtain the startValue from the bayesianSetup}
 
-\item{optimize}{logical, determines whether an optimization for start values and proposal function should be run before starting the sampling}
+\item{optimize}{logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)}
 
 \item{proposalGenerator}{optional, proposal generator object (see \code{\link{createProposalGenerator}})}
 
