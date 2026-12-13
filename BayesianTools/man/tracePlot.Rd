@@ -11,7 +11,7 @@ tracePlot(sampler, thin = "auto", start = 1, end = NULL, ...)
 
 \item{thin}{determines the thinning interval of the chain}
 
-\item{start}{first row of each chain to plot, see \code{\link{getSample}}. The default 1 shows the whole chain; a dashed vertical line marks where the default start = "auto" of the other output functions begins.}
+\item{start}{first row of each chain to plot, see \code{\link{getSample}}. The default 1 shows the whole chain; a dashed vertical line marks where the default start = "autoburnin" of the other output functions begins.}
 
 \item{end}{last row of each chain to plot, see \code{\link{getSample}}}
 

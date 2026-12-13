@@ -8,7 +8,7 @@
 #' @param whichParameters indices of parameters that should be plotted
 #' @param scaleCorText should the text to display correlation be scaled to the strength of the correlation?
 #' @param scaleToPrior if TRUE and mat is a bayesianOutput with finite prior bounds (lower and upper), the axes span the prior range of each parameter instead of the range of the samples; this shows how much the posterior is narrowed compared with the prior. Columns that are not parameters (parametersOnly = F) keep the range of their samples. Ignored for density = "ellipse".
-#' @param ... additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F, or start = 1000. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @param ... additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F, or start = 1000. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @references The code for the correlation density plot originates from Hartig, F.; Dislich, C.; Wiegand, T. & Huth, A. (2014) Technical Note: Approximate Bayesian parameterization of a process-based tropical forest model. Biogeosciences, 11, 1261-1272.
 #' @export
 #' @seealso \code{\link{marginalPlot}} \cr

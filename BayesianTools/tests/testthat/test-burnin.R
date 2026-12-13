@@ -1,11 +1,11 @@
-context("Default burn-in (start = \"auto\") and iteration labels")
+context("Default burn-in (start = \"autoburnin\") and iteration labels")
 
 bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
 run <- function(sampler = "Metropolis", ...) runMCMC(bs, sampler, list(message = FALSE, ...))
 resetMessages <- function() rm(list = ls(BayesianTools:::messagesShown), envir = BayesianTools:::messagesShown)
 times <- function(x) { if (coda::is.mcmc.list(x)) x <- x[[1]]; as.vector(time(x)) }
 
-test_that("start = \"auto\" discards the first half only for runMCMC output without burn-in (#328)", {
+test_that("start = \"autoburnin\" discards the first half only for runMCMC output without burn-in (#328)", {
   set.seed(1)
   m <- run(iterations = 999) # 1000 rows
   resetMessages()
@@ -26,7 +26,7 @@ test_that("start = \"auto\" discards the first half only for runMCMC output with
   expect_equal(nrow(getSample(smc)), 100)
   expect_equal(nrow(getSample(convertCoda(getSample(m, start = 1, coda = TRUE)))), 1000)
   expect_equal(nrow(getSample(getSample(m, start = 1), thin = 1)), 1000)
-  expect_error(getSample(m, start = "first"), "\"auto\" or a number")
+  expect_error(getSample(m, start = "first"), "\"autoburnin\" or a number")
 })
 
 test_that("a continued run keeps the burn-in of its first run; old objects use settings$burnin (#328)", {
@@ -106,7 +106,7 @@ test_that("tracePlot() and plotDiagnostic() run with burn-in and thinning (#330)
   expect_equal(unique(labs), c("Generations", "Iterations"))
 })
 
-test_that("tracePlot() marks where start = \"auto\" begins, also with end; units of mixed sampler lists", {
+test_that("tracePlot() marks where start = \"autoburnin\" begins, also with end; units of mixed sampler lists", {
   pdf(NULL); on.exit(dev.off())
   set.seed(1)
   dz <- run("DEzs", iterations = 3000) # 1000 rows per internal chain, generations 1 to 1000

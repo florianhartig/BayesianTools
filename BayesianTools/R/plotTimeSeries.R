@@ -58,14 +58,14 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 #' @param model function that calculates model predictions for a given parameter vector
 #' @param observed observed values as vector
 #' @param error function with signature f(mean, par) that generates observations with error (error = stochasticity according to what is assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. See example in \code{\link{VSEM}}
-#' @param start first row of each chain used for the plot, see \code{\link{getSample}}. The default "auto" discards the first half of runMCMC output that was run without burn-in, see section "Burn-in and iteration labels" there.
+#' @param start first row of each chain used for the plot, see \code{\link{getSample}}. The default "autoburnin" discards the first half of runMCMC output that was run without burn-in, see section "Burn-in and iteration labels" there.
 #' @param plotResiduals logical determining whether residuals should be plotted
 #' @param prior if a prior sampler is implemented, setting this parameter to TRUE will draw model parameters from the prior instead of the posterior distribution
 #' @param ... further arguments passed to \code{\link[graphics]{plot}}
 #' @seealso \code{\link{getPredictiveIntervals}}
 #' @example /inst/examples/plotTimeSeriesHelp.R
 #' @export
-plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotResiduals = TRUE, start = "auto", prior = FALSE, ...){
+plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotResiduals = TRUE, start = "autoburnin", prior = FALSE, ...){
   oldPar = par(no.readonly = TRUE)
   
   if (plotResiduals == TRUE && is.null(error)) {

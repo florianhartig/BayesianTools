@@ -8,7 +8,7 @@
 #' @param sampler an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup
 #' @param numSamples number of samples to use. How this works, and if it requires recalculating the likelihood, depends on the method
 #' @param method method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See details
-#' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @details The marginal likelihood is the average likelihood across the prior space. It is used, for example, for Bayesian model selection and model averaging. 
 #' 
 #' It is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}

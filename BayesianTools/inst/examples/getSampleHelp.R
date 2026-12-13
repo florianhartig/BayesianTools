@@ -9,7 +9,7 @@ out <- runMCMC(bayesianSetup = setup, sampler = "DEzs", settings = settings)
 # so the end of the 3 chains is 1000/3 = 334
 sample <- getSample(out, start = 100, end = 334, thin = 10) 
 
-# the default start = "auto" discards the first half of each chain, because
+# the default start = "autoburnin" discards the first half of each chain, because
 # the run had no burn-in; start = 1 keeps all rows
 nrow(getSample(out))
 nrow(getSample(out, start = 1))

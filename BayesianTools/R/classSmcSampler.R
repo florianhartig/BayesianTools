@@ -5,7 +5,7 @@
 #' @rdname getSample
 #' @author Florian Hartig
 #' @export
-getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = "auto", end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE, ...){
+getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = "autoburnin", end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE, ...){
   selectSample(getSampleChains(sampler, parametersOnly), coda = coda, start = start, end = end, thin = thin, numSamples = numSamples, whichParameters = whichParameters, reportDiagnostics = reportDiagnostics)
 }
 

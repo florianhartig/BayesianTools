@@ -1,7 +1,7 @@
 #' Trace plot for MCMC class
 #' @param sampler an object of class MCMC sampler
 #' @param thin determines the thinning interval of the chain
-#' @param start first row of each chain to plot, see \code{\link{getSample}}. The default 1 shows the whole chain; a dashed vertical line marks where the default start = "auto" of the other output functions begins.
+#' @param start first row of each chain to plot, see \code{\link{getSample}}. The default 1 shows the whole chain; a dashed vertical line marks where the default start = "autoburnin" of the other output functions begins.
 #' @param end last row of each chain to plot, see \code{\link{getSample}}
 #' @param ... additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F or whichParameters
 #' @details The trace plots show the iterations as given by the coda time attributes, see section "Burn-in and iteration labels" in \code{\link{getSample}}. The density plots show the samples to the right of the dashed line (or all plotted samples if there is no line), i.e. the samples that \code{\link{summary.mcmcSampler}}, \code{\link{marginalPlot}} and the other output functions use by default.
@@ -12,7 +12,7 @@
 #' @example /inst/examples/tracePlotHelp.R
 tracePlot <- function(sampler, thin = "auto", start = 1, end = NULL, ...){
   codaChain <- getSample(sampler, coda = TRUE, thin = thin, start = start, end = end, ...)
-  # iteration where start = "auto" begins, if it discards more than the plotted start (#328)
+  # iteration where start = "autoburnin" begins, if it discards more than the plotted start (#328)
   x <- getSampleChains(sampler)
   auto <- autoStart(x, end)
   line <- if (auto > start) rowLabel(x, auto)

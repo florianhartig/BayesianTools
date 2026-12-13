@@ -203,7 +203,7 @@ checkFinitePosterior <- function(chain){
 }
 
 
-# messages shown only once per R session, e.g. about the default start = "auto" of getSample() (#328)
+# messages shown only once per R session, e.g. about the default start = "autoburnin" of getSample() (#328)
 messagesShown <- new.env()
 messageOnce <- function(id, ...){
   if (is.null(messagesShown[[id]])) {

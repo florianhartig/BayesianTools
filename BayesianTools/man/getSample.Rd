@@ -21,7 +21,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = 1,
   numSamples = NULL,
@@ -34,7 +34,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -47,7 +47,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -60,7 +60,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -73,7 +73,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -86,7 +86,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -99,7 +99,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -112,7 +112,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -125,7 +125,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -138,7 +138,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = "auto",
   numSamples = NULL,
@@ -151,7 +151,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = 1,
   numSamples = NULL,
@@ -164,7 +164,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = 1,
   numSamples = NULL,
@@ -177,7 +177,7 @@ getSample(
   sampler,
   parametersOnly = T,
   coda = F,
-  start = "auto",
+  start = "autoburnin",
   end = NULL,
   thin = 1,
   numSamples = NULL,
@@ -193,7 +193,7 @@ getSample(
 
 \item{coda}{if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.}
 
-\item{start}{first row of each chain to use (for SMC samplers: first particle), or "auto" (default). Counted in rows of each chain (also for coda input), must be at least 1; non-integer values are rounded down. "auto" discards the first half of each chain as burn-in if the object was created by \code{\link{runMCMC}} without burn-in (setting burnin = 0, the default), and uses start = 1 otherwise; see section "Burn-in and iteration labels". start = 1 uses all rows, as the default up to version 0.2.0 did}
+\item{start}{first row of each chain to use (for SMC samplers: first particle), or "autoburnin" (default). Counted in rows of each chain (also for coda input), must be at least 1; non-integer values are rounded down. "autoburnin" discards the first half of each chain as burn-in if the object was created by \code{\link{runMCMC}} without burn-in (setting burnin = 0, the default), and uses start = 1 otherwise; see section "Burn-in and iteration labels". start = 1 uses all rows, as the default up to version 0.2.0 did}
 
 \item{end}{for mcmc samplers end value in the chain. For SMC samplers, end particle. Counted in rows; must not be smaller than start; non-integer values are rounded down}
 
@@ -224,7 +224,7 @@ The output always keeps its dimensions: a single parameter is returned as a one-
 
 At the start of an MCMC run, the chains are usually far from the posterior (burn-in). These samples distort posterior estimates such as DIC, WAIC, summaries and plots, and should be discarded. With \code{\link{runMCMC}}, this can be done while sampling (setting burnin) or afterwards with the argument start.
 
-The default start = "auto" handles this for all functions that extract samples with getSample, including \code{\link{summary.mcmcSampler}}, \code{\link{DIC}}, \code{\link{WAIC}}, \code{\link{marginalPlot}}, \code{\link{correlationPlot}}, \code{\link{gelmanDiagnostics}}, \code{\link{marginalLikelihood}} and \code{\link{plotTimeSeriesResults}}: if the first run of \code{\link{runMCMC}} had burnin = 0, the first half of each chain is discarded (for population samplers such as DEzs: of each internal chain; of the rows up to end if end is given; for an mcmcSamplerList: of all chains if one of its runs had burnin = 0). This is the same rule as the autoburnin option of \code{\link[coda]{gelman.diag}} and the default warm-up of Stan. If the run had a burn-in (burnin > 0), and for SMC output, objects created by \code{\link{convertCoda}}, and matrix or coda input, "auto" uses start = 1. A continued run (\code{\link{runMCMC}} with an mcmcSampler) keeps the burn-in setting of its first run; objects created before version 0.2.1 only store the burn-in of their last run. A message shows the first time in an R session that "auto" discards rows. Set start = 1 to use all rows, or a number to discard a different burn-in, e.g. after checking the chains with \code{\link{tracePlot}}, which shows the whole chain and marks where "auto" starts. Exceptions: \code{\link{plotDiagnostic}} uses start = 50 by default; \code{\link{MAP}} (also in \code{\link{summary.mcmcSampler}}) uses start = 1, because burn-in does not distort a maximum; \code{\link{gelmanDiagnostics}} applies the autoburnin of \code{\link[coda]{gelman.diag}} in addition, which discards the first half of the rows of the sample unless it already starts in the second half of the rows, so that it discards nothing more after start = "auto".
+The default start = "autoburnin" handles this for all functions that extract samples with getSample, including \code{\link{summary.mcmcSampler}}, \code{\link{DIC}}, \code{\link{WAIC}}, \code{\link{marginalPlot}}, \code{\link{correlationPlot}}, \code{\link{gelmanDiagnostics}}, \code{\link{marginalLikelihood}} and \code{\link{plotTimeSeriesResults}}: if the first run of \code{\link{runMCMC}} had burnin = 0, the first half of each chain is discarded (for population samplers such as DEzs: of each internal chain; of the rows up to end if end is given; for an mcmcSamplerList: of all chains if one of its runs had burnin = 0). This is the same rule as the autoburnin option of \code{\link[coda]{gelman.diag}} and the default warm-up of Stan. If the run had a burn-in (burnin > 0), and for SMC output, objects created by \code{\link{convertCoda}}, and matrix or coda input, "autoburnin" uses start = 1. A continued run (\code{\link{runMCMC}} with an mcmcSampler) keeps the burn-in setting of its first run; objects created before version 0.2.1 only store the burn-in of their last run. A message shows the first time in an R session that "autoburnin" discards rows. Set start = 1 to use all rows, or a number to discard a different burn-in, e.g. after checking the chains with \code{\link{tracePlot}}, which shows the whole chain and marks where "autoburnin" starts. Exceptions: \code{\link{plotDiagnostic}} uses start = 50 by default; \code{\link{MAP}} (also in \code{\link{summary.mcmcSampler}}) uses start = 1, because burn-in does not distort a maximum; \code{\link{gelmanDiagnostics}} applies the autoburnin of \code{\link[coda]{gelman.diag}} in addition, which discards the first half of the rows of the sample unless it already starts in the second half of the rows, so that it discards nothing more after start = "autoburnin".
 
 With coda = TRUE, the time attributes of the coda objects (see \code{\link[coda]{time.mcmc}}) give the iterations of the recorded samples for output of \code{\link{runMCMC}}, accounting for burn-in and thinning during sampling: iterations for the Metropolis samplers (iteration 0 is the start value), generations for the DE and DREAM samplers (generation 1 is the start population), and iterations per walker for Twalk. If the recorded iterations are not equally spaced (e.g. DE samplers with thin > 1 and burnin = 0, whose start population is recorded, or a continued run with a new burn-in or thin), and for objects created before version 0.2.1, the time attributes count rows instead, with a message once per session. For coda input, they refer to the time attributes of the input. start, end and thin always count rows.
 }
@@ -241,7 +241,7 @@ out <- runMCMC(bayesianSetup = setup, sampler = "DEzs", settings = settings)
 # so the end of the 3 chains is 1000/3 = 334
 sample <- getSample(out, start = 100, end = 334, thin = 10) 
 
-# the default start = "auto" discards the first half of each chain, because
+# the default start = "autoburnin" discards the first half of each chain, because
 # the run had no burn-in; start = 1 keeps all rows
 nrow(getSample(out))
 nrow(getSample(out, start = 1))

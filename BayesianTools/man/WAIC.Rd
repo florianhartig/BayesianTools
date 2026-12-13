@@ -11,7 +11,7 @@ WAIC(bayesianOutput, numSamples = 1000, ...)
 
 \item{numSamples}{the number of samples to calculate the WAIC}
 
-\item{...}{optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
+\item{...}{optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \description{
 Calculates the WAIC

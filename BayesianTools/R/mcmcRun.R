@@ -48,7 +48,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     
     previousMcmcSampler <- bayesianSetup
     burninGiven <- !is.null(settings$burnin)
-    # burn-in of the first run, for getSample(start = "auto") (#328); objects of older versions only have the settings
+    # burn-in of the first run, for getSample(start = "autoburnin") (#328); objects of older versions only have the settings
     firstBurnin <- if(is.null(bayesianSetup$info$burnin)) bayesianSetup$settings$burnin else bayesianSetup$info$burnin
     
     

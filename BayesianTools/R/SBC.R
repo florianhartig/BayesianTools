@@ -3,7 +3,7 @@
 #' This function performs simulation-based calibration tests based on the idea that posteriors averaged over the prior should yield the prior. 
 #' @param posteriorList a list of posterior samples. List items must be of a class that is supported by \code{\link{getSample}}. This includes BayesianTools objects, but also matrix and data.frame objects.
 #' @param priorDraws a matrix of parameter values, drawn from the prior, that were used to simulate the data underlying the posteriorList. If colnames are provided, they are used in the plots
-#' @param ... arguments to be passed to \code{\link{getSample}}. Consider in particular the thinning option. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "auto"), see section "Burn-in and iteration labels" in \code{\link{getSample}}. 
+#' @param ... arguments to be passed to \code{\link{getSample}}. Consider in particular the thinning option. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}. 
 #' @details The purpose of this function is to evaluate the results of a simulation-based calibration of an MCMC analysis. 
 #' 
 #' Briefly, the idea is to repeatedly
