@@ -72,6 +72,9 @@ test_that("setting discrete is checked and parameters that look discrete give a 
   set.seed(1)
   expect_warning(runMCMC(bs, "DEzs", settings = list(iterations = 300, message = FALSE)), "setting discrete")
   expect_warning(runMCMC(bs, "Twalk", settings = list(iterations = 300, message = FALSE)), "Twalk does not support discrete parameters")
+  nWarn <- function(expr){ n <- 0; withCallingHandlers(expr, warning = function(w) if(grepl("setting discrete", conditionMessage(w))){ n <<- n + 1; invokeRestart("muffleWarning") }); n }
+  expect_equal(nWarn(out <- runMCMC(bs, "DE", settings = list(iterations = 300, nrChains = 2, message = FALSE))), 1) # once, not per chain or restart
+  expect_equal(nWarn(runMCMC(out, settings = list(iterations = 300, message = FALSE))), 0)
   expect_warning(runMCMC(bs, "DE", settings = list(iterations = 300, discrete = c(FALSE, TRUE), message = FALSE)), NA)
   expect_warning(runMCMC(bs, "DREAM", settings = list(iterations = 300, discrete = "par 2", message = FALSE)), NA)
   expect_error(runMCMC(bs, "DEzs", settings = list(iterations = 300, discrete = 3, message = FALSE)), "setting discrete must give")

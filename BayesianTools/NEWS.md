@@ -30,8 +30,8 @@ Discrete parameters (#206, #339)
 - smcSampler(proposalScale), Metropolis(proposalScaling) also scaled otherDistribution steps, so discrete values left their grid; now only with otherDistributionScaled = TRUE (changes results for continuous otherDistribution).
 - DR, DRAM with a proposalGenerator with otherDistribution stop before sampling; before, they stopped during sampling or, with a prior that excludes values between the discrete ones, ran as plain Metropolis.
 - Metropolis, AM: optimize = TRUE is skipped with a message for proposals with otherDistribution, instead of moving discrete start values.
-- DE, DEzs, DREAM and DREAMzs: discrete parameters were sampled without a warning, but the samplers could hardly change their values, so the marginals could be far from the true ones (e.g. 0.002 / 0 / 0 / 0.998 instead of 0.1 / 0.2 / 0.3 / 0.4 in the example of #339). The new setting discrete (parameters with whole-number values) rounds the jump of the proposal in these parameters at random and adds an occasional step of -1 or +1. Results without this setting are unchanged.
-- runMCMC() with DE, DEzs, DREAM, DREAMzs and Twalk warns if start values are drawn from the prior and these draws are all whole numbers in a parameter, unless the setting discrete is given (for Twalk, which does not support discrete parameters, always).
+- DE, DEzs, DREAM and DREAMzs: discrete parameters were sampled without a warning, but the samplers could hardly change their values, so the marginals could be far from the true ones. The new setting discrete (parameters with whole-number values) rounds the jump of the proposal in these parameters at random and adds an occasional step of -1 or +1. Results without this setting are unchanged.
+- runMCMC() with DE, DEzs, DREAM, DREAMzs and Twalk warns if start values are drawn from the prior and these draws are all whole numbers in a parameter, unless the setting discrete is given. For Twalk, which does not support discrete parameters, it always warns.
 
 New features
 
