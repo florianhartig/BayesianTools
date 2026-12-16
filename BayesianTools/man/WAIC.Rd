@@ -14,7 +14,7 @@ WAIC(bayesianOutput, numSamples = 1000, ...)
 \item{...}{optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \description{
-Calculates the WAIC
+Calculates the widely applicable information criterion (WAIC; Watanabe, 2010) from MCMC or SMC output, to compare models by their expected predictive accuracy. Requires a likelihood that can return point-wise values.
 }
 \details{
 The WAIC is constructed as

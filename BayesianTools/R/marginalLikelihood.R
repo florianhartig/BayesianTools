@@ -4,6 +4,7 @@
 
 
 #' Calculates the marginal likelihood from a set of MCMC samples
+#' @description Estimates the marginal likelihood (the probability of the data under a model, averaged over the prior) from MCMC or SMC output, for Bayes factors and posterior model weights. Several estimators are available (see section "Model comparison methods").
 #' @author Florian Hartig
 #' @param sampler an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup
 #' @param numSamples number of samples to use. How this works, and if it requires recalculating the likelihood, depends on the method

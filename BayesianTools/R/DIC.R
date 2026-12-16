@@ -32,6 +32,7 @@
 
 
 #' Deviance information criterion
+#' @description Calculates the deviance information criterion (DIC; Spiegelhalter et al., 2002) and the effective number of parameters from MCMC or SMC output, to compare models by their expected predictive accuracy.
 #' @author Florian Hartig
 #' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList) 
 #' @param ... further arguments passed to \code{\link{getSample}}; whichParameters is ignored, because the likelihood needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.

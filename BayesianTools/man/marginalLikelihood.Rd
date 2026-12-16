@@ -19,7 +19,7 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 A list with log of the marginal likelihood, as well as other diagnostics depending on the chosen method
 }
 \description{
-Calculates the marginal likelihood from a set of MCMC samples
+Estimates the marginal likelihood (the probability of the data under a model, averaged over the prior) from MCMC or SMC output, for Bayes factors and posterior model weights. Several estimators are available (see section "Model comparison methods").
 }
 \details{
 The marginal likelihood is the average likelihood across the prior space. It is used, for example, for Bayesian model selection and model averaging.

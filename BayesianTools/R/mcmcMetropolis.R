@@ -1,9 +1,5 @@
 #' Creates a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering
-#' @description Usually run through \code{\link{runMCMC}} with sampler = "Metropolis" (or "AM", "DR", "DRAM"), which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
-#'
-#' \figure{samplerMetropolis.png}{Three panels on a correlated 2-d posterior. Metropolis: a proposal is drawn from a fixed normal distribution around the current state. AM: the covariance of this distribution is adapted to the past samples. DR: after a rejected first proposal, a second proposal is drawn from a smaller distribution.}
-#'
-#' The sampler proposes a new state from a normal distribution around the current state and accepts it with the Metropolis-Hastings ratio (left). With adapt = TRUE ("AM"), the covariance of the proposal is estimated from the past samples (middle); with DRlevels = 2 ("DR"), a rejected proposal is followed by a second, smaller one before the chain stays where it is (right); "DRAM" combines both. By default, runMCMC() starts from an optimization (optimize = TRUE) that also sets the proposal covariance.
+#' @description A Metropolis-Hastings MCMC sampler (Metropolis et al., 1953; Hastings, 1970) with optional adaptation of the proposal covariance (AM; Haario et al., 2001), delayed rejection (DR; Green & Mira, 2001), both combined (DRAM; Haario et al., 2006), Metropolis-within-Gibbs updates and tempering.
 #' @seealso \code{\link{runMCMC}}
 #' @author Florian Hartig
 #' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 
@@ -22,7 +18,13 @@
 #' @param temperingFunction function to implement simulated tempering in the algorithm. The function describes how the acceptance rate will be influenced in the course of the iterations.
 #' @param gibbsProbabilities vector with one entry per parameter that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).
 #' @param message logical, determines whether the sampler's progress should be printed
-#' @details The 'Metropolis' function is the main function for all Metropolis based samplers in this package. The derivatives of the basic Metropolis-Hastings MCMC are selected via the parameters of this function. You can easily combine different properties (e.g. adaptive sampling and delayed rejection sampling) without changing the function. For discrete parameters, see the section on discrete parameters in \code{\link{createProposalGenerator}}; they cannot be combined with delayed rejection.
+#' @details Usually run through \code{\link{runMCMC}} with sampler = "Metropolis" (or "AM", "DR", "DRAM"), which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
+#'
+#' \figure{samplerMetropolis.png}{Three panels on a correlated 2-d posterior. Metropolis: a proposal is drawn from a fixed normal distribution around the current state. AM: the covariance of this distribution is adapted to the past samples. DR: after a rejected first proposal, a second proposal is drawn from a smaller distribution.}
+#'
+#' The sampler proposes a new state from a normal distribution around the current state and accepts it with the Metropolis-Hastings ratio (left). With adapt = TRUE ("AM"), the covariance of the proposal is estimated from the past samples (middle); with DRlevels = 2 ("DR"), a rejected proposal is followed by a second, smaller one before the chain stays where it is (right); "DRAM" combines both. By default, runMCMC() starts from an optimization (optimize = TRUE) that also sets the proposal covariance.
+#'
+#' The 'Metropolis' function is the main function for all Metropolis based samplers in this package. The derivatives of the basic Metropolis-Hastings MCMC are selected via the parameters of this function. You can easily combine different properties (e.g. adaptive sampling and delayed rejection sampling) without changing the function. For discrete parameters, see the section on discrete parameters in \code{\link{createProposalGenerator}}; they cannot be combined with delayed rejection.
 #' @import coda
 #' @example /inst/examples/MetropolisHelp.R
 #' @export

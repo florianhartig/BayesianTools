@@ -66,14 +66,14 @@ an object of class smcSampler, a list with
 and \code{setup} (the bayesianSetup), \code{initialParticles} and \code{proposalGenerator} (for "Metropolis"). runMCMC adds \code{settings}, and \code{info$sessionInfo}.
 }
 \description{
-A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021). Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments below are given as the settings list.
+A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021).
+}
+\details{
+Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments below are given as the settings list.
 
 \figure{samplerSMC.png}{Left: the intermediate distributions prior^(1-beta) x posterior^beta for beta from 0 (prior) to 1 (posterior) in a 1-d example. Right: one iteration from beta = 0.05 to 0.2: the particles are reweighted, resampled (particles with high weight are copied, those with low weight drop out) and moved by MCMC steps.}
 
-The particles are moved from the prior to the posterior through a sequence of intermediate distributions (left). Each iteration increases the exponent beta, reweights the particles for the new distribution, resamples them and moves them with MCMC steps (right); see details.
-}
-\details{
-The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta. In each iteration,
+The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta (figure, left). In each iteration (figure, right),
 \enumerate{
 \item the next exponent beta is chosen so that the effective sample size of the reweighted particles equals \code{ess.limit} times the number of particles,
 \item the particles are reweighted and resampled,
