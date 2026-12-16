@@ -2,24 +2,24 @@
 % Please edit documentation in R/codaFunctions.R
 \name{makeObjectClassCodaMCMC}
 \alias{makeObjectClassCodaMCMC}
-\title{Helper function to change an object to a coda mcmc class,}
+\title{Helper function to change an object to a coda mcmc class}
 \usage{
 makeObjectClassCodaMCMC(chain, start = 1, end = numeric(0), thin = 1)
 }
 \arguments{
-\item{chain}{mcmc Chain}
+\item{chain}{matrix or vector of samples}
 
-\item{start}{for MCMC samplers, the initial parameter vector in the chain. For SMC samplers, the initial particle swarm}
+\item{start}{iteration (coda time) of the first row}
 
-\item{end}{for MCMC samplers, the last parameter vector in the chain. For SMC samplers, end final particle swarm.}
+\item{end}{iteration of the last row}
 
-\item{thin}{thinning parameter}
+\item{thin}{thinning interval in coda time units}
 }
 \value{
 an object of class coda::mcmc
 }
 \description{
-Helper function to change an object to a coda mcmc class,
+Helper function to change an object to a coda mcmc class
 }
 \details{
 Very similar to coda::mcmc but with less overhead

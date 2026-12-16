@@ -22,9 +22,9 @@ plotTimeSeries(
 
 \item{x}{optional values for x axis (time)}
 
-\item{confidenceBand}{matrix with confidenceBand}
+\item{confidenceBand}{matrix with two rows (lower, upper) and one column per time step, e.g. the credible interval from \code{\link{getPredictiveIntervals}}}
 
-\item{predictionBand}{matrix with predictionBand}
+\item{predictionBand}{matrix with two rows (lower, upper) and one column per time step, e.g. the prediction interval from \code{\link{getPredictiveIntervals}}}
 
 \item{xlab}{a title for the x axis}
 
@@ -55,7 +55,7 @@ par(mfrow=c(1,1))
 
 }
 \seealso{
-\code{\link{marginalPlot}}, \code{\link{tracePlot}}, \code{\link{correlationPlot}}
+\code{\link{plotTimeSeriesResults}}, \code{\link{plotTimeSeriesResiduals}}, \code{\link{getPredictiveIntervals}}
 }
 \author{
 Florian Hartig

@@ -7,11 +7,14 @@
 metropolisRatio(LP2, LP1, tempering = 1)
 }
 \arguments{
-\item{LP2}{log posterior old position}
+\item{LP2}{log posterior of the proposal}
 
-\item{LP1}{log posterior of proposal}
+\item{LP1}{log posterior of the current position}
 
 \item{tempering}{value for tempering}
+}
+\value{
+acceptance probability min(1, exp((LP2 - LP1) / tempering)); -Inf if LP2 - LP1 is NA
 }
 \description{
 Function to calculate the metropolis ratio

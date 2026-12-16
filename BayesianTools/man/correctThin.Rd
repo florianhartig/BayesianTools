@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{correctThin}
 \alias{correctThin}
-\title{Checks if thin is consistent with nTotalSamples samples and if not corrects it.}
+\title{Checks if thin is consistent with nTotalSamples samples and if not corrects it}
 \usage{
 correctThin(nTotalSamples, thin, nAuto = nTotalSamples)
 }
@@ -13,11 +13,11 @@ correctThin(nTotalSamples, thin, nAuto = nTotalSamples)
 
 \item{nAuto}{number of samples used for thin = "auto", which keeps about 5000 of them}
 }
-\description{
-Checks if thin is consistent with nTotalSamples samples and if not corrects it.
+\value{
+the corrected thinning interval
 }
-\details{
-Checks if the thin argument is consistent with the data consisting of nTotalSamples samples/rows and corrects thin if not.
+\description{
+Checks if thin is consistent with nTotalSamples samples and if not corrects it
 }
 \author{
 Tankred Ott

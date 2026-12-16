@@ -4,9 +4,9 @@ bayesianSetup <- createBayesianSetup(likelihood = testDensityNormal,
 
 # likelihood density needs to have option sum = FALSE
 
-testDensityNormal(c(1,1,1), sum = FALSE)
-bayesianSetup$likelihood$density(c(1,1,1), sum = FALSE)
-bayesianSetup$likelihood$density(matrix(rep(1,9), ncol = 3), sum = FALSE)
+testDensityNormal(c(1,1), sum = FALSE)
+bayesianSetup$likelihood$density(c(1,1), sum = FALSE)
+bayesianSetup$likelihood$density(matrix(rep(1,4), ncol = 2), sum = FALSE)
 
 # running MCMC
 

@@ -5,20 +5,20 @@
 #' @author Florian Hartig
 #' @param sampler an object of class mcmcSampler or mcmcSamplerList (SMC output is refused)
 #' @param thin thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.
-#' @param plot should a Gelman plot be generated
+#' @param plot should a Gelman plot be generated (not for a single parameter)
 #' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' 
-#' @details The function calls [coda::gelman.diag] to calculate Gelman-Rubin diagnostics [coda::gelman.plot] to produce the plots. 
+#' @details The function calls [coda::gelman.diag] to calculate Gelman-Rubin diagnostics and [coda::gelman.plot] to produce the plots. 
 #' 
 #' The function uses the default \code{autoburnin = TRUE} of [coda::gelman.diag], i.e. the first half of each chain of the sample returned by \code{\link{getSample}} is discarded before the diagnostics (and the plot) are calculated, unless that sample already starts in its second half (counted in rows of the chain). With the default start = "autoburnin" of \code{\link{getSample}}, a run without burn-in thus loses the first half of its rows once, not twice (see section "Burn-in and iteration labels" in \code{\link{getSample}}). The Gelman plot counts rows on its x-axis.
 #' 
-#' The idea of these diagnostics is to compare within and between chain variance of several independent MCMC runs (Gelman & Rubin, 1992). The ratio of the 2 is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggest that the independent MCMC runs are essentially identical, and which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable. 
+#' The ratio of the variance between and within chains is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggests that the independent MCMC runs are essentially identical, which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable. 
 #' 
 #' \figure{gelmanDiagnostics.png}{Trace plots of three chains. Left: the chains stay in different regions, the variance between chains is much larger than within chains, psrf = 6.1. Right: the chains overlap, psrf = 1.02.}
 #'
 #' To obtain reliable Gelman-Rubin diagnostics, the independent MCMCs should be started at different points of the parameter space, ideally overdispersed.
 #' 
-#' The diagnostics also calculate a multivariate version of the psrf (mpsrf, Brooks & Gelman 1998). In practice, values < 1.1 or < 1.2 are often considered acceptable. While useful as an overview, mpsrf < 1.1 does not necessarily mean that all individual psrf < 1.05, and thus I would in doubt recommend looking at the individual psrf and decide on a case-by-case basis if a lack of convergence for a particular parameter is a concern. 
+#' The diagnostics also calculate a multivariate version of the psrf (mpsrf, Brooks & Gelman 1998). In practice, values < 1.1 or < 1.2 are often considered acceptable. While useful as an overview, mpsrf < 1.1 does not necessarily mean that all individual psrf < 1.05, and thus, in doubt, we recommend looking at the individual psrf and decide on a case-by-case basis if a lack of convergence for a particular parameter is a concern. 
 #' 
 #' Also, note that convergence is a continuum, and different aspects of a posterior estimation converge with different speed. The rules about 1.05 were obtained by looking at the error of the posterior median / mean. If the goal for the inference is a posterior quantity that is more unstable than the mean, for example tail probabilities or the DIC, one should try to obtain large posterior samples with smaller psrf values. 
 #' 
@@ -26,12 +26,14 @@
 #' 
 #' @references
 #' 
-#' Gelman, A and Rubin, DB (1992) Inference from iterative simulation using multiple sequences, Statistical Science, 7, 457-511.
-#' 
-#' Brooks, SP. and Gelman, A. (1998) General methods for monitoring convergence of iterative simulations. Journal of Computational and Graphical Statistics, 7, 434-455.
-#' 
-#' ter Braak, Cajo JF, and Jasper A. Vrugt. "Differential evolution Markov chain with snooker updater and fewer chains." Statistics and Computing 18.4 (2008): 435-446.
-#' 
+#' Gelman, A. & Rubin, D. B. (1992). Inference from iterative simulation using multiple sequences. Statistical Science, 7, 457-472. \doi{10.1214/ss/1177011136}
+#'
+#' Brooks, S. P. & Gelman, A. (1998). General methods for monitoring convergence of iterative simulations. Journal of Computational and Graphical Statistics, 7, 434-455. \doi{10.1080/10618600.1998.10474787}
+#'
+#' ter Braak, C. J. F. & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
+#'
+#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter).
+#' @seealso \code{\link{tracePlot}}, \code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
 #' @export
 gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   if(inherits(sampler, c("smcSampler", "smcSamplerList"))) stop("gelmanDiagnostics() compares MCMC chains and cannot be applied to SMC output.")

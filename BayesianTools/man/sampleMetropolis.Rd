@@ -2,17 +2,20 @@
 % Please edit documentation in R/mcmcMetropolis.R
 \name{sampleMetropolis}
 \alias{sampleMetropolis}
-\title{gets samples while adopting the MCMC proposal generator}
+\title{Runs a Metropolis-type sampler for a number of iterations}
 \usage{
 sampleMetropolis(mcmcSampler, iterations)
 }
 \arguments{
 \item{mcmcSampler}{an mcmcSampler}
 
-\item{iterations}{iterations}
+\item{iterations}{number of iterations to run}
+}
+\value{
+the mcmcSampler with the new samples added
 }
 \description{
-Function to sample with combinations of the basic Metropolis-Hastings MCMC algorithm (Metropolis et al., 1953), a variation of the adaptive Metropolis MCMC (Haario et al., 2001), the delayed rejection algorithm (Tierney & Mira, 1999), and the delayed rejection adaptive Metropolis algorithm (DRAM, Haario et al), and the Metropolis within Gibbs
+Runs an mcmcSampler created by \code{\link{Metropolis}} for the given number of iterations and appends the recorded samples to its chain. Called by \code{\link{runMCMC}}; see \code{\link{Metropolis}} for the algorithms and references.
 }
 \author{
 Florian Hartig

@@ -14,6 +14,7 @@ Changed default: burn-in is discarded (#328)
 
 Bugfixes
 
+- testDensityMultiNormal() and generateTestDensityMultiNormal() failed when sigma was given as a matrix, as documented; plotTimeSeriesResiduals() ignored its arguments x and main (#341).
 - marginalLikelihood(method = "Chib"): the acceptance probabilities used the likelihood ratio instead of the posterior ratio (Chib & Jeliazkov 2001), which biased the log marginal likelihood for informative priors and for bounded priors when proposals fell outside the bounds; with flat priors and no proposals outside the bounds, results are unchanged (#104).
 - getSample(coda = TRUE), summary() and the plots of coda objects: the time attributes of the coda objects counted rows; they now give the recorded iterations, accounting for burn-in and thinning during sampling (generations for DE and DREAM samplers, iterations per walker for Twalk). If the recorded iterations are not equally spaced, rows are used with a message (#194).
 - plotDiagnostic(): the x-axes of the DIC, WAIC and PSRF panels showed non-integer labels (row times number of internal chains) or rows; they now show iterations. The upper confidence limits of the PSRF panel had the colour and line type of other parameters; for one parameter they were missing. With several chains, whichParameters selecting a single parameter failed with "number of items to replace". With burn-in or thinning, the DIC was calculated for end rows beyond the chain. The cumulative quantile panels name their chain (#330).
@@ -56,8 +57,7 @@ Other
 
 - The vignette "Practical examples fitting models with Bayesian Tools" (linear regression and linear mixed model) is now part of the package; the pattern vignettes/*.R in .Rbuildignore, a regular expression, had excluded it from the package by mistake.
 - Help pages: figures on ?BayesianTools (workflow), ?Metropolis and ?smcSampler (how the samplers work), ?getSample (burn-in and thinning), ?gelmanDiagnostics, ?getPredictiveIntervals and ?marginalLikelihood (dependence on the prior); ?BayesianTools is listed in the help index and lists the main functions by task; ?marginalLikelihood, ?DIC and ?WAIC share a section comparing the model comparison methods (#341).
-- Help pages: about 40 pages have a description that says what the function does, instead of repeating the title or giving a usage note; corrected help of createSmcSamplerList() (takes separate objects, not a list), testDensityMultiNormal() (needs 3 parameters) and generateTestDensityMultiNormal() (default mean 0) (#341).
-- testDensityMultiNormal() and generateTestDensityMultiNormal() failed when sigma was given as a matrix, as documented; plotTimeSeriesResiduals() ignored its arguments x and main (#341).
+- Help pages: about 40 pages have a description that says what the function does, instead of repeating the title or giving a usage note; many pages have a new or corrected return value, links to related functions and complete references with DOIs; outdated statements were corrected, e.g. createSmcSamplerList() takes separate objects, not a list and the GOF() example passed observed and predicted values in the wrong order (#341).
 
 # BayesianTools 0.2.0
 

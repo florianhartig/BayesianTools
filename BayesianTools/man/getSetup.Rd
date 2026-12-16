@@ -7,10 +7,10 @@
 getSetup(x)
 }
 \arguments{
-\item{x}{bayesianOutput}
+\item{x}{object of class mcmcSampler or smcSampler, or a list of them}
 }
 \value{
-bayesianSetup
+the BayesianSetup (for a list of samplers, the one of the first)
 }
 \description{
 Function to get the setup from a bayesianOutput

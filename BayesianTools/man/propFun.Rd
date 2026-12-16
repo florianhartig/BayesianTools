@@ -25,6 +25,6 @@ propFun(case, Npar, pn1, x, x2, beta = NULL, aw = NULL)
 Helper function to create proposal
 }
 \references{
-Christen, J. Andres, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)." Bayesian Analysis 5.2 (2010): 263-281.
+Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
 }
 \keyword{internal}

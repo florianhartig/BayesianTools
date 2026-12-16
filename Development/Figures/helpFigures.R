@@ -1,6 +1,6 @@
 # Creates the conceptual figures of the help pages in BayesianTools/man/figures (issue #341).
 # Run from the repository root: Rscript Development/Figures/helpFigures.R
-# Base R graphics only; seed below. Last run with R 4.6.2 on Windows (font rendering may differ on other platforms).
+# Base R graphics, plus MASS::mvrnorm and coda::gelman.diag; seed below. Alt texts that quote computed values (psrf in R/diagnosticsGelman.R, ML in R/marginalLikelihood.R) must be updated if the figures change. Last run with R 4.6.2 on Windows (font rendering may differ on other platforms).
 
 set.seed(341)
 
@@ -49,7 +49,7 @@ ellipse(x, S0, 2, col = colProposal, lty = 2)
 prop <- c(-0.6, -0.9)
 step(x, prop, colAccept)
 point(x); point(prop, colAccept)
-legend("topleft", c("posterior", "current state", "accepted proposal", "proposal distribution"),
+legend("topleft", c("posterior", "current state", "accepted proposal", "proposal distribution (1 and 2 sd)"),
        pch = c(NA, 19, 19, NA), lty = c(1, NA, NA, 1), col = c("grey60", "black", colAccept, colProposal),
        bty = "n", cex = 0.8)
 
@@ -207,7 +207,7 @@ legend("topright", "used, with thin = 10", pch = 19, col = colKeep, bty = "n", c
 # runMCMC(burnin = 200): the burn-in is not recorded, getSample() uses all rows
 plot(1:n, chain2, type = "l", col = "grey60", xlab = "recorded row", ylab = "parameter", main = "",
      ylim = yl)
-title("burnin = 200 while sampling: start = 1", font.main = 1)
+title("burnin = 200: \"autoburnin\" uses start = 1", font.main = 1)
 keep <- seq(1, n, by = 10)
 points(keep, chain2[keep], pch = 19, cex = 0.5, col = colKeep)
 dev.off()
@@ -273,10 +273,15 @@ legend("topleft", c("likelihood",
        lty = 1, lwd = 2, col = c("black", colAccept, colReject), bty = "n", cex = 0.85)
 dev.off()
 
+# Figures for help pages that are not written yet (#339, #285) go to a folder ignored by git and R CMD build;
+# move them to BayesianTools/man/figures in the PR that uses them.
+pendingDir <- "Development/Figures/pending"
+dir.create(pendingDir, showWarnings = FALSE)
+
 ##### DE, DEzs, DREAM, DREAMzs (inserted in the help after #339) #####
 
 colPair <- "#D55E00"
-png("BayesianTools/man/figures/samplerDE.png", width = 1150, height = 330, res = 110)
+png(file.path(pendingDir, "samplerDE.png"), width = 1150, height = 330, res = 110)
 par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
 pop <- matrix(rnorm(12), ncol = 2) %*% chol(Sigma)
 xi <- c(-1.3, -0.6)
@@ -310,10 +315,11 @@ z1 <- c(0.2, -1.2); z2 <- c(-0.8, 0.3)
 proj <- function(p) z + sum((p - z) * dz) * dz
 points(rbind(z1, z2), pch = 19, col = colPair)
 segments(c(z1[1], z2[1]), c(z1[2], z2[2]), c(proj(z1)[1], proj(z2)[1]), c(proj(z1)[2], proj(z2)[2]), col = colPair, lty = 2)
+points(rbind(proj(z1), proj(z2)), pch = 1, col = colPair)
 point(z, "grey20", pch = 17)
 prop <- xi + 1.7 * sum((z1 - z2) * dz) * dz
 step(xi, prop, colAccept); point(xi); point(prop, colAccept)
-legend("topleft", c("z: direction of the move", "projected pair"), pch = c(17, 19), col = c("grey20", colPair), bty = "n", cex = 0.8)
+legend("topleft", c("z (from Z): line x - z", "pair from Z", "pair projected on the line"), pch = c(17, 19, 1), col = c("grey20", colPair, colPair), bty = "n", cex = 0.8)
 # 4) DREAM: subset of the parameters (crossover)
 posteriorContours(); title("DREAM: subset of parameters", font.main = 1)
 points(pop, pch = 19, cex = 0.7, col = "grey40")
@@ -325,14 +331,14 @@ dev.off()
 
 ##### Twalk (inserted in the help after #339) #####
 
-png("BayesianTools/man/figures/samplerTwalk.png", width = 1150, height = 330, res = 110)
+png(file.path(pendingDir, "samplerTwalk.png"), width = 1150, height = 330, res = 110)
 par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
 x1 <- c(-1.2, -0.7); x2 <- c(0.6, 0.5)
 walkers <- function() {
   segments(x1[1], x1[2], x2[1], x2[2], col = "grey70", lty = 3)
   point(x1); point(x2, "grey40", pch = 1, cex = 1.4)
 }
-# walk: along the line through both walkers, close to the moving walker
+# walk: near the line through both walkers (each coordinate is scaled separately), close to the moving walker
 posteriorContours(); title("walk", font.main = 1); walkers()
 prop <- x1 + (x1 - x2) * 0.3
 step(x1, prop, colAccept); point(prop, colAccept)
@@ -356,7 +362,7 @@ dev.off()
 
 ##### Prior densities (inserted in the help after #339 / #285; exact densities, no random draws) #####
 
-png("BayesianTools/man/figures/priorBeta.png", width = 500, height = 300, res = 110)
+png(file.path(pendingDir, "priorBeta.png"), width = 500, height = 300, res = 110)
 par(mar = c(3, 3, 0.5, 0.5), mgp = c(1.8, 0.5, 0), cex = 0.83, tcl = -0.3)
 ab <- list(c(1, 1), c(2, 5), c(10, 3))
 colsP <- c("grey50", colProposal, colReject)
@@ -365,7 +371,7 @@ for (i in 2:3) curve(dbeta(x, ab[[i]][1], ab[[i]][2]), 0, 1, n = 400, add = TRUE
 legend("topleft", sapply(ab, function(v) sprintf("a = %g, b = %g", v[1], v[2])), col = colsP, lwd = 2, bty = "n", cex = 0.85)
 dev.off()
 
-png("BayesianTools/man/figures/priorTruncatedNormal.png", width = 500, height = 300, res = 110)
+png(file.path(pendingDir, "priorTruncatedNormal.png"), width = 500, height = 300, res = 110)
 par(mar = c(3, 3, 0.5, 0.5), mgp = c(1.8, 0.5, 0), cex = 0.83, tcl = -0.3)
 tn <- function(x, m, s, lo, up) ifelse(x >= lo & x <= up, dnorm(x, m, s) / (pnorm(up, m, s) - pnorm(lo, m, s)), 0)
 curve(dnorm(x, 0, 1), -3, 3, n = 600, col = "grey60", lty = 2, lwd = 1.5, ylim = c(0, 0.6), xlab = "parameter", ylab = "density")
@@ -376,21 +382,21 @@ dev.off()
 
 ##### Parallel options of createBayesianSetup (inserted in the help after #285) #####
 
-png("BayesianTools/man/figures/parallelOptions.png", width = 900, height = 300, res = 110)
+png(file.path(pendingDir, "parallelOptions.png"), width = 900, height = 300, res = 110)
 par(mfrow = c(1, 2), mar = c(0, 0, 2, 0))
 for (ext in c(FALSE, TRUE)) {
   plot(NA, xlim = c(0, 10), ylim = c(0, 4), axes = FALSE, xlab = "", ylab = "")
   title(if (ext) "parallel = \"external\"" else "parallel = TRUE, \"auto\" or number of cores", font.main = 1, cex.main = 0.95)
-  box2(1.5, 2, "population sampler\n(DEzs, DREAMzs, SMC)\nproposes a matrix,\none row per\nparameter vector", w = 2.9, h = 2, fill = fillMain)
+  box2(1.6, 2, "population sampler\n(DEzs, DREAMzs, SMC)\nproposes a matrix,\none row per\nparameter vector", w = 3.2, h = 2, fill = fillMain)
   if (!ext) {
     for (k in 1:3) {
       y <- 3.3 - (k - 1) * 1.3
       box2(7.4, y, sprintf("cluster worker %d:\nlikelihood(one row)", k), w = 3.6, h = 0.9)
-      arr(2.95, 2, 5.55, y)
+      arr(3.2, 2, 5.55, y)
     }
   } else {
     box2(7.4, 2, "likelihood(matrix)\nyour own code runs\nthe rows in parallel", w = 3.6, h = 1.6)
-    arr(2.95, 2, 5.55, 2)
+    arr(3.2, 2, 5.55, 2)
   }
 }
 dev.off()

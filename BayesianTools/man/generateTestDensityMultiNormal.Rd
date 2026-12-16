@@ -15,13 +15,16 @@ generateTestDensityMultiNormal(
 \arguments{
 \item{mean}{vector with the three mean values of the distribution}
 
-\item{sigma}{either a correlation matrix, or "strongcorrelation", or "no correlation"}
+\item{sigma}{either a covariance matrix, or "strongcorrelation", or "no correlation"}
 
-\item{sample}{logical, should the function create samples?}
+\item{sample}{logical; if TRUE, a function(n) that draws n samples is returned instead of the log density}
 
-\item{n}{number of samples to create}
+\item{n}{not used; the number of samples is the argument of the returned sampling function}
 
-\item{throwErrors}{parameter for test purpose. Between 0 and 1 for proportion of errors}
+\item{throwErrors}{for testing: probability (0 to 1) that this function stops with an error when it is called}
+}
+\value{
+a function(x) returning the log density, or with sample = TRUE a function(n) returning an n x 3 matrix of draws
 }
 \description{
 Creates the log density function of a three-dimensional multivariate normal distribution, with strongly correlated or uncorrelated parameters, or with sample = TRUE a function that draws from it. For testing samplers.
@@ -35,7 +38,7 @@ x = generateTestDensityMultiNormal(sample  = TRUE, n = 1000)(1000)
 correlationPlot(x)
 marginalPlot(x)
 
-# generating the the density
+# generating the density
 density = generateTestDensityMultiNormal(sample  = FALSE)
 density(x[1,])
 }

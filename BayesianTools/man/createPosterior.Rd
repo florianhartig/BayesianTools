@@ -7,9 +7,12 @@
 createPosterior(prior, likelihood)
 }
 \arguments{
-\item{prior}{prior class}
+\item{prior}{an object of class prior, see \code{\link{createPrior}}}
 
-\item{likelihood}{log likelihood density}
+\item{likelihood}{an object of class likelihood, see \code{\link{createLikelihood}}}
+}
+\value{
+An object of class posterior: a list with the function density(x, returnAll = FALSE), which returns the log posterior for a vector or matrix of parameters; with returnAll = TRUE, also the log likelihood and log prior.
 }
 \description{
 Creates a posterior object that combines a prior and a likelihood object into the log posterior density (log prior plus log likelihood) for a parameter vector or matrix. The likelihood is evaluated only where the prior is not zero.

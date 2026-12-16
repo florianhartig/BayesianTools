@@ -15,11 +15,14 @@ likelihoodAR1(predicted, observed, sd, a)
 
 \item{a}{temporal correlation in the AR1 model}
 }
+\value{
+the log likelihood (a single value); -Inf if sd <= 0 or |a| >= 1
+}
 \description{
 Calculates the exact log likelihood of observed values given predicted values when the residuals follow a stationary first-order autoregressive (AR1) process with normal innovations. A helper for writing likelihood functions for time series with autocorrelated errors.
 }
 \note{
-The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+The AR1 model considers the residuals r = predicted - observed as the process: \cr r(t) = a r(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
 }
 \author{
 Florian Hartig

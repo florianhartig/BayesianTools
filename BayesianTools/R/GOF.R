@@ -4,7 +4,7 @@
 #' @param predicted predicted values
 #' @param observed observed values
 #' @param plot should a plot be created
-#' @param centered if T, variables are centered to the mean of the observations, i.e. the intercept is for the mean value of the observation
+#' @param centered if TRUE, variables are centered to the mean of the observations, i.e. the intercept is for the mean value of the observation
 #' 
 #' @details The function considers observed ~ predicted and calculates
 #' 
@@ -14,7 +14,8 @@
 #' 
 #' For the linear regression, centered = T means that variables will be centered around the mean value of the observation. This setting avoids a correlation between slope and intercept (that the intercept is != 0 as soon as the slope is !=0)   
 #' 
-#' @note In principle, it is possible to plot observed ~ predicted and predicted ~ observed. However, if we assume that the error is mainly on the y axis (observations), i.e. that observations scatter around the true (ideal) value, we should plot observed ~ predicted. See Pineiro et al. (2008). How to evaluate models: observed vs. predicted or predicted vs. observed?. Ecological Modelling, 216(3-4), 316-322.
+#' @note In principle, it is possible to plot observed ~ predicted and predicted ~ observed. However, if we assume that the error is mainly on the y axis (observations), i.e. that observations scatter around the true (ideal) value, we should plot observed ~ predicted. See Pineiro et al. (2008).
+#' @references Pineiro, G., Perelman, S., Guerschman, J. P. & Paruelo, J. M. (2008). How to evaluate models: observed vs. predicted or predicted vs. observed? Ecological Modelling, 216, 316-322. \doi{10.1016/j.ecolmodel.2008.05.006}
 #' @return A list with the following entries: rmse = root mean squared error, mae = mean absolute error, slope = slope of regression, offset = intercept of regression, R2 = R2 of regression  
 #' @example /inst/examples/GOF.R
 #' @export

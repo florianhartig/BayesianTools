@@ -17,7 +17,7 @@
 #' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.
 #' @param resampling deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off, and see details for importance resampling.
 #'
-#' @details Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments below are given as the settings list.
+#' @details Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments of this function are given as the settings list.
 #'
 #' \figure{samplerSMC.png}{Left: the intermediate distributions prior^(1-beta) x posterior^beta for beta from 0 (prior) to 1 (posterior) in a 1-d example. Right: one iteration from beta = 0.05 to 0.2: the particles are reweighted, resampled (particles with high weight are copied, those with low weight drop out) and moved by MCMC steps.}
 #'

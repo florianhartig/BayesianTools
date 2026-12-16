@@ -11,7 +11,10 @@ getPredictiveDistribution(parMatrix, model, numSamples = 1000)
 
 \item{model}{model / function to calculate predictions. Outcome should be a vector}
 
-\item{numSamples}{number of samples to be drawn}
+\item{numSamples}{maximum number of parameter vectors used, see Details}
+}
+\value{
+a matrix of predictions with one row per parameter vector used and one column per model output
 }
 \description{
 Runs a model for each parameter vector of a (thinned) parameter sample, e.g. from the posterior, and returns the predictions as a matrix with one row per parameter vector. The result is the distribution of model predictions implied by parameter uncertainty, without observation error.

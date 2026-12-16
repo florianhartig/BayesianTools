@@ -9,48 +9,45 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 \arguments{
 \item{sampler}{an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup}
 
-\item{numSamples}{number of samples to use. How this works, and if it requires recalculating the likelihood, depends on the method}
+\item{numSamples}{number of samples: for "Chib", posterior draws and proposals; for "Prior", prior draws; for "Bridge", posterior samples passed to bridge sampling; not used by "HM"}
 
 \item{method}{method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See section "Model comparison methods"}
 
 \item{...}{further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
-A list with log of the marginal likelihood, as well as other diagnostics depending on the chosen method
+A list with ln.ML (log marginal likelihood) and method; for "Chib" also ln.lik.star, ln.pi.star and ln.pi.hat
 }
 \description{
 Estimates the marginal likelihood (the probability of the data under a model, averaged over the prior) from MCMC or SMC output, for Bayes factors and posterior model weights. Several estimators are available (see section "Model comparison methods").
 }
 \details{
-The marginal likelihood is the average likelihood across the prior space. It is used, for example, for Bayesian model selection and model averaging.
-
-It is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}
+The marginal likelihood is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}
 
 Given that MLs are calculated for each model, you can get posterior weights (for model selection and/or model averaging) on the model by
 
 \deqn{P(M_i|D) = ML_i * p(M_i) / (\sum_i ML_i * p(M_i) )}
 
-In BT, we return the log ML, so you will have to exp all values for this formula.
+marginalLikelihood() returns the log ML (element ln.ML); exponentiate it for this formula.
 
 \figure{marginalLikelihoodPrior.png}{A likelihood with two uniform priors that both cover it. The marginal likelihood, the average likelihood over the prior, is 0.17 for the narrow prior and 0.05 for the wide prior, although the posterior is nearly the same.}
 
-It is well-known that the ML is strongly dependent on the prior, and in particular the choice of the width of uninformative priors may have major impacts on the relative weights of the models. It has therefore been suggested to not use the ML for model averaging / selection on uninformative priors. If you have no informative priors, and option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection. See help for an example.
+Because of this dependence on the prior (see section "Model comparison methods"), it has been suggested not to use the ML for model averaging or selection with uninformative priors. If you have no informative priors, an option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection (see the examples, fractional Bayes factor).
 
 Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.
 }
 \section{Model comparison methods}{
 
-The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better) and depend much less on the prior (Gelman, Hwang & Vehtari, 2014). The options:
+The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options:
 \describe{
 \item{ML, Chib & Jeliazkov (2001): \code{marginalLikelihood(out)}}{Default. Needs MCMC or SMC output and numSamples additional posterior evaluations. Can be unreliable in higher dimensions.}
 \item{ML, bridge sampling: \code{marginalLikelihood(out, method = "Bridge")}}{Needs MCMC or SMC output and additional posterior evaluations (R package bridgesampling). Potentially more exact than "Chib", but more computation.}
-\item{ML, sampling from the prior: \code{marginalLikelihood(setup, method = "Prior")}}{Needs a prior sampler and numSamples likelihood evaluations. Unbiased, but needs very many samples.}
+\item{ML, sampling from the prior: \code{marginalLikelihood(setup, method = "Prior")}}{Needs a prior sampler and numSamples likelihood evaluations. Unbiased (for the ML, not its log), but needs very many samples.}
 \item{ML, harmonic mean: \code{marginalLikelihood(out, method = "HM")}}{Needs only MCMC or SMC output. Numerically unreliable; for comparison only.}
 \item{ML, SMC estimate: \code{out$info$logZ} of \code{\link[=smcSampler]{smcSampler()}}}{No additional evaluations. Has a Monte Carlo error and is biased downwards for few particles.}
 \item{DIC: \code{\link[=DIC]{DIC()}}}{Needs MCMC or SMC output and one additional likelihood evaluation. The effective number of parameters is estimated from the deviance at the posterior mean, which works best for roughly normal posteriors.}
-\item{WAIC: \code{\link[=WAIC]{WAIC()}}}{Needs a likelihood that returns point-wise values (sum = FALSE) and numSamples additional evaluations. Approximates leave-one-out cross-validation and assumes independent data points, which does not hold e.g. for time series, spatial or grouped data. Gelman, Hwang & Vehtari (2014) recommend WAIC2.}
+\item{WAIC: \code{\link[=WAIC]{WAIC()}}}{Needs a likelihood that returns point-wise values (sum = FALSE) and numSamples additional evaluations. Approximates leave-one-out cross-validation and needs data that split into conditionally independent points, which is difficult e.g. for time series, spatial or network data. Gelman, Hwang & Vehtari (2014) recommend WAIC2.}
 }
-Reference: Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 }
 
 \examples{
@@ -241,9 +238,11 @@ marginalLikelihood(out, method = "Bridge", numSamples =  500)$ln.ML - theory
 
 }
 \references{
-Chib, Siddhartha, and Ivan Jeliazkov. "Marginal likelihood from the Metropolis-Hastings output." Journal of the American Statistical Association 96.453 (2001): 270-281.
+Chib, S. & Jeliazkov, I. (2001). Marginal likelihood from the Metropolis-Hastings output. Journal of the American Statistical Association, 96, 270-281. \doi{10.1198/016214501750332848}
 
-Dormann et al. 2018. Model averaging in ecology: a review of Bayesian, information-theoretic, and tactical approaches for predictive inference. Ecological Monographs
+Dormann, C. F., Calabrese, J. M., Guillera-Arroita, G., et al. (2018). Model averaging in ecology: a review of Bayesian, information-theoretic, and tactical approaches for predictive inference. Ecological Monographs, 88, 485-504. \doi{10.1002/ecm.1309}
+
+Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 }
 \seealso{
 \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})

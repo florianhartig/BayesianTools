@@ -15,11 +15,14 @@ convertCoda(sampler, names = NULL, info = NULL, likelihood = NULL)
 
 \item{likelihood}{likelihood function used for sampling (see Details)}
 }
+\value{
+an object of class mcmcSampler (superclass bayesianOutput)
+}
 \description{
 Converts an MCMC sample stored as a coda mcmc or mcmc.list object, e.g. from another MCMC software, into an mcmcSampler object, so that the plots, summaries and diagnostics of this package can be used on it.
 }
 \details{
-The parameter 'likelihood' is optional for most functions but can be needed e.g for  \code{\link{DIC}} function.
+The parameter likelihood is optional for most functions but needed e.g. for \code{\link{DIC}}, which also needs the log likelihood column of info; without info, DIC returns NA.
 The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
-Also, the parameter information is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
+Also, info is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
 }

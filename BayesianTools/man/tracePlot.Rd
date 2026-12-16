@@ -7,15 +7,15 @@
 tracePlot(sampler, thin = "auto", start = 1, end = NULL, ...)
 }
 \arguments{
-\item{sampler}{an object of class MCMC sampler}
+\item{sampler}{an object of class mcmcSampler or mcmcSamplerList, or another object supported by \code{\link{getSample}} (e.g. coda mcmc / mcmc.list)}
 
-\item{thin}{determines the thinning interval of the chain}
+\item{thin}{thinning interval of the plotted chain; "auto" (default) keeps about 5000 samples, see \code{\link{getSample}}}
 
 \item{start}{first row of each chain to plot, see \code{\link{getSample}}. The default 1 shows the whole chain; a dashed vertical line marks where the default start = "autoburnin" of the other output functions begins.}
 
 \item{end}{last row of each chain to plot, see \code{\link{getSample}}}
 
-\item{...}{additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F or whichParameters}
+\item{...}{additional parameters passed on to \code{\link{getSample}}, for example parametersOnly = FALSE or whichParameters}
 }
 \description{
 Plots, for each parameter, the trace of the sampled values over the iterations of each chain, next to the density of the samples, to check mixing and burn-in of an MCMC run.

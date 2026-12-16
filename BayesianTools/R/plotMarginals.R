@@ -5,8 +5,8 @@ marginalPlot <- function(x, ...) UseMethod("marginalPlot")
 #' Plot MCMC marginals
 #' @description Plots the marginal posterior distribution of each parameter as a density or violin plot, for sampler output by default together with the prior, to show how much the data changed the information on each parameter. Accepts sampler output or a matrix of samples.
 #' @param x bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns
-#' @param prior if x is a bayesianOutput, T/F will determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, then F with a message). If x is matrix or data.frame, a prior can be drawn if a matrix of prior draws with values as rows and parameters as columns can be provided here. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.
-#' @param xrange vector or matrix of plot ranges for the x-axis. If matrix, the rows must be parameters and the columns must be min and max values.
+#' @param prior if x is a bayesianOutput, TRUE/FALSE determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, then F with a message). If x is matrix or data.frame, a prior can be drawn if a matrix of prior draws with draws as rows and parameters as columns can be provided here. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.
+#' @param xrange vector c(min, max) used for all parameters, or matrix of plot ranges for the x-axis with parameters as columns and two rows (min, max).
 #' @param type character, determines the plot type. Either 'd' for density plot, or 'v' for violin plot
 #' @param singlePanel logical, determines whether the parameter should be plotted in a single panel or each in its own panel
 #' @param settings optional, list of additional settings for \code{\link{marginalPlotDensity}}, and \code{\link{marginalPlotViolin}}, respectively
@@ -75,7 +75,7 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
     if (!any(c('numeric', 'matrix') %in% class(xrange))) stop('xrange must be numeric or matrix, or NULL')
     if ('numeric' %in% class(xrange)) xrange <- matrix(rep(xrange), nPar, nrow = 2)
     else if ('matrix' %in% class(xrange)) {
-      if (ncol(xrange) != ncol(posteriorMat)) stop('xrange must have as many colums as there are parameterss')
+      if (ncol(xrange) != ncol(posteriorMat)) stop('xrange must have as many columns as there are parameters')
       else if (nrow(xrange) != 2) stop('xrange must have two rows (min, max)')
     }
   } else {
@@ -110,7 +110,7 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
 #' @param posteriorMat matrix with samples as rows and parameters as columns
 #' @param priorMat matrix (optional) with samples as rows and parameters as columns
 #' @param xrange vector or matrix (optional), determining the plotting range, with parameters as columns and min, max as rows
-#' @param col vector of colors for posterior and
+#' @param col vector of two colors, for posterior and prior
 #' @param singlePanel logical, determining whether the parameter should be plotted in a single panel or each in its own panel
 # #' @param ... further options
 #' @author Tankred Ott
@@ -220,7 +220,7 @@ marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, co
 #' @param posteriorMat matrix with samples as rows and parameters as columns
 #' @param priorMat matrix (optional) with samples as rows and parameters as columns
 #' @param xrange vector or matrix (optional), determining the plotting range, with parameters as columns and min, max as rows
-#' @param col vector of colors for posterior and
+#' @param col vector of two colors, for posterior and prior
 #' @param singlePanel logical, determining whether the parameter should be plotted in a single panel or each in its own panel
 # #' @param ... further options
 #' @author Tankred Ott

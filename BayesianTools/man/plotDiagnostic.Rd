@@ -24,7 +24,7 @@ plotDiagnostic(
 
 \item{numSamples}{for calculating WAIC, default = 100 because of high computational costs}
 
-\item{window}{plot range to show, vector of percents or only one value as start value for the window}
+\item{window}{part of the x-axis to show, as fractions of the calculated values: c(from, to), or only from (to the end); the default 0.2 hides the first 20 percent}
 
 \item{plotWAIC}{logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.}
 
@@ -32,14 +32,14 @@ plotDiagnostic(
 
 \item{plotDIC}{logical, whether to calculate and plot DIC or not, default = T}
 
-\item{plotTrace}{logical, whether to show trace plots or not, default = T}
+\item{plotTrace}{logical, whether to plot cumulative quantiles (\code{\link[coda]{cumuplot}}) of each parameter and chain, default = T}
 
-\item{graphicParameters}{graphic parameters as list for plot function}
+\item{graphicParameters}{list of graphic parameters passed to \code{\link[graphics]{matplot}}}
 
 \item{...}{parameters to give to getSample}
 }
 \description{
-This function plots the DIC, WAIC, mPSRF, PSRF(with upper C.I.) and traces of the parameters in dependence of iterations. DIC, WAIC are plotted separately for the chains and the trace plots also for the internal chains.
+Plots DIC, WAIC (WAIC1), mPSRF and PSRF (with upper C.I.) against the number of iterations used, and cumulative quantiles of the parameters. DIC and WAIC are plotted separately for each sampler of an mcmcSamplerList, the cumulative quantiles for each chain, including internal chains.
 }
 \details{
 The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.

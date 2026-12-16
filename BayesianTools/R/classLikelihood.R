@@ -4,11 +4,12 @@
 #' @author Florian Hartig
 #' @param likelihood log likelihood density
 #' @param names parameter names (optional)
-#' @param parallel parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
-#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. With sum = FALSE (point-wise values), duplicates are evaluated, not copied. 
+#' @param parallel parallelization, either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
+#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This applies whenever the likelihood is evaluated for a matrix of parameter vectors (rows), in serial or in parallel. With sum = FALSE (point-wise values), duplicates are evaluated, not copied. 
 #' @param parallelOptions a list with the elements "packages" (the R packages necessary to run the likelihood function), "variables" (the objects in the global environment needed to run the likelihood function) and "dlls" (for details see [createBayesianSetup]).
 #' 
-#' @param sampler sampler
+#' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
+#' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum) and parNames.
 #' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
 #' @seealso \code{\link{likelihoodIidNormal}} \cr
 #'          \code{\link{likelihoodAR1}} \cr
@@ -97,6 +98,8 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #' @param predicted vector of predicted values
 #' @param observed vector of observed values
 #' @param sd standard deviation of the i.i.d. normal likelihood
+#' @return the log likelihood (a single value); -Inf if sd <= 0
+#' @seealso \code{\link{createBayesianSetup}}, \code{\link{likelihoodAR1}}
 #' @export
 likelihoodIidNormal <- function(predicted, observed, sd){
   notNAvalues = !is.na(observed)
@@ -113,7 +116,8 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' @param observed vector of observed values
 #' @param sd standard deviation of the innovations (the iid normal white noise E), not of the residuals themselves. The marginal (stationary) standard deviation of the residuals is sd / sqrt(1 - a^2).
 #' @param a temporal correlation in the AR1 model
-#' @note The AR1 model considers the process: \cr y(t) = a y(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+#' @return the log likelihood (a single value); -Inf if sd <= 0 or |a| >= 1
+#' @note The AR1 model considers the residuals r = predicted - observed as the process: \cr r(t) = a r(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
 #' @export
 likelihoodAR1 <- function(predicted, observed, sd, a){
   if (any(is.na(observed))) stop("AR1 likelihood cannot work with NAs included, split up the likelihood")

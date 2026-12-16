@@ -7,11 +7,14 @@
 WAIC(bayesianOutput, numSamples = 1000, ...)
 }
 \arguments{
-\item{bayesianOutput}{an object of class BayesianOutput. Must implement a log-likelihood density function that can return point-wise log-likelihood values ("sum" argument).}
+\item{bayesianOutput}{an object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList). Its likelihood must implement a log-likelihood density function that can return point-wise log-likelihood values ("sum" argument).}
 
 \item{numSamples}{the number of samples to calculate the WAIC}
 
 \item{...}{optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
+}
+\value{
+A list with WAIC1, WAIC2, lppd, pWAIC1 and pWAIC2.
 }
 \description{
 Calculates the widely applicable information criterion (WAIC; Watanabe, 2010) from MCMC or SMC output, to compare models by their expected predictive accuracy. Requires a likelihood that can return point-wise values.
@@ -20,11 +23,11 @@ Calculates the widely applicable information criterion (WAIC; Watanabe, 2010) fr
 The WAIC is constructed as
 \deqn{WAIC = -2 * (lppd - p_{WAIC})}
 
-The lppd (log pointwise predictive density), defined in Gelman, Hwang & Vehtari (2014) as
+The lppd (log pointwise predictive density) is defined in Gelman, Hwang & Vehtari (2014) as
 
 \deqn{lppd = \sum_{i=1}^n \log \left(\frac{1}{S} \sum_{s=1}^S p(y_i | \theta^s)\right)}
 
-The value of \eqn{p_WAIC} can be calculated in two ways. WAIC() returns a list with both results (WAIC1, WAIC2), the lppd and both penalties (pWAIC1, pWAIC2).
+The value of \eqn{p_{WAIC}} can be calculated in two ways. WAIC() returns a list with both results (WAIC1, WAIC2), the lppd and both penalties (pWAIC1, pWAIC2).
 
 Method 1 is defined as,
 \deqn{p_{WAIC1} = 2 \sum_{i=1}^{n} (\log (\frac{1}{S} \sum_{s=1}^{S} p(y_i | \theta^s)) - \frac{1}{S} \sum_{s = 1}^{S} \log p(y_i | \theta^s))}
@@ -37,17 +40,16 @@ The function requires that the likelihood passed on to BayesianSetup contains th
 }
 \section{Model comparison methods}{
 
-The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better) and depend much less on the prior (Gelman, Hwang & Vehtari, 2014). The options:
+The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options:
 \describe{
 \item{ML, Chib & Jeliazkov (2001): \code{marginalLikelihood(out)}}{Default. Needs MCMC or SMC output and numSamples additional posterior evaluations. Can be unreliable in higher dimensions.}
 \item{ML, bridge sampling: \code{marginalLikelihood(out, method = "Bridge")}}{Needs MCMC or SMC output and additional posterior evaluations (R package bridgesampling). Potentially more exact than "Chib", but more computation.}
-\item{ML, sampling from the prior: \code{marginalLikelihood(setup, method = "Prior")}}{Needs a prior sampler and numSamples likelihood evaluations. Unbiased, but needs very many samples.}
+\item{ML, sampling from the prior: \code{marginalLikelihood(setup, method = "Prior")}}{Needs a prior sampler and numSamples likelihood evaluations. Unbiased (for the ML, not its log), but needs very many samples.}
 \item{ML, harmonic mean: \code{marginalLikelihood(out, method = "HM")}}{Needs only MCMC or SMC output. Numerically unreliable; for comparison only.}
 \item{ML, SMC estimate: \code{out$info$logZ} of \code{\link[=smcSampler]{smcSampler()}}}{No additional evaluations. Has a Monte Carlo error and is biased downwards for few particles.}
 \item{DIC: \code{\link[=DIC]{DIC()}}}{Needs MCMC or SMC output and one additional likelihood evaluation. The effective number of parameters is estimated from the deviance at the posterior mean, which works best for roughly normal posteriors.}
-\item{WAIC: \code{\link[=WAIC]{WAIC()}}}{Needs a likelihood that returns point-wise values (sum = FALSE) and numSamples additional evaluations. Approximates leave-one-out cross-validation and assumes independent data points, which does not hold e.g. for time series, spatial or grouped data. Gelman, Hwang & Vehtari (2014) recommend WAIC2.}
+\item{WAIC: \code{\link[=WAIC]{WAIC()}}}{Needs a likelihood that returns point-wise values (sum = FALSE) and numSamples additional evaluations. Approximates leave-one-out cross-validation and needs data that split into conditionally independent points, which is difficult e.g. for time series, spatial or network data. Gelman, Hwang & Vehtari (2014) recommend WAIC2.}
 }
-Reference: Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 }
 
 \examples{
@@ -57,9 +59,9 @@ bayesianSetup <- createBayesianSetup(likelihood = testDensityNormal,
 
 # likelihood density needs to have option sum = FALSE
 
-testDensityNormal(c(1,1,1), sum = FALSE)
-bayesianSetup$likelihood$density(c(1,1,1), sum = FALSE)
-bayesianSetup$likelihood$density(matrix(rep(1,9), ncol = 3), sum = FALSE)
+testDensityNormal(c(1,1), sum = FALSE)
+bayesianSetup$likelihood$density(c(1,1), sum = FALSE)
+bayesianSetup$likelihood$density(matrix(rep(1,4), ncol = 2), sum = FALSE)
 
 # running MCMC
 
@@ -70,7 +72,7 @@ WAIC(out)
 \references{
 Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 
-Watanabe, S. (2010). "Asymptotic Equivalence of Bayes Cross Validation and Widely Applicable Information Criterion in Singular Learning Theory", Journal of Machine Learning Research, \url{https://www.jmlr.org/papers/v11/watanabe10a.html}.
+Watanabe, S. (2010). Asymptotic equivalence of Bayes cross validation and widely applicable information criterion in singular learning theory. Journal of Machine Learning Research, 11, 3571-3594. \url{https://www.jmlr.org/papers/v11/watanabe10a.html}
 }
 \seealso{
 \code{\link{DIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}

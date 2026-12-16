@@ -5,9 +5,12 @@
 #' \figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it and can continue a run from its output. The output is used for summaries and diagnostics (summary(), plot(), getSample(), gelmanDiagnostics()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
 #'
 #' The main functions by task (for all functions, see the index of the help pages):
-#' * **Setup and priors:** [createBayesianSetup()], [createLikelihood()], [likelihoodIidNormal()], [likelihoodAR1()], [createPrior()], [createUniformPrior()], [createBetaPrior()], [createTruncatedNormalPrior()], [createPriorDensity()], [checkBayesianSetup()], [plotSensitivity()]
-#' * **Samplers:** [runMCMC()] with [Metropolis()] (also "AM", "DR", "DRAM"), [DE()], [DEzs()], [DREAM()], [DREAMzs()], [Twalk()] or [smcSampler()]; [getPossibleSamplerTypes()], [applySettingsDefault()] for settings and defaults, [createProposalGenerator()]
-#' * **Output and diagnostics:** `summary()`, `plot()`, [getSample()], [tracePlot()], [marginalPlot()], [correlationPlot()], [gelmanDiagnostics()], [plotDiagnostic()], [MAP()], [getCredibleIntervals()], [createMcmcSamplerList()], [createSmcSamplerList()], [mergeChains()]
+#' * **Setup:** [createBayesianSetup()], [createLikelihood()], [likelihoodIidNormal()], [likelihoodAR1()], [checkBayesianSetup()], [plotSensitivity()]
+#' * **Priors:** [createPrior()], [createUniformPrior()], [createBetaPrior()], [createTruncatedNormalPrior()], [createPriorDensity()]
+#' * **Samplers:** [runMCMC()] with [Metropolis()] (also "AM", "DR", "DRAM"), [DE()], [DEzs()], [DREAM()], [DREAMzs()], [Twalk()] or [smcSampler()]
+#' * **Sampler settings:** [getPossibleSamplerTypes()], [applySettingsDefault()], [createProposalGenerator()]
+#' * **Output and diagnostics:** [summary()][summary.mcmcSampler], [plot()][plot.mcmcSampler], [getSample()], [tracePlot()], [marginalPlot()], [correlationPlot()], [gelmanDiagnostics()], [plotDiagnostic()], [MAP()], [getCredibleIntervals()]
+#' * **Combining runs:** [createMcmcSamplerList()], [createSmcSamplerList()], [mergeChains()]
 #' * **Model comparison:** [marginalLikelihood()], [DIC()], [WAIC()]
 #' * **Predictions and plots:** [getPredictiveIntervals()], [getPredictiveDistribution()], [plotTimeSeriesResults()], [plotTimeSeries()], [GOF()]
 #' * **Test densities and VSEM:** [testDensityNormal()], [testDensityBanana()], [testDensityMultiNormal()], [VSEM()]

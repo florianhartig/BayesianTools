@@ -18,9 +18,9 @@ correlationPlot(
 \arguments{
 \item{mat}{object of class "bayesianOutput" or a matrix or data frame of variables}
 
-\item{density}{type of plot to do. Either "smooth" (default), "corellipseCor", or "ellipse"}
+\item{density}{type of plot: "smooth" (default, smoothed pairwise densities), "corellipseCor" (correlation ellipses below the diagonal), "ellipse" (an ellipse plot of the correlation matrix only), or FALSE (correlation coefficients on both sides)}
 
-\item{thin}{thinning of the matrix to make things faster. Default is to thin to 5000}
+\item{thin}{thinning of the matrix to make things faster. Default "auto" keeps about 5000 samples, see \code{\link{getSample}}}
 
 \item{method}{method for calculating correlations. Possible choices are "pearson" (default), "kendall" and "spearman"}
 
@@ -57,13 +57,13 @@ correlationPlot(out, scaleCorText = FALSE, thin = 100, start = 200, whichParamet
 ## text to display correlation will be not scaled to the strength of the correlation
 correlationPlot(out, scaleCorText = FALSE) 
 
-## We can also switch the method for calculating correllations
+## We can also switch the method for calculating correlations
 correlationPlot(out, scaleCorText = FALSE, method = "spearman")
 
 
 }
 \references{
-The code for the correlation density plot originates from Hartig, F.; Dislich, C.; Wiegand, T. & Huth, A. (2014) Technical Note: Approximate Bayesian parameterization of a process-based tropical forest model. Biogeosciences, 11, 1261-1272.
+The code for the correlation density plot originates from Hartig, F.; Dislich, C.; Wiegand, T. & Huth, A. (2014) Technical Note: Approximate Bayesian parameterization of a process-based tropical forest model. Biogeosciences, 11, 1261-1272. \doi{10.5194/bg-11-1261-2014}
 }
 \seealso{
 \code{\link{marginalPlot}} \cr

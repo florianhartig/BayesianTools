@@ -12,7 +12,7 @@
 \arguments{
 \item{x}{object of class mcmcSampler or mcmcSamplerList}
 
-\item{...}{additional options passed to tracePlot}
+\item{...}{additional options passed to \code{\link{tracePlot}}}
 }
 \description{
 Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and density plots of each parameter, using tracePlot().
@@ -23,7 +23,7 @@ Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and de
 
 }}
 \seealso{
-\code{\link{getSample.mcmcSampler}}
+\code{\link{tracePlot}}, \code{\link{marginalPlot}}
 }
 \author{
 Florian Hartig

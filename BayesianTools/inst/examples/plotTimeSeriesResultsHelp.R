@@ -38,7 +38,7 @@ prior <- createUniformPrior(lower = refPars$lower[parSel],
 
 bayesianSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars)[parSel])
 
-# settings for the sampler, iterations should be increased for real applicatoin
+# settings for the sampler, iterations should be increased for real application
 settings <- list(iterations = 2000, nrChains = 2)
 
 \dontrun{

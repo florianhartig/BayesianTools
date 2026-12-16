@@ -12,7 +12,7 @@
 \arguments{
 \item{object}{object of class mcmcSampler or mcmcSamplerList}
 
-\item{printCorrelation}{TRUE or FALSE, or "auto"; if TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.}
+\item{printCorrelation}{TRUE or FALSE, or "auto"; if TRUE, prints the correlations between parameters. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.}
 
 \item{...}{further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
@@ -33,7 +33,7 @@ The rejection rate is the proportion of recorded steps in which the chain did no
 
 }}
 \seealso{
-\code{\link{getSample.mcmcSampler}}
+\code{\link{runMCMC}}, \code{\link{getSample}}
 }
 \author{
 Stefan Paul

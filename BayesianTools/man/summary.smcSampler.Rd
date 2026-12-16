@@ -12,7 +12,7 @@
 \arguments{
 \item{object}{object of class smcSampler or smcSamplerList}
 
-\item{printCorrelation}{if set to TRUE, prints correlation among particles}
+\item{printCorrelation}{if TRUE, prints the correlations between parameters}
 
 \item{...}{further arguments passed to \code{\link{getSample}}}
 }
@@ -30,6 +30,9 @@ Rejection rate, effective sample size and Gelman-Rubin diagnostics are not repor
 \item \code{summary(smcSamplerList)}: summary for a list of SMC samplers
 
 }}
+\seealso{
+\code{\link{smcSampler}}, \code{\link{getSample}}
+}
 \author{
 Florian Hartig
 }

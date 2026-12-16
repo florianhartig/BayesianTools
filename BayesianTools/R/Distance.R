@@ -18,9 +18,9 @@
 #'
 #' @seealso \code{\link{smcSampler}}, whose argument diagnostics can use this function to follow a run
 #'
-#' @references Laloy, E., & Vrugt, J. A. (2012). High-dimensional posterior exploration of hydrologic models using multiple-try DREAM(ZS) and high-performance computing. Water Resources Research, 48(1).
+#' @references Laloy, E., & Vrugt, J. A. (2012). High-dimensional posterior exploration of hydrologic models using multiple-try DREAM(ZS) and high-performance computing. Water Resources Research, 48, W01526. \doi{10.1029/2011WR010608}
 #'
-#' Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608.
+#' Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608. \doi{10.1016/j.ecolmodel.2021.109608}
 #'
 #' @example /inst/examples/getSampleDistanceHelp.R
 #' @author Florian Hartig

@@ -39,6 +39,7 @@ plot.smcSamplerList <- function(x, ...){
   marginalPlot(x, ...)
 }
 
+#' @rdname getSample
 #' @export
 getSample.smcSamplerList <- function(sampler, parametersOnly = T, coda = F, start = "autoburnin", end = NULL, thin = 1,
                                      numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE, ...){

@@ -18,13 +18,16 @@ createLikelihood(
 
 \item{names}{parameter names (optional)}
 
-\item{parallel}{parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix.}
+\item{parallel}{parallelization, either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix.}
 
-\item{catchDuplicates}{logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. With sum = FALSE (point-wise values), duplicates are evaluated, not copied.}
+\item{catchDuplicates}{logical, determines whether unique parameter combinations should only be evaluated once. This applies whenever the likelihood is evaluated for a matrix of parameter vectors (rows), in serial or in parallel. With sum = FALSE (point-wise values), duplicates are evaluated, not copied.}
 
-\item{sampler}{sampler}
+\item{sampler}{optional function that simulates data from the likelihood (stored in the object, not used by the samplers)}
 
 \item{parallelOptions}{a list with the elements "packages" (the R packages necessary to run the likelihood function), "variables" (the objects in the global environment needed to run the likelihood function) and "dlls" (for details see \link{createBayesianSetup}).}
+}
+\value{
+An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum) and parNames.
 }
 \description{
 Creates a likelihood object from a log likelihood function. The object evaluates the function for a parameter vector or a matrix of parameter vectors, catches errors and NA, NaN or +Inf values (see Details), and can evaluate a matrix in parallel; createBayesianSetup() combines it with a prior.

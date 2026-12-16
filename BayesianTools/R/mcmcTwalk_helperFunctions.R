@@ -8,7 +8,7 @@
 #' @param x parameter vector of chain 1
 #' @param Eval last evaluation of x
 #' @param x2 parameter vector of chain 2
-#' @param Eval2 last evaluation of x
+#' @param Eval2 last evaluation of x2
 #' @param at "traverse" move proposal parameter.
 #' @param aw "walk" move proposal parameter.
 #' @param pn1 Probability determining the number of parameters that are changed.
@@ -16,7 +16,7 @@
 #' @param Pwalk Move probability of "walk" moves, default to 0.4918
 #' @param Pblow Move probability of "blow" moves, default to 0.0082
 #' @param Phop Move probability of "hop" moves
-#' @references Christen, J. Andres, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)." Bayesian Analysis 5.2 (2010): 263-281.
+#' @references Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
 #' @keywords internal
 TwalkMove <- function (Npar, FUN, x, Eval, x2, Eval2, at = 6, aw = 1.5, pn1 = min(Npar, 4)/Npar,
                   Ptrav = 0.4918, Pwalk = 0.4918, Pblow = 0.0082, Phop = 0.0082) 
@@ -46,11 +46,11 @@ TwalkMove <- function (Npar, FUN, x, Eval, x2, Eval2, at = 6, aw = 1.5, pn1 = mi
 #' @param x parameter vector of chain 1
 #' @param Eval last evaluation of x
 #' @param x2 parameter vector of chain 2
-#' @param Eval2 last evaluation of x
+#' @param Eval2 last evaluation of x2
 #' @param at "traverse" move proposal parameter.
 #' @param aw "walk" move proposal parameter.
 #' @param pn1 Probability determining the number of parameters that are changed.
-#' @references Christen, J. Andres, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)." Bayesian Analysis 5.2 (2010): 263-281.
+#' @references Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
 #' @keywords internal
 Twalksteps <- function(case, Npar, FUN, x,
                   Eval, x2, Eval2, at, aw, pn1){
@@ -206,6 +206,7 @@ Twalksteps <- function(case, Npar, FUN, x,
 
 #' Helper function for sum of x*x
 #' @param x vector of values
+#' @return sum(x^2)
 #' @keywords internal
 sumSquare <- function(x){return(sum(x*x))}
 
@@ -218,7 +219,7 @@ sumSquare <- function(x){return(sum(x*x))}
 #' @param beta parameter for "traverse" move proposals.
 #' @param x parameter vector of chain 1
 #' @param x2 parameter vector of chain 2
-#' @references Christen, J. Andres, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)." Bayesian Analysis 5.2 (2010): 263-281.
+#' @references Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
 #' @keywords internal
 propFun <- function(case, Npar, pn1, x, x2, beta = NULL, aw = NULL){
   
@@ -278,7 +279,7 @@ betaFun <- function(at)
 #' @param h Parameter for "blow" and hop moves
 #' @param x parameter vector of chain 1
 #' @param x2 parameter vector of chain 2
-#' @references Christen, J. Andres, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)." Bayesian Analysis 5.2 (2010): 263-281.
+#' @references Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
 #' @keywords internal
 Gfun <- function(case, npSel, pSel, h, x, x2){
   switch(case, 

@@ -69,7 +69,7 @@ and \code{setup} (the bayesianSetup), \code{initialParticles} and \code{proposal
 A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021).
 }
 \details{
-Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments below are given as the settings list.
+Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments of this function are given as the settings list.
 
 \figure{samplerSMC.png}{Left: the intermediate distributions prior^(1-beta) x posterior^beta for beta from 0 (prior) to 1 (posterior) in a 1-d example. Right: one iteration from beta = 0.05 to 0.2: the particles are reweighted, resampled (particles with high weight are copied, those with low weight drop out) and moved by MCMC steps.}
 
@@ -103,7 +103,7 @@ MultiNomialNoCor <- generateTestDensityMultiNormal(sigma = "no correlation")
 nCalls <- 0
 parallelLL <- function(parMatrix){
   nCalls <<- nCalls + 1
-  apply(parMatrix, 1, MultiNomialNoCor)
+  apply(rbind(parMatrix), 1, MultiNomialNoCor) # rbind: DIC() also passes a single vector
 }
 
 bayesianSetup <- createBayesianSetup(likelihood = parallelLL, lower = rep(-10, 3),

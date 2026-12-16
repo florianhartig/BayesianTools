@@ -110,7 +110,7 @@ obs = apply(referenceData, 2, function(x) x + rnorm(length(x),
 parSel = c(1:6, 12)
 
 
-## Builidng the likelihood function
+## Building the likelihood function
 likelihood <- function(par, sum = TRUE){
   x = refPars$best
   x[parSel] = par

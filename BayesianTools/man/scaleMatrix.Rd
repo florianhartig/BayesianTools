@@ -9,9 +9,9 @@ scaleMatrix(mat, min, max)
 \arguments{
 \item{mat}{matrix to scale}
 
-\item{min}{minimum value}
+\item{min}{vector of minimum values, one per column}
 
-\item{max}{maximum value}
+\item{max}{vector of maximum values, one per column}
 }
 \value{
 scaled matrix

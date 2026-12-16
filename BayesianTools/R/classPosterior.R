@@ -1,8 +1,9 @@
 #' Creates a standardized posterior class
 #' @description Creates a posterior object that combines a prior and a likelihood object into the log posterior density (log prior plus log likelihood) for a parameter vector or matrix. The likelihood is evaluated only where the prior is not zero.
 #' @author Florian Hartig
-#' @param prior prior class
-#' @param likelihood log likelihood density
+#' @param prior an object of class prior, see \code{\link{createPrior}}
+#' @param likelihood an object of class likelihood, see \code{\link{createLikelihood}}
+#' @return An object of class posterior: a list with the function density(x, returnAll = FALSE), which returns the log posterior for a vector or matrix of parameters; with returnAll = TRUE, also the log likelihood and log prior.
 #' 
 #' @details Function is internally used in \code{\link{createBayesianSetup}} to create a standardized posterior class.
 #' 

@@ -3,14 +3,14 @@
 #' @description Plots a matrix of pairwise plots of a posterior sample: the marginal histogram of each parameter on the diagonal, the pairwise sample densities below it and the correlation coefficients above it, to show correlations between parameters.
 #' @author Florian Hartig
 #' @param mat object of class "bayesianOutput" or a matrix or data frame of variables 
-#' @param density type of plot to do. Either "smooth" (default), "corellipseCor", or "ellipse"
-#' @param thin thinning of the matrix to make things faster. Default is to thin to 5000 
+#' @param density type of plot: "smooth" (default, smoothed pairwise densities), "corellipseCor" (correlation ellipses below the diagonal), "ellipse" (an ellipse plot of the correlation matrix only), or FALSE (correlation coefficients on both sides)
+#' @param thin thinning of the matrix to make things faster. Default "auto" keeps about 5000 samples, see \code{\link{getSample}}
 #' @param method method for calculating correlations. Possible choices are "pearson" (default), "kendall" and "spearman"
 #' @param whichParameters indices of parameters that should be plotted
 #' @param scaleCorText should the text to display correlation be scaled to the strength of the correlation?
 #' @param scaleToPrior if TRUE and mat is a bayesianOutput with finite prior bounds (lower and upper), the axes span the prior range of each parameter instead of the range of the samples; this shows how much the posterior is narrowed compared with the prior. Columns that are not parameters (parametersOnly = F) keep the range of their samples. Ignored for density = "ellipse".
 #' @param ... additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F, or start = 1000. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
-#' @references The code for the correlation density plot originates from Hartig, F.; Dislich, C.; Wiegand, T. & Huth, A. (2014) Technical Note: Approximate Bayesian parameterization of a process-based tropical forest model. Biogeosciences, 11, 1261-1272.
+#' @references The code for the correlation density plot originates from Hartig, F.; Dislich, C.; Wiegand, T. & Huth, A. (2014) Technical Note: Approximate Bayesian parameterization of a process-based tropical forest model. Biogeosciences, 11, 1261-1272. \doi{10.5194/bg-11-1261-2014}
 #' @export
 #' @seealso \code{\link{marginalPlot}} \cr
 #'          \code{\link{plotTimeSeries}} \cr

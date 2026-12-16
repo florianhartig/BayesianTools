@@ -10,7 +10,7 @@ bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper
 settings = list(iterations = 1000, adapt = FALSE) #
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
 
-## out is of class bayesianOutput. There are various standard functions 
+## out is of class mcmcSampler (superclass bayesianOutput). There are various standard functions 
 # implemented for this output
 
 plot(out)

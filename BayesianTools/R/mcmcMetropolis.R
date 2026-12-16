@@ -2,20 +2,21 @@
 #' @description A Metropolis-Hastings MCMC sampler (Metropolis et al., 1953; Hastings, 1970) with optional adaptation of the proposal covariance (AM; Haario et al., 2001), delayed rejection (DR; Green & Mira, 2001), both combined (DRAM; Haario et al., 2006), Metropolis-within-Gibbs updates and tempering.
 #' @seealso \code{\link{runMCMC}}
 #' @author Florian Hartig
-#' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 
+#' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
 #' @param settings a list of settings - possible options follow 
-#' @param startValue startValue for the MCMC and optimization (if optimize = T). If not provided, the sampler will attempt to obtain the startValue from the bayesianSetup
+#' @param startValue start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is obtained from the BayesianSetup
 #' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)
 #' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}})
-#' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typical, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(- 0:(DRlevels - 1)).
+#' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typically, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(0:(DRlevels - 1)), i.e. c(1, 0.5) for DRlevels = 2.
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param consoleUpdates integer, determines the frequency with which sampler progress is printed to the console
 #' @param adapt logical, determines whether an adaptive algorithm should be implemented. Default in runMCMC() is FALSE (TRUE for AM and DRAM); a direct call of Metropolis() without settings uses adapt = TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.
-#' @param adaptationInterval integer, determines the interval  of the adaption if adapt = TRUE.
-#' @param adaptationNotBefore integer, determines the start value for the adaption if adapt = TRUE. For a new run, burnin must be smaller than adaptationNotBefore.
+#' @param adaptationInterval integer, determines the interval of the adaptation if adapt = TRUE.
+#' @param adaptationDepth integer, number of most recent recorded samples used to adapt the proposal covariance (default: adaptationNotBefore)
+#' @param adaptationNotBefore integer, iteration after which the adaptation starts if adapt = TRUE. For a new run, burnin must be smaller than adaptationNotBefore.
 #' @param DRlevels integer, determines the number of levels for a delayed rejection sampler. Default is 1, which means no delayed rejection is used; at most 2 levels are implemented.
-#' @param temperingFunction function to implement simulated tempering in the algorithm. The function describes how the acceptance rate will be influenced in the course of the iterations.
+#' @param temperingFunction function of the iteration number that returns a temperature (>= 1); the difference of the log posteriors in the acceptance ratio is divided by it, so that proposals are accepted more easily while the temperature is high.
 #' @param gibbsProbabilities vector with one entry per parameter that defines the relative probabilities of the number of parameters to be changed simultaneously. Cannot be combined with delayed rejection (DRlevels > 1).
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @details Usually run through \code{\link{runMCMC}} with sampler = "Metropolis" (or "AM", "DR", "DRAM"), which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
@@ -24,15 +25,20 @@
 #'
 #' The sampler proposes a new state from a normal distribution around the current state and accepts it with the Metropolis-Hastings ratio (figure, first panel). With adapt = TRUE ("AM"), the covariance of the proposal is estimated from the past samples (second panel); with DRlevels = 2 ("DR"), a rejected proposal is followed by a second, smaller one before the chain stays where it is (third panel); "DRAM" combines both. With gibbsProbabilities, each step changes only a random subset of the parameters, whose size is drawn with these probabilities (Metropolis-within-Gibbs, fourth panel). By default, runMCMC() starts from an optimization (optimize = TRUE) that also sets the proposal covariance.
 #'
-#' The 'Metropolis' function is the main function for all Metropolis based samplers in this package. The derivatives of the basic Metropolis-Hastings MCMC are selected via the parameters of this function. You can easily combine different properties (e.g. adaptive sampling and delayed rejection sampling) without changing the function. For discrete parameters, see the section on discrete parameters in \code{\link{createProposalGenerator}}; they cannot be combined with delayed rejection.
+#' For discrete parameters, see the section on discrete parameters in \code{\link{createProposalGenerator}}; they cannot be combined with delayed rejection.
 #' @import coda
 #' @example /inst/examples/MetropolisHelp.R
 #' @export
-#' @references Haario, H., E. Saksman, and J. Tamminen (2001). An adaptive metropolis algorithm. Bernoulli , 223-242.
-#' @references Haario, Heikki, et al. "DRAM: efficient adaptive MCMC." Statistics and Computing 16.4 (2006): 339-354.
-#' @references Hastings, W. K. (1970). Monte carlo sampling methods using markov chains and their applications. Biometrika 57 (1), 97-109.
-#' @references Green, Peter J., and Antonietta Mira. "Delayed rejection in reversible jump Metropolis-Hastings." Biometrika (2001): 1035-1053.
-#' @references Metropolis, N., A. W. Rosenbluth, M. N. Rosenbluth, A. H. Teller, and E. Teller (1953). Equation of state calculations by fast computing machines. The journal of chemical physics 21 (6), 1087 - 1092.
+#' @return An object of class mcmcSampler (superclass bayesianOutput) with the start value as the only row of the chain; \code{\link{runMCMC}} then samples it.
+#' @references Green, P. J. & Mira, A. (2001). Delayed rejection in reversible jump Metropolis-Hastings. Biometrika, 88, 1035-1053. \doi{10.1093/biomet/88.4.1035}
+#'
+#' Haario, H., Saksman, E. & Tamminen, J. (2001). An adaptive Metropolis algorithm. Bernoulli, 7, 223-242. \doi{10.2307/3318737}
+#'
+#' Haario, H., Laine, M., Mira, A. & Saksman, E. (2006). DRAM: efficient adaptive MCMC. Statistics and Computing, 16, 339-354. \doi{10.1007/s11222-006-9438-0}
+#'
+#' Hastings, W. K. (1970). Monte Carlo sampling methods using Markov chains and their applications. Biometrika, 57, 97-109. \doi{10.1093/biomet/57.1.97}
+#'
+#' Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H. & Teller, E. (1953). Equation of state calculations by fast computing machines. The Journal of Chemical Physics, 21, 1087-1092. \doi{10.1063/1.1699114}
 Metropolis <- function(bayesianSetup, 
                        settings = list(startValue = NULL, 
                                        optimize = T, 
@@ -114,11 +120,12 @@ Metropolis <- function(bayesianSetup,
 }
 
 
-#' gets samples while adopting the MCMC proposal generator
+#' Runs a Metropolis-type sampler for a number of iterations
 #' @author Florian Hartig
 #' @param mcmcSampler an mcmcSampler 
-#' @param iterations iterations
-#' @description Function to sample with combinations of the basic Metropolis-Hastings MCMC algorithm (Metropolis et al., 1953), a variation of the adaptive Metropolis MCMC (Haario et al., 2001), the delayed rejection algorithm (Tierney & Mira, 1999), and the delayed rejection adaptive Metropolis algorithm (DRAM, Haario et al), and the Metropolis within Gibbs 
+#' @param iterations number of iterations to run
+#' @return the mcmcSampler with the new samples added
+#' @description Runs an mcmcSampler created by \code{\link{Metropolis}} for the given number of iterations and appends the recorded samples to its chain. Called by \code{\link{runMCMC}}; see \code{\link{Metropolis}} for the algorithms and references.
 #' @export
 #' @keywords internal
 sampleMetropolis <- function(mcmcSampler, iterations){

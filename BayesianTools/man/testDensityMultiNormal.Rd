@@ -9,7 +9,10 @@ testDensityMultiNormal(x, sigma = "strongcorrelation")
 \arguments{
 \item{x}{a parameter vector of length 3, or a matrix with 3 columns}
 
-\item{sigma}{either a correlation matrix, or "strongcorrelation", or "no correlation"}
+\item{sigma}{either a covariance matrix, or "strongcorrelation", or "no correlation"}
+}
+\value{
+the log density, one value per row of x
 }
 \description{
 A test log density: a three-dimensional multivariate normal distribution with mean zero and either strongly correlated or uncorrelated parameters. For testing samplers on correlated targets.

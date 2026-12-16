@@ -13,6 +13,9 @@ rescale(x, from, to)
 
 \item{to}{vector of length 2, target interval (lower, upper)}
 }
+\value{
+x rescaled to the interval to
+}
 \description{
 Rescales values in the interval "from" (lower, upper) to the new interval "to" (lower, upper).
 }

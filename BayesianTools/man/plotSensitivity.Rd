@@ -17,15 +17,13 @@ plotSensitivity(bayesianSetup, selection = NULL, equalScale = TRUE)
 Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (between lower and upper) while the others are kept at their "best" values, and the response is plotted and returned.
 }
 \details{
-The function performs a one-factor-at-a-time sensitivity analysis on a BayesianSetup object.
-
 Per default, the scale of the y axis is the same for all plots. Often, this creates problems, as one parameter is far more sensitive than another. In this case, we will see a plot like the following:
 
-\figure{plotSensitivity-ScaleDontMatch.png}{Sensitivity Plot}
+\figure{plotSensitivity-ScaleDontMatch.png}{Log posterior along each parameter, same y scale for all panels: one sensitive parameter hides the others}
 
-This issue can be resolved by setting 'equalScale = F'. In this case, the y axis will have different scales, resulting in the following plot:
+This issue can be resolved by setting equalScale = FALSE. In this case, the y axis will have different scales, resulting in the following plot:
 
-\figure{plotSensitivity-ScaleFalse.png}{Sensitivity Plot}
+\figure{plotSensitivity-ScaleFalse.png}{Log posterior along each parameter, separate y scale per panel}
 }
 \note{
 This function can also be used for sensitivity analysis of an arbitrary output - just create a BayesianSetup with this output.

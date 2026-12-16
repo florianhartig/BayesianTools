@@ -11,7 +11,7 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 #' Summary of MCMC output
 #' @description Prints a summary of the output of an MCMC run (mcmcSampler or mcmcSamplerList): the number of chains and samples, rejection rate, effective sample size and runtime, a table with the MAP, median and 95% credible interval of each parameter, the DIC and the Gelman-Rubin convergence diagnostic. The values are also returned invisibly.
 #' @param object object of class mcmcSampler or mcmcSamplerList
-#' @param printCorrelation TRUE or FALSE, or "auto"; if TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.
+#' @param printCorrelation TRUE or FALSE, or "auto"; if TRUE, prints the correlations between parameters. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.
 #' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @details For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.
 #'
@@ -20,18 +20,18 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 #' @method summary mcmcSampler
 #' @author Stefan Paul
 #' @export
-#' @seealso \code{\link{getSample.mcmcSampler}}
+#' @seealso \code{\link{runMCMC}}, \code{\link{getSample}}
 summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
   printSummary(summaryValues(object, ...), printCorrelation = isTRUE(printCorrelation))
 }
 
 #' Prints MCMC output
-#' @description Prints the class of an mcmcSampler or mcmcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use summary().
+#' @description Prints the class of an mcmcSampler or mcmcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use \code{\link{summary.mcmcSampler}}.
 #' @param x object of class mcmcSampler or mcmcSamplerList
-#' @param ... additional options 
+#' @param ... not used
 #' @method print mcmcSampler
 #' @export
-#' @seealso \code{\link{getSample.mcmcSampler}}
+#' @seealso \code{\link{summary.mcmcSampler}}
 print.mcmcSampler <- function(x, ...){
   cat("mcmcSampler - you can use the following methods to summarize, plot or reduce this class:\n")
   print(methods(class ="mcmcSampler"))
@@ -42,11 +42,11 @@ print.mcmcSampler <- function(x, ...){
 #' Plots of MCMC output
 #' @description Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and density plots of each parameter, using tracePlot().
 #' @param x object of class mcmcSampler or mcmcSamplerList
-#' @param ... additional options passed to tracePlot
+#' @param ... additional options passed to \code{\link{tracePlot}}
 #' @method plot mcmcSampler
 #' @author Florian Hartig
 #' @export
-#' @seealso \code{\link{getSample.mcmcSampler}}
+#' @seealso \code{\link{tracePlot}}, \code{\link{marginalPlot}}
 plot.mcmcSampler <- function(x, ...){
   tracePlot(x, ...)
 }

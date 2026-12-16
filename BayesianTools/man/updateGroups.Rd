@@ -7,12 +7,12 @@
 updateGroups(chain, blockSettings)
 }
 \arguments{
-\item{chain}{MCMC chain including only the parameters (not logP, ll, logP)}
+\item{chain}{array (generations x columns x internal chains) of the population sampled so far: the parameters followed by the log posterior, log likelihood and log prior}
 
 \item{blockSettings}{a list with settings}
 }
 \value{
-groups
+list with cT (group of each parameter), pGroup and pSel, as used by getBlock
 }
 \description{
 Determine the groups of correlated parameters

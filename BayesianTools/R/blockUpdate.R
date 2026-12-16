@@ -1,9 +1,9 @@
 
 #' Determine the groups of correlated parameters
 #' @author Stefan Paul
-#' @param chain MCMC chain including only the parameters (not logP, ll, logP)
+#' @param chain array (generations x columns x internal chains) of the population sampled so far: the parameters followed by the log posterior, log likelihood and log prior
 #' @param blockSettings a list with settings
-#' @return groups
+#' @return list with cT (group of each parameter), pGroup and pSel, as used by getBlock
 #' @keywords internal
 updateGroups <- function(chain,blockSettings){
   
@@ -43,8 +43,8 @@ updateGroups <- function(chain,blockSettings){
 
 
 #' Determine the parameters in the block update
-#' @param blockSettings settings for block update
-#' @return vector containing the parameter to be updated
+#' @param blockSettings list with cT (group of each parameter), pGroup and pSel, as returned by updateGroups
+#' @return indices of the parameters to be updated
 #' @keywords internal
 getBlock <- function(blockSettings){
   groups <- blockSettings$cT

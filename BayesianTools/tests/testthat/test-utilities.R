@@ -80,3 +80,11 @@ test_that("test bayesianSetup and prior print functions",{
 })
 
 
+
+test_that("test densities accept a covariance matrix as sigma (#341)", {
+  S <- diag(c(1, 2, 3)); x <- c(1, 0, -1)
+  ref <- mvtnorm::dmvnorm(x, sigma = S, log = TRUE)
+  expect_equal(testDensityMultiNormal(x, sigma = S), ref)
+  expect_equal(generateTestDensityMultiNormal(sigma = S)(x), ref)
+  expect_equal(dim(generateTestDensityMultiNormal(sigma = S, sample = TRUE)(5)), c(5L, 3L))
+})

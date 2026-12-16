@@ -12,10 +12,10 @@
 \arguments{
 \item{x}{object of class mcmcSampler or mcmcSamplerList}
 
-\item{...}{additional options}
+\item{...}{not used}
 }
 \description{
-Prints the class of an mcmcSampler or mcmcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use summary().
+Prints the class of an mcmcSampler or mcmcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use \code{\link{summary.mcmcSampler}}.
 }
 \section{Functions}{
 \itemize{
@@ -23,7 +23,7 @@ Prints the class of an mcmcSampler or mcmcSamplerList and the methods available 
 
 }}
 \seealso{
-\code{\link{getSample.mcmcSampler}}
+\code{\link{summary.mcmcSampler}}
 }
 \author{
 Florian Hartig

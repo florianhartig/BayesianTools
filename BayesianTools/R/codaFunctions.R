@@ -1,7 +1,7 @@
 #' Function to combine chains
 #' 
 #' @param x a list of MCMC chains
-#' @param merge logical value (T or F) to determine if chains should be merged 
+#' @param merge logical; if TRUE, the rows of the chains are interleaved, otherwise the chains are stacked (rbind)
 #' @return combined chains
 #' @note to combine several chains to a single McmcSamplerList, see [createMcmcSamplerList]
 #' @keywords internal
@@ -39,12 +39,12 @@ combineChains <- function(x, merge = T){
 
 
 
-#' Helper function to change an object to a coda mcmc class,
+#' Helper function to change an object to a coda mcmc class
 #'
-#' @param chain mcmc Chain
-#' @param start for MCMC samplers, the initial parameter vector in the chain. For SMC samplers, the initial particle swarm
-#' @param end for MCMC samplers, the last parameter vector in the chain. For SMC samplers, end final particle swarm.
-#' @param thin thinning parameter
+#' @param chain matrix or vector of samples
+#' @param start iteration (coda time) of the first row
+#' @param end iteration of the last row
+#' @param thin thinning interval in coda time units
 #' @return an object of class coda::mcmc
 #' @details   Very similar to coda::mcmc but with less overhead
 #' @keywords internal
@@ -62,9 +62,10 @@ makeObjectClassCodaMCMC <- function (chain, start = 1, end = numeric(0), thin = 
 #' @param names a vector with parameter names (optional)
 #' @param info a matrix (or list with matrices for mcmc.list objects) with three columns containing log posterior, log likelihood and log prior of the sampler for each time step (optional; but see Details)
 #' @param likelihood likelihood function used for sampling (see Details)
-#' @details The parameter 'likelihood' is optional for most functions but can be needed e.g for  \code{\link{DIC}} function.
+#' @details The parameter likelihood is optional for most functions but needed e.g. for \code{\link{DIC}}, which also needs the log likelihood column of info; without info, DIC returns NA.
 #' The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
-#' Also, the parameter information is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
+#' Also, info is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
+#' @return an object of class mcmcSampler (superclass bayesianOutput)
 #' @export
 
 convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){

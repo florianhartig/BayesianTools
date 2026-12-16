@@ -1,6 +1,6 @@
 #' Function to get the setup from a bayesianOutput
-#' @param x bayesianOutput
-#' @return bayesianSetup
+#' @param x object of class mcmcSampler or smcSampler, or a list of them
+#' @return the BayesianSetup (for a list of samplers, the one of the first)
 #' @author Tankred Ott
 #' @keywords internal
 getSetup <- function(x) {
@@ -13,8 +13,8 @@ getSetup <- function(x) {
 
 #' Function to scale matrices
 #' @param mat matrix to scale
-#' @param min minimum value
-#' @param max maximum value
+#' @param min vector of minimum values, one per column
+#' @param max vector of maximum values, one per column
 #' @return scaled matrix
 #' @keywords internal
 scaleMatrix <- function(mat, min, max){
@@ -74,9 +74,10 @@ recordingLabels <- function(mcmcSampler, settings, restart = FALSE, prev = NULL)
 
 #' Function to calculate the metropolis ratio
 #' @author Florian Hartig
-#' @param LP2 log posterior old position
-#' @param LP1 log posterior of proposal
+#' @param LP2 log posterior of the proposal
+#' @param LP1 log posterior of the current position
 #' @param tempering value for tempering
+#' @return acceptance probability min(1, exp((LP2 - LP1) / tempering)); -Inf if LP2 - LP1 is NA
 #' @keywords internal
 metropolisRatio <- function(LP2, LP1, tempering = 1){
   # this catches two -Inf cases / I wonder if we should throw a warning in this case
@@ -91,7 +92,9 @@ metropolisRatio <- function(LP2, LP1, tempering = 1){
 #' @description Calculates the number of rows and columns of a nearly square grid of plot panels that holds a given number of panels, for use in par(mfrow = ...).
 #' 
 #' @author Florian Hartig
-#' @param x the desired number of panels 
+#' @param x the desired number of panels
+#' @return a vector c(rows, columns), e.g. c(2, 3) for 5 panels
+#' @examples getPanels(5)
 #' @export
 getPanels <- function(x){
   if (x <= 0) stop("number can't be < 1")
@@ -110,7 +113,7 @@ getPanels <- function(x){
 #' @author Tankred Ott
 #' @param x matrix or vector
 #' @param numSamples number of samples (rows) to be drawn
-#' @details Gets n equally spaced samples (rows) from a matrix and returns a new matrix (or vector) containing those samples
+#' @return matrix (or vector) with numSamples equally spaced rows (elements) of x
 #' @keywords internal
 sampleEquallySpaced <- function(x, numSamples) {
   # wrong input: x is neither vector nor matrix
@@ -153,13 +156,12 @@ sampleEquallySpaced <- function(x, numSamples) {
   return(out)
 }
 
-#' Checks if thin is consistent with nTotalSamples samples and if not corrects it.
+#' Checks if thin is consistent with nTotalSamples samples and if not corrects it
 #' @author Tankred Ott
 #' @param nTotalSamples total number of rows/samples 
 #' @param thin thinning parameter
 #' @param nAuto number of samples used for thin = "auto", which keeps about 5000 of them
-#' @details Checks if the thin argument is consistent with the data consisting of nTotalSamples samples/rows and corrects thin if not.
-#' @author Tankred Ott
+#' @return the corrected thinning interval
 # #' @export
 #' @keywords internal
 correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
@@ -183,6 +185,7 @@ correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
 #' @param x vector of values to be scaled
 #' @param from vector of length 2, original interval (lower, upper)
 #' @param to vector of length 2, target interval (lower, upper)
+#' @return x rescaled to the interval to
 #' 
 #' @keywords internal
 #' @author Tankred Ott
