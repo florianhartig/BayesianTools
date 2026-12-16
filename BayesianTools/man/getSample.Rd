@@ -211,7 +211,7 @@ getSample(
 a matrix or a coda object, depending on option
 }
 \description{
-Extracts the posterior sample from the output of an MCMC or SMC sampler, or from a matrix, data frame, vector or coda object, as a matrix (samples as rows, parameters as columns) or as a coda object. Burn-in, thinning and the selection of parameters can be set; all output functions of the package use it to get their samples.
+Extracts the posterior sample from the output of an MCMC or SMC sampler, or from a matrix, data frame, vector or coda object, as a matrix (samples as rows, parameters as columns) or as a coda object. Burn-in, thinning and the selection of parameters can be set; the summary, plot and diagnostic functions of the package use it to get their samples.
 }
 \details{
 start, end and thin refer to the rows of each chain; for objects with several chains, they are applied to each chain. If end is greater than the number of samples, it is set to the last sample. If thin is greater than the number of samples, only the first sample of each chain is selected. If numSamples is greater than the number of samples, all samples are selected. In these cases a warning is displayed.

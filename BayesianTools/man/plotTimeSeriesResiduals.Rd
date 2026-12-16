@@ -7,7 +7,7 @@
 plotTimeSeriesResiduals(residuals, x = NULL, main = "residuals")
 }
 \arguments{
-\item{residuals}{x}
+\item{residuals}{vector of residuals}
 
 \item{x}{optional values for x axis (time)}
 

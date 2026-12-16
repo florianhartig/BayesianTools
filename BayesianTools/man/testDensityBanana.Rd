@@ -10,7 +10,7 @@ testDensityBanana(p)
 \item{p}{2-dim parameter vector}
 }
 \description{
-A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after a quadratic transformation of the second parameter). For testing samplers on strongly non-linear correlations.
+A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after shifting the second parameter by p1^2 + 1). For testing samplers on strongly non-linear correlations.
 }
 \note{
 inspired from package FMEmcmc, seems to go back to Laine M (2008). Adaptive MCMC Methods with Applications in Environmental and Models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.

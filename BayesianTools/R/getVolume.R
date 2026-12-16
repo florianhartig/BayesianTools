@@ -5,7 +5,7 @@
 #' @param prior logical, should prior volume be calculated?
 #' @param method method for volume estimation. Currently, the only option is "MVN"
 #' @param ... additional parameters to pass on to the \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
-#' @details The idea of this function is to provide an estimate of the "posterior volume", i.e. how "broad" the posterior is. One potential application is the overall reduction of parametric uncertainty between different data types, or between prior and posterior.  
+#' @details One potential application is the overall reduction of parametric uncertainty between different data types, or between prior and posterior.  
 #' 
 #' Implemented methods for volume estimation:
 #' 

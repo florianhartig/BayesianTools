@@ -12,7 +12,7 @@ testDensityInfinity(x, error = F)
 \item{error}{should error or infinity be returned}
 }
 \description{
-A test log density that is constant except on narrow concentric rings around the origin, where it is -Inf (or, with error = TRUE, gives an error). For testing how samplers handle zero posterior density and errors in the target function.
+A test log density that is constant except on a disc around the origin and on narrow concentric rings around it, where it is -Inf (or, with error = TRUE, gives an error). For testing how samplers handle zero posterior density and errors in the target function.
 }
 \seealso{
 \code{\link{generateTestDensityMultiNormal}} \cr

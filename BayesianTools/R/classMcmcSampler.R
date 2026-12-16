@@ -40,7 +40,7 @@ print.mcmcSampler <- function(x, ...){
 
 
 #' Plots of MCMC output
-#' @description Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and density plots of each parameter, using tracePlot.
+#' @description Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and density plots of each parameter, using tracePlot().
 #' @param x object of class mcmcSampler or mcmcSamplerList
 #' @param ... additional options passed to tracePlot
 #' @method plot mcmcSampler

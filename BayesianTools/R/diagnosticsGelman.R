@@ -14,7 +14,7 @@
 #' 
 #' The idea of these diagnostics is to compare within and between chain variance of several independent MCMC runs (Gelman & Rubin, 1992). The ratio of the 2 is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggest that the independent MCMC runs are essentially identical, and which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable. 
 #' 
-#' \figure{gelmanDiagnostics.png}{Trace plots of three chains. Left: the chains stay in different regions, the variance between chains is much larger than within chains, psrf = 5.2. Right: the chains overlap, psrf is close to 1.}
+#' \figure{gelmanDiagnostics.png}{Trace plots of three chains. Left: the chains stay in different regions, the variance between chains is much larger than within chains, psrf = 6.1. Right: the chains overlap, psrf = 1.02.}
 #'
 #' To obtain reliable Gelman-Rubin diagnostics, the independent MCMCs should be started at different points of the parameter space, ideally overdispersed.
 #' 

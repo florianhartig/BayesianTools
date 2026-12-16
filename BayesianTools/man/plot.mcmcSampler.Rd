@@ -15,7 +15,7 @@
 \item{...}{additional options passed to tracePlot}
 }
 \description{
-Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and density plots of each parameter, using tracePlot.
+Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and density plots of each parameter, using tracePlot().
 }
 \section{Functions}{
 \itemize{

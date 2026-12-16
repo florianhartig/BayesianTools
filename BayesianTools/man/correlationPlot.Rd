@@ -33,7 +33,7 @@ correlationPlot(
 \item{...}{additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F, or start = 1000. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \description{
-Plots a matrix of pairwise plots of a posterior sample: the marginal histogram of each parameter on the diagonal, the pairwise sample densities (or ellipses) below it and the correlation coefficients above it, to show correlations between parameters.
+Plots a matrix of pairwise plots of a posterior sample: the marginal histogram of each parameter on the diagonal, the pairwise sample densities below it and the correlation coefficients above it, to show correlations between parameters.
 }
 \examples{
 ## Generate a test likelihood function. 

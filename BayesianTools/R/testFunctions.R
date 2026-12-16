@@ -21,10 +21,10 @@ generateTestDensityMultiNormal <- function(mean = c(0,0,0), sigma = "strongcorre
     stop("TestError")
   }
   
-  if (sigma == "strongcorrelation"){
+  if (identical(sigma, "strongcorrelation")){  # identical() so that a matrix can be given (#341)
     m <- c(0.2, 0.3, 0.3503)
     sigma = emulator::corr.matrix(cbind(m),scales=1)    
-  }else if (sigma == "no correlation"){
+  }else if (identical(sigma, "no correlation")){
     sigma = diag(rep(1,3))
   }
   if (sample == F){
@@ -38,7 +38,7 @@ generateTestDensityMultiNormal <- function(mean = c(0,0,0), sigma = "strongcorre
 
 
 #' Banana-shaped density function 
-#' @description A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after a quadratic transformation of the second parameter). For testing samplers on strongly non-linear correlations.
+#' @description A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after shifting the second parameter by p1^2 + 1). For testing samplers on strongly non-linear correlations.
 #' @author Florian Hartig
 #' @param p 2-dim parameter vector
 #' @note inspired from package FMEmcmc, seems to go back to Laine M (2008). Adaptive MCMC Methods with Applications in Environmental and Models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.
@@ -89,10 +89,10 @@ testDensityNormal <- function(x, sum = T){
 #' @param sigma either a correlation matrix, or "strongcorrelation", or "no correlation"
 #' @export
 testDensityMultiNormal <- function(x, sigma = "strongcorrelation"){
-  if (sigma == "strongcorrelation"){
+  if (identical(sigma, "strongcorrelation")){  # identical() so that a matrix can be given (#341)
     m <- c(0.2, 0.3, 0.3503)
     sigma = emulator::corr.matrix(cbind(m),scales=1)    
-  }else if (sigma == "no correlation"){
+  }else if (identical(sigma, "no correlation")){
     sigma = diag(rep(1,3))
   }
   return(mvtnorm::dmvnorm(x, mean = c(0,0,0), sigma = sigma, log=T))
@@ -118,7 +118,7 @@ testLinearModel <- function(x, env = NULL){
 
 
 #' Test function infinity ragged
-#' @description A test log density that is constant except on narrow concentric rings around the origin, where it is -Inf (or, with error = TRUE, gives an error). For testing how samplers handle zero posterior density and errors in the target function.
+#' @description A test log density that is constant except on a disc around the origin and on narrow concentric rings around it, where it is -Inf (or, with error = TRUE, gives an error). For testing how samplers handle zero posterior density and errors in the target function.
 #' @author Florian Hartig
 #' @param x 2-dim parameter vector
 #' @param error should error or infinity be returned

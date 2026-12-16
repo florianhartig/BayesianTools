@@ -15,7 +15,7 @@
 \item{...}{additional options passed to marginalPlot}
 }
 \description{
-Plots the marginal posterior distribution of each parameter of an SMC run (smcSampler or smcSamplerList), together with the prior, using marginalPlot.
+Plots the marginal posterior distribution of each parameter of an SMC run (smcSampler or smcSamplerList), together with the prior, using marginalPlot().
 }
 \section{Functions}{
 \itemize{

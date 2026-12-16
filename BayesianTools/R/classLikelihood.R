@@ -1,5 +1,5 @@
 #' Creates a standardized likelihood class
-#' @description Creates a likelihood object from a log likelihood function. The object evaluates the function for a parameter vector or a matrix of parameter vectors, catches errors and non-finite values, and can evaluate a matrix in parallel; createBayesianSetup combines it with a prior.
+#' @description Creates a likelihood object from a log likelihood function. The object evaluates the function for a parameter vector or a matrix of parameter vectors, catches errors and NA, NaN or +Inf values (see Details), and can evaluate a matrix in parallel; createBayesianSetup() combines it with a prior.
 #' 
 #' @author Florian Hartig
 #' @param likelihood log likelihood density
@@ -92,7 +92,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #library(sparseMVN)
 
 #' Normal / Gaussian Likelihood function
-#' @description Calculates the log likelihood of observed values given predicted values under independent normal errors with a common standard deviation, i.e. the sum of the normal log densities of the residuals. Missing observations are left out. A helper for writing likelihood functions, e.g. for createBayesianSetup.
+#' @description Calculates the log likelihood of observed values given predicted values under independent normal errors with a common standard deviation, i.e. the sum of the normal log densities of the residuals. Missing observations are left out. A helper for writing likelihood functions, e.g. for createBayesianSetup().
 #' @author Florian Hartig
 #' @param predicted vector of predicted values
 #' @param observed vector of observed values

@@ -3,7 +3,7 @@
 
 #' Extracts samples from a bayesianOutput
 #' 
-#' @description Extracts the posterior sample from the output of an MCMC or SMC sampler, or from a matrix, data frame, vector or coda object, as a matrix (samples as rows, parameters as columns) or as a coda object. Burn-in, thinning and the selection of parameters can be set; all output functions of the package use it to get their samples.
+#' @description Extracts the posterior sample from the output of an MCMC or SMC sampler, or from a matrix, data frame, vector or coda object, as a matrix (samples as rows, parameters as columns) or as a coda object. Burn-in, thinning and the selection of parameters can be set; the summary, plot and diagnostic functions of the package use it to get their samples.
 #' 
 #' @param sampler an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, matrix, data.frame, double, numeric
 #' @param parametersOnly for a BT output, if F, likelihood, posterior and prior values are also provided in the output
@@ -260,9 +260,7 @@ selectSample <- function(x, coda = FALSE, start = "autoburnin", end = NULL, thin
 
 #' Merge Chains
 #'
-#' @description Extracts the samples from a list of sampler outputs (or other objects that getSample accepts) and stacks them into one matrix with samples as rows and parameters as columns.
-#'
-#' The function merges a list of outputs from MCMC / SMC samplers into a single matrix. Requirement is that the list contains classes for which the \code{\link{getSample}} function works
+#' @description Extracts the samples from a list of sampler outputs (or other objects that getSample() accepts) and stacks them into one matrix with samples as rows and parameters as columns.
 #'
 #' @param l a list with objects that can be accessed with \code{\link{getSample}}
 #' @param ... arguments to be passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.

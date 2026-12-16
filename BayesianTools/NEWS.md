@@ -55,7 +55,9 @@ Console output (#331)
 Other
 
 - The vignette "Practical examples fitting models with Bayesian Tools" (linear regression and linear mixed model) is now part of the package; the pattern vignettes/*.R in .Rbuildignore, a regular expression, had excluded it from the package by mistake.
-- Help pages: figures on ?BayesianTools (workflow), ?Metropolis and ?smcSampler (how the samplers work), ?getSample (burn-in and thinning), ?gelmanDiagnostics, ?getPredictiveIntervals and ?marginalLikelihood (dependence on the prior); ?BayesianTools is listed in the help index and lists the main functions by task; ?marginalLikelihood, ?DIC and ?WAIC share a section comparing the model comparison methods; about 40 pages have a description that says what the function does, instead of repeating the title or giving a usage note (#341).
+- Help pages: figures on ?BayesianTools (workflow), ?Metropolis and ?smcSampler (how the samplers work), ?getSample (burn-in and thinning), ?gelmanDiagnostics, ?getPredictiveIntervals and ?marginalLikelihood (dependence on the prior); ?BayesianTools is listed in the help index and lists the main functions by task; ?marginalLikelihood, ?DIC and ?WAIC share a section comparing the model comparison methods (#341).
+- Help pages: about 40 pages have a description that says what the function does, instead of repeating the title or giving a usage note; corrected help of createSmcSamplerList() (takes separate objects, not a list), testDensityMultiNormal() (needs 3 parameters) and generateTestDensityMultiNormal() (default mean 0) (#341).
+- testDensityMultiNormal() and generateTestDensityMultiNormal() failed when sigma was given as a matrix, as documented; plotTimeSeriesResiduals() ignored its arguments x and main (#341).
 
 # BayesianTools 0.2.0
 

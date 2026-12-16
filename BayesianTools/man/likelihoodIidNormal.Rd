@@ -14,7 +14,7 @@ likelihoodIidNormal(predicted, observed, sd)
 \item{sd}{standard deviation of the i.i.d. normal likelihood}
 }
 \description{
-Calculates the log likelihood of observed values given predicted values under independent normal errors with a common standard deviation, i.e. the sum of the normal log densities of the residuals. Missing observations are left out. A helper for writing likelihood functions, e.g. for createBayesianSetup.
+Calculates the log likelihood of observed values given predicted values under independent normal errors with a common standard deviation, i.e. the sum of the normal log densities of the residuals. Missing observations are left out. A helper for writing likelihood functions, e.g. for createBayesianSetup().
 }
 \author{
 Florian Hartig

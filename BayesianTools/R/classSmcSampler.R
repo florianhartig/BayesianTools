@@ -25,7 +25,7 @@ summary.smcSampler<- function(object, printCorrelation = FALSE, ...){
 
 #' Plots of smcSampler output
 #' 
-#' @description Plots the marginal posterior distribution of each parameter of an SMC run (smcSampler or smcSamplerList), together with the prior, using marginalPlot.
+#' @description Plots the marginal posterior distribution of each parameter of an SMC run (smcSampler or smcSamplerList), together with the prior, using marginalPlot().
 #' @param x object of class smcSampler or smcSamplerList
 #' @param ... additional options passed to marginalPlot
 #' @method plot smcSampler

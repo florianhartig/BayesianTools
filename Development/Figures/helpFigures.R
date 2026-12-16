@@ -217,12 +217,12 @@ dev.off()
 png("BayesianTools/man/figures/gelmanDiagnostics.png", width = 900, height = 300, res = 110)
 par(mfrow = c(1, 2), mar = c(3, 3, 2.5, 0.5), mgp = c(1.8, 0.5, 0), cex = 0.83, tcl = -0.3)
 cols <- c("#0072B2", "#D55E00", "#009E73")
-n <- 300
+n <- 600
 notMixed <- sapply(c(-2, 0.5, 3), function(m) ar1(n, start = m, target = m, phi = 0.9, sd = 0.3))
-mixed <- sapply(c(-3, 0, 3), function(s) ar1(n, start = s, phi = 0.9, sd = 0.6))
+mixed <- sapply(c(-3, 0, 3), function(s) ar1(n, start = s, phi = 0.8, sd = 0.6))
 psrf <- function(m) {
   l <- coda::mcmc.list(lapply(1:ncol(m), function(j) coda::mcmc(m[, j])))
-  coda::gelman.diag(l, autoburnin = FALSE)$psrf[1, 1]
+  coda::gelman.diag(l)$psrf[1, 1]  # autoburnin = TRUE, as in gelmanDiagnostics()
 }
 matplot(notMixed, type = "l", lty = 1, col = cols, xlab = "iteration", ylab = "parameter", ylim = c(-4, 5))
 title(sprintf("not converged: psrf = %.1f", psrf(notMixed)), font.main = 1)
@@ -279,7 +279,7 @@ colPair <- "#D55E00"
 png("BayesianTools/man/figures/samplerDE.png", width = 1150, height = 330, res = 110)
 par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
 pop <- matrix(rnorm(12), ncol = 2) %*% chol(Sigma)
-xi <- c(-1.3, -0.6); a <- pop[1, ]; b <- pop[2, ]
+xi <- c(-1.3, -0.6)
 a <- c(0.9, 1.3); b <- c(0.1, 0.2)
 gam <- 2.38 / sqrt(2 * 2)
 pair <- function(a, b) {
@@ -381,7 +381,7 @@ par(mfrow = c(1, 2), mar = c(0, 0, 2, 0))
 for (ext in c(FALSE, TRUE)) {
   plot(NA, xlim = c(0, 10), ylim = c(0, 4), axes = FALSE, xlab = "", ylab = "")
   title(if (ext) "parallel = \"external\"" else "parallel = TRUE, \"auto\" or number of cores", font.main = 1, cex.main = 0.95)
-  box2(1.5, 2, "population sampler\n(DE, DREAM, SMC)\nproposes a matrix,\none row per\nparameter vector", w = 2.9, h = 2, fill = fillMain)
+  box2(1.5, 2, "population sampler\n(DEzs, DREAMzs, SMC)\nproposes a matrix,\none row per\nparameter vector", w = 2.9, h = 2, fill = fillMain)
   if (!ext) {
     for (k in 1:3) {
       y <- 3.3 - (k - 1) * 1.3

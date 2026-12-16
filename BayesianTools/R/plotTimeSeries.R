@@ -1,5 +1,5 @@
 #' Plots a time series, with the option to include confidence and prediction band
-#' @description Plots observed values (points) and predicted values (line) of a time series, optionally with bands for the credible interval of the predictions and for the prediction interval, as calculated by getPredictiveIntervals.
+#' @description Plots observed values (points) and predicted values (line) of a time series, optionally with bands for the credible interval of the predictions and for the prediction interval, as calculated by getPredictiveIntervals().
 #' @author Florian Hartig
 #' @param x optional values for x axis (time)
 #' @param observed observed values
@@ -39,7 +39,7 @@ plotTimeSeries <- function(observed = NULL, predicted = NULL, x = NULL, confiden
 #' Plots residuals of a time series
 #' @description Plots the residuals of a time series as a bar plot, one bar per time step.
 #' @author Florian Hartig
-#' @param residuals x
+#' @param residuals vector of residuals
 #' @param x optional values for x axis (time)
 #' @param main title of the plot
 #' @export
@@ -50,7 +50,7 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
   if (is.null(x)){
     x  = 1:length(residuals)
   }
-  barplot(residuals)
+  barplot(residuals, names.arg = x, main = main)
 }
 
 

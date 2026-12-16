@@ -17,7 +17,7 @@ calibrationTest(posteriorList, priorDraws, ...)
 An object of class \code{calibrationTest} (inheriting from \code{htest}) with the KS statistic and p-value for each parameter, and the element \code{ranks}, a matrix with the randomised normalised ranks u (one row per data set, one column per parameter).
 }
 \description{
-Checks a sampler and likelihood by simulation-based calibration. From posteriors fitted to data sets simulated with parameters drawn from the prior, it calculates the rank of each true parameter within its posterior, plots the ranks and tests them for uniformity, which holds if the posteriors are correct (Talts et al., 2018).
+Checks a sampler and likelihood by simulation-based calibration: the ranks of true parameters, drawn from the prior, within the posteriors fitted to data simulated with them should be uniform if the posteriors are correct.
 }
 \details{
 The purpose of this function is to evaluate the results of a simulation-based calibration of an MCMC analysis.

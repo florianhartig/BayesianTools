@@ -14,17 +14,6 @@ marginalPlot(
   nPriorDraws = 10000,
   ...
 )
-
-marginalPlot(
-  x,
-  prior = NULL,
-  xrange = NULL,
-  type = "d",
-  singlePanel = FALSE,
-  settings = NULL,
-  nPriorDraws = 10000,
-  ...
-)
 }
 \arguments{
 \item{x}{bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns}
@@ -44,7 +33,7 @@ marginalPlot(
 \item{...}{additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \description{
-Plots the marginal posterior distribution of each parameter as a density or violin plot, by default together with the prior, to show how much the data changed the information on each parameter. Accepts sampler output or a matrix of samples.
+Plots the marginal posterior distribution of each parameter as a density or violin plot, for sampler output by default together with the prior, to show how much the data changed the information on each parameter. Accepts sampler output or a matrix of samples.
 }
 \examples{
 ## Generate a test likelihood function. 
