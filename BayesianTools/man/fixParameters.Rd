@@ -50,11 +50,12 @@ values. This is the prior conditional on the fixed values, up to a constant
 that shifts \code{\link{marginalLikelihood}}. Such a prior has no conditional
 sampler: if it has a sampler, draws of the free parameters are taken from it
 with the fixed parameters dropped, which is exact only if fixed and free
-parameters are independent in the prior (a message says so); this is
-sufficient for start values of MCMC samplers, but not for
+parameters are independent in the prior (a message says so). Otherwise,
+such draws can lie where the conditional prior is zero (then give
+\code{startValue} to the sampler) and are not suitable for
 \code{marginalLikelihood(method = "Prior")}. Without a sampler, the
 fallback of \code{\link{createPrior}} (finite lower and upper needed)
-samples the conditional prior.
+samples the conditional prior approximately.
 
 \strong{Sampler settings.} Settings that depend on the number of parameters
 (e.g. startValue, Z, a proposalGenerator) must be given for the free

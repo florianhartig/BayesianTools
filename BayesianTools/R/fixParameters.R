@@ -33,11 +33,12 @@
 #' that shifts \code{\link{marginalLikelihood}}. Such a prior has no conditional
 #' sampler: if it has a sampler, draws of the free parameters are taken from it
 #' with the fixed parameters dropped, which is exact only if fixed and free
-#' parameters are independent in the prior (a message says so); this is
-#' sufficient for start values of MCMC samplers, but not for
+#' parameters are independent in the prior (a message says so). Otherwise,
+#' such draws can lie where the conditional prior is zero (then give
+#' \code{startValue} to the sampler) and are not suitable for
 #' \code{marginalLikelihood(method = "Prior")}. Without a sampler, the
 #' fallback of \code{\link{createPrior}} (finite lower and upper needed)
-#' samples the conditional prior.
+#' samples the conditional prior approximately.
 #'
 #' \strong{Sampler settings.} Settings that depend on the number of parameters
 #' (e.g. startValue, Z, a proposalGenerator) must be given for the free
@@ -110,12 +111,13 @@ fixParameters <- function(bayesianSetup, which = names(values), values = NULL){
   likelihood$density <- function(x, ...) fullDensity(expand(x), ...)
   likelihood$sampler <- NULL # takes full parameter vectors; not used by the package
   likelihood$parNames <- bayesianSetup$names[free]
+  likelihood$parallel <- bayesianSetup$parallel # also for likelihood objects saved without $parallel
 
   # prior: exact for built-in priors, otherwise the full density at the fixed values
   prior <- if(is.function(pr$subset)) pr$subset(free) else {
     sampler <- NULL
     if(isTRUE(pr$userSampler)){
-      message("fixParameters: draws for the remaining parameters are taken from the prior sampler with the fixed parameters dropped; this is exact only if fixed and remaining parameters are independent in the prior (sufficient for MCMC start values)")
+      message("fixParameters: draws for the remaining parameters are taken from the prior sampler with the fixed parameters dropped; this is exact only if fixed and remaining parameters are independent in the prior; otherwise give startValue to the sampler")
       sampler <- function() pr$sampler()[free]
     }
     createPrior(density = function(x) pr$density(expand(x)), sampler = sampler,
@@ -125,7 +127,6 @@ fixParameters <- function(bayesianSetup, which = names(values), values = NULL){
   out <- createBayesianSetup(likelihood, prior, names = bayesianSetup$names[free],
                              plotLower = bayesianSetup$info$plotLower[free], plotUpper = bayesianSetup$info$plotUpper[free],
                              plotBest = bayesianSetup$info$plotBest[free])
-  out$parallel <- bayesianSetup$parallel # createBayesianSetup() stores FALSE for a likelihood object
   out$fixed <- list(which = idx, values = values, fullSetup = bayesianSetup, expand = expand)
   out
 }

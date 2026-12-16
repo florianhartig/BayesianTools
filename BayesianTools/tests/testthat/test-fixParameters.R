@@ -112,3 +112,9 @@ test_that("a likelihood taken from a reduced setup gives a clear error when its 
   stopParallel(full)
   expect_error(BayesianTools:::renewParallelSetup(s2), "can not be recreated")
 })
+
+test_that("createBayesianSetup() takes the parallel setting of a likelihood object", {
+  lik <- createLikelihood(function(x) apply(rbind(x), 1, ll3), parallel = "external")
+  expect_equal(createBayesianSetup(lik, lower = rep(-5, 3), upper = rep(5, 3))$parallel, "external")
+  expect_false(createBayesianSetup(createLikelihood(ll3), lower = rep(-5, 3), upper = rep(5, 3))$parallel)
+})
