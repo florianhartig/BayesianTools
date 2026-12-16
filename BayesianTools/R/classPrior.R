@@ -159,6 +159,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
         else if(userValues) stop("Start values outside the prior range or where the prior density is zero, in row(s) ", paste(which(is.infinite(check)), collapse = ", "), " of startValue; choose start values inside the prior", call. = FALSE)
         else warning("Start values outside prior range", call. = FALSE)
       }
+    invisible(if(userValues) NULL else x) # the prior draws, used to detect discrete parameters (#339)
   }
   
 

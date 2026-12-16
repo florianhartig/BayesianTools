@@ -52,3 +52,32 @@ test_that("DR and DRAM stop before sampling for proposals with otherDistribution
   pg <- createProposalGenerator(covariance = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
   for(s in c("DR", "DRAM")) expect_error(runMCMC(bs, s, settings = list(proposalGenerator = pg, startValue = c(0, 2), iterations = 200, message = FALSE)), "cannot be combined with a proposalGenerator")
 })
+
+# DE family with the setting discrete (#339)
+
+test_that("DE, DEzs, DREAM and DREAMzs sample the posterior of a discrete parameter", {
+  skip_on_cran()
+  bs <- discreteSetup()
+  for(s in c("DE", "DEzs", "DREAM", "DREAMzs")){
+    set.seed(2) # all four fail without the setting discrete (master fee221b)
+    x <- getSample(runMCMC(bs, s, settings = list(iterations = 30000, burnin = 3000, discrete = 2, message = FALSE)), start = 1)
+    expect_true(all(x[, 2] %in% 1:4), info = s)
+    expect_equal(as.vector(prop.table(table(factor(x[, 2], levels = 1:4)))), w, tolerance = 0.03, scale = 1, info = s)
+    expect_equal(mean(x[, 1]), 1, tolerance = 0.1, scale = 1, info = s)
+  }
+})
+
+test_that("setting discrete is checked and parameters that look discrete give a warning", {
+  bs <- discreteSetup()
+  set.seed(1)
+  expect_warning(runMCMC(bs, "DEzs", settings = list(iterations = 300, message = FALSE)), "setting discrete")
+  expect_warning(runMCMC(bs, "Twalk", settings = list(iterations = 300, message = FALSE)), "Twalk does not support discrete parameters")
+  expect_warning(runMCMC(bs, "DE", settings = list(iterations = 300, discrete = c(FALSE, TRUE), message = FALSE)), NA)
+  expect_warning(runMCMC(bs, "DREAM", settings = list(iterations = 300, discrete = "par 2", message = FALSE)), NA)
+  expect_error(runMCMC(bs, "DEzs", settings = list(iterations = 300, discrete = 3, message = FALSE)), "setting discrete must give")
+  expect_error(runMCMC(bs, "DEzs", settings = list(iterations = 300, discrete = 1, message = FALSE)), "whole numbers in the start values")
+  for(d in list(integer(0), c(NA, TRUE))) expect_error(runMCMC(bs, "DE", settings = list(iterations = 300, discrete = d, message = FALSE)), "setting discrete must give")
+  expect_warning(suppressMessages(runMCMC(bs, "Twalk", settings = list(iterations = 300, discrete = 2, message = FALSE))), "Twalk does not support")
+  bu <- createBayesianSetup(function(p) sum(dnorm(p, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  expect_warning(runMCMC(bu, "DEzs", settings = list(iterations = 300, message = FALSE)), NA) # continuous prior: no warning
+})
