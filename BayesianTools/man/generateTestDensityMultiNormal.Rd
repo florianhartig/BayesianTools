@@ -24,10 +24,10 @@ generateTestDensityMultiNormal(
 \item{throwErrors}{parameter for test purpose. Between 0 and 1 for proportion of errors}
 }
 \description{
-Generates a 3 dimensional multivariate normal likelihood function.
+Creates the log density function of a three-dimensional multivariate normal distribution, with strongly correlated or uncorrelated parameters, or with sample = TRUE a function that draws from it. For testing samplers.
 }
 \details{
-3-d multivariate normal density function with mean 2,4,0 and either strong correlation (default), or no correlation.
+3-d multivariate normal density function with the given mean (default 0, 0, 0) and either strong correlation (default), or no correlation.
 }
 \examples{
 # sampling from the test function

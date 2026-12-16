@@ -19,7 +19,7 @@ GOF(observed, predicted, plot = F, centered = T)
 A list with the following entries: rmse = root mean squared error, mae = mean absolute error, slope = slope of regression, offset = intercept of regression, R2 = R2 of regression
 }
 \description{
-Standard GOF metrics
+Calculates standard goodness-of-fit measures between observed and predicted values: the root mean squared error, the mean absolute error, and the slope, intercept and R2 of a linear regression of observed on predicted values. Optionally plots observed against predicted values.
 }
 \details{
 The function considers observed ~ predicted and calculates

@@ -33,7 +33,7 @@ plotTimeSeriesResults(
 \item{...}{further arguments passed to \code{\link[graphics]{plot}}}
 }
 \description{
-Creates a time series plot typical for an MCMC / SMC fit
+Plots the observed time series against the model predictions of a posterior (or prior) sample, with the credible band of the predictions and, if an error function is given, the prediction band. With an error function, it also plots residual checks based on simulated residuals (QQ plot, residuals against predictions and against time, using DHARMa).
 }
 \examples{
 # Create time series

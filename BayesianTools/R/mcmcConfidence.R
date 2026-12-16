@@ -1,4 +1,5 @@
 #' Calculate confidence region from an MCMC or similar sample
+#' @description Calculates quantiles of each column of a sample matrix, e.g. posterior samples of parameters or of model predictions. With the default quantiles 0.025 and 0.975, these are the bounds of equal-tailed 95% credible intervals for each column.
 #' @author Florian Hartig
 #' @param sampleMatrix matrix of outcomes. Could be parameters or predictions
 #' @param quantiles quantiles to be calculated
@@ -19,6 +20,7 @@ getCredibleIntervals <- function(sampleMatrix, quantiles = c(0.025, 0.975)){
 
 
 #' Calculates predictive distribution based on the parameters
+#' @description Runs a model for each parameter vector of a (thinned) parameter sample, e.g. from the posterior, and returns the predictions as a matrix with one row per parameter vector. The result is the distribution of model predictions implied by parameter uncertainty, without observation error.
 #' @author Florian Hartig
 #' @param parMatrix matrix of parameter values
 #' @param model model / function to calculate predictions. Outcome should be a vector
@@ -58,13 +60,18 @@ thinParMatrix <- function(parMatrix, numSamples){
 
 
 #' Calculates Bayesian credible (confidence) and predictive intervals based on parameter sample
+#' @description Calculates, from a parameter sample and a model, credible intervals of the model predictions (uncertainty of the mean prediction) and, if an error function is given, prediction intervals that also include observation error, simulated with that function.
 #' @author Florian Hartig
 #' @param parMatrix matrix of parameter values
 #' @param model model / function to calculate predictions. Outcome should be a vector
 #' @param numSamples number of samples to be drawn
 #' @param quantiles quantiles to calculate
 #' @param error function with signature f(mean, par) that generates error expectations from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals
-#' @details If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
+#' @details The credible interval shows the uncertainty of the model predictions that comes from the uncertainty of the parameters. The predictive interval (calculated only if error is given) adds the observation error simulated by error and should contain about the given fraction of new observations.
+#'
+#' \figure{predictiveIntervals.png}{A linear regression with observations, the posterior mean prediction, a narrow credible interval from the parameter uncertainty and a wider predictive interval that adds the observation error.}
+#'
+#' If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
 #' @export
 #' @seealso \code{\link{getPredictiveDistribution}} \cr
 #'          \code{\link{getCredibleIntervals}} \cr

@@ -10,8 +10,7 @@ getSample.smcSampler <- function(sampler, parametersOnly = T, coda = F, start = 
 }
 
 #' Summary for class 'smcSampler'
-#' @description
-#' Creates a summary table of a 'smcSampler' output, with the same parameter table as \code{\link{summary.mcmcSampler}}
+#' @description Prints a summary of the output of an SMC run (smcSampler or smcSamplerList): the number of runs and particles, the log marginal likelihood estimate, runtime, a table with the MAP, median and 95% credible interval of each parameter, and the DIC. The values are also returned invisibly.
 #' @param object object of class smcSampler or smcSamplerList
 #' @param printCorrelation if set to TRUE, prints correlation among particles
 #' @param ... further arguments passed to \code{\link{getSample}}
@@ -26,7 +25,7 @@ summary.smcSampler<- function(object, printCorrelation = FALSE, ...){
 
 #' Plots of smcSampler output
 #' 
-#' @description Plots smcSampler output
+#' @description Plots the marginal posterior distribution of each parameter of an SMC run (smcSampler or smcSamplerList), together with the prior, using marginalPlot.
 #' @param x object of class smcSampler or smcSamplerList
 #' @param ... additional options passed to marginalPlot
 #' @method plot smcSampler
@@ -37,8 +36,7 @@ plot.smcSampler<- function(x, ...){
 }
 
 #' Print of smcSampler output
-#' @description
-#' Print smcSampler output
+#' @description Prints the class of an smcSampler or smcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use summary().
 #' @param x object of class smcSampler or smcSamplerList
 #' @param ... additional options 
 #' @author Florian Hartig

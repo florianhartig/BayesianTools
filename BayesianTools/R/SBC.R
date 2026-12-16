@@ -1,6 +1,6 @@
 #' Simulation-based calibration tests
 #' 
-#' This function performs simulation-based calibration tests based on the idea that posteriors averaged over the prior should yield the prior. 
+#' @description Checks a sampler and likelihood by simulation-based calibration. From posteriors fitted to data sets simulated with parameters drawn from the prior, it calculates the rank of each true parameter within its posterior, plots the ranks and tests them for uniformity, which holds if the posteriors are correct (Talts et al., 2018).
 #' @param posteriorList a list of posterior samples. List items must be of a class that is supported by \code{\link{getSample}}. This includes BayesianTools objects, but also matrix and data.frame objects.
 #' @param priorDraws a matrix of parameter values, drawn from the prior, that were used to simulate the data underlying the posteriorList. If colnames are provided, they are used in the plots
 #' @param ... arguments to be passed to \code{\link{getSample}}. Consider in particular the thinning option. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}. 

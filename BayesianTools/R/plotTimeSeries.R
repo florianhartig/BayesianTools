@@ -1,4 +1,5 @@
 #' Plots a time series, with the option to include confidence and prediction band
+#' @description Plots observed values (points) and predicted values (line) of a time series, optionally with bands for the credible interval of the predictions and for the prediction interval, as calculated by getPredictiveIntervals.
 #' @author Florian Hartig
 #' @param x optional values for x axis (time)
 #' @param observed observed values
@@ -36,6 +37,7 @@ plotTimeSeries <- function(observed = NULL, predicted = NULL, x = NULL, confiden
 
 
 #' Plots residuals of a time series
+#' @description Plots the residuals of a time series as a bar plot, one bar per time step.
 #' @author Florian Hartig
 #' @param residuals x
 #' @param x optional values for x axis (time)
@@ -53,6 +55,7 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 
 
 #' Creates a time series plot typical for an MCMC / SMC fit
+#' @description Plots the observed time series against the model predictions of a posterior (or prior) sample, with the credible band of the predictions and, if an error function is given, the prediction band. With an error function, it also plots residual checks based on simulated residuals (QQ plot, residuals against predictions and against time, using DHARMa).
 #' @author Florian Hartig
 #' @param sampler Either a) a matrix b) an MCMC object (list or not), or c) an SMC object
 #' @param model function that calculates model predictions for a given parameter vector

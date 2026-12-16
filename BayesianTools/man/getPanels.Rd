@@ -10,7 +10,7 @@ getPanels(x)
 \item{x}{the desired number of panels}
 }
 \description{
-Calculates the argument x for par(mfrow = x) for a desired number of panels
+Calculates the number of rows and columns of a nearly square grid of plot panels that holds a given number of panels, for use in par(mfrow = ...).
 }
 \author{
 Florian Hartig

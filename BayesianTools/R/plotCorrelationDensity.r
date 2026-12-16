@@ -1,5 +1,6 @@
 
 #' Flexible function to create correlation density plots
+#' @description Plots a matrix of pairwise plots of a posterior sample: the marginal histogram of each parameter on the diagonal, the pairwise sample densities (or ellipses) below it and the correlation coefficients above it, to show correlations between parameters.
 #' @author Florian Hartig
 #' @param mat object of class "bayesianOutput" or a matrix or data frame of variables 
 #' @param density type of plot to do. Either "smooth" (default), "corellipseCor", or "ellipse"

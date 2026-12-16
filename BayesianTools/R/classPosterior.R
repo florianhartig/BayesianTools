@@ -1,4 +1,5 @@
 #' Creates a standardized posterior class
+#' @description Creates a posterior object that combines a prior and a likelihood object into the log posterior density (log prior plus log likelihood) for a parameter vector or matrix. The likelihood is evaluated only where the prior is not zero.
 #' @author Florian Hartig
 #' @param prior prior class
 #' @param likelihood log likelihood density

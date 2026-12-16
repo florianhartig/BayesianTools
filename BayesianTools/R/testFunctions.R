@@ -1,13 +1,13 @@
 
 #' Multivariate normal likelihood 
 #' @author Florian Hartig
-#' @description Generates a 3 dimensional multivariate normal likelihood function.
+#' @description Creates the log density function of a three-dimensional multivariate normal distribution, with strongly correlated or uncorrelated parameters, or with sample = TRUE a function that draws from it. For testing samplers.
 #' @param mean vector with the three mean values of the distribution
 #' @param sigma either a correlation matrix, or "strongcorrelation", or "no correlation"
 #' @param sample logical, should the function create samples?
 #' @param n number of samples to create
 #' @param throwErrors parameter for test purpose. Between 0 and 1 for proportion of errors
-#' @details 3-d multivariate normal density function with mean 2,4,0 and either strong correlation (default), or no correlation.  
+#' @details 3-d multivariate normal density function with the given mean (default 0, 0, 0) and either strong correlation (default), or no correlation.  
 #' @export
 #' @seealso \code{\link{testDensityBanana}} \cr
 #'          \code{\link{testLinearModel}}
@@ -38,6 +38,7 @@ generateTestDensityMultiNormal <- function(mean = c(0,0,0), sigma = "strongcorre
 
 
 #' Banana-shaped density function 
+#' @description A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after a quadratic transformation of the second parameter). For testing samplers on strongly non-linear correlations.
 #' @author Florian Hartig
 #' @param p 2-dim parameter vector
 #' @note inspired from package FMEmcmc, seems to go back to Laine M (2008). Adaptive MCMC Methods with Applications in Environmental and Models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.
@@ -71,6 +72,7 @@ testDensityGelmanMeng <- function(x, A = 1, B = 0, C1 = 3, C2 = 3, log = TRUE) {
 
 
 #' Normal likelihood
+#' @description A test log density: the sum of the standard normal log densities of all elements of a parameter vector of any length, or the point-wise values with sum = FALSE. For testing samplers and examples.
 #' @author Florian Hartig
 #' @param x a parameter vector of arbitrary length
 #' @param sum if likelihood should be summed or not
@@ -82,7 +84,8 @@ testDensityNormal <- function(x, sum = T){
 
 
 #' 3d Multivariate Normal likelihood
-#' @param x a parameter vector of arbitrary length
+#' @description A test log density: a three-dimensional multivariate normal distribution with mean zero and either strongly correlated or uncorrelated parameters. For testing samplers on correlated targets.
+#' @param x a parameter vector of length 3, or a matrix with 3 columns
 #' @param sigma either a correlation matrix, or "strongcorrelation", or "no correlation"
 #' @export
 testDensityMultiNormal <- function(x, sigma = "strongcorrelation"){
@@ -100,6 +103,7 @@ testDensityMultiNormal <- function(x, sigma = "strongcorrelation"){
 
 
 #' Fake model, returns a ax + b linear response to 2-param vector
+#' @description A test model: returns the linear response a * env + b for a parameter vector (a, b) and an environmental covariate env (by default 20 values from -3 to 3). For examples and tests of model calibration.
 #' @author Florian Hartig
 #' @param x 2-dim parameter vector
 #' @param env optional, environmental covariate
@@ -114,6 +118,7 @@ testLinearModel <- function(x, env = NULL){
 
 
 #' Test function infinity ragged
+#' @description A test log density that is constant except on narrow concentric rings around the origin, where it is -Inf (or, with error = TRUE, gives an error). For testing how samplers handle zero posterior density and errors in the target function.
 #' @author Florian Hartig
 #' @param x 2-dim parameter vector
 #' @param error should error or infinity be returned

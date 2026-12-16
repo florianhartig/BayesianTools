@@ -1,6 +1,6 @@
 #' One-factor-at-a-time sensitivity plot
 #' 
-#' Performs a one-factor-at-a-time sensitivity analysis for the posterior of a given bayesianSetup within the prior range.
+#' @description Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (between lower and upper) while the others are kept at their "best" values, and the response is plotted and returned.
 #' 
 #' @author Florian Hartig
 #' @param bayesianSetup An object of class BayesianSetup

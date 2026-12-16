@@ -12,7 +12,7 @@ testDensityInfinity(x, error = F)
 \item{error}{should error or infinity be returned}
 }
 \description{
-Test function infinity ragged
+A test log density that is constant except on narrow concentric rings around the origin, where it is -Inf (or, with error = TRUE, gives an error). For testing how samplers handle zero posterior density and errors in the target function.
 }
 \seealso{
 \code{\link{generateTestDensityMultiNormal}} \cr

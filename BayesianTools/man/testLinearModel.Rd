@@ -12,7 +12,7 @@ testLinearModel(x, env = NULL)
 \item{env}{optional, environmental covariate}
 }
 \description{
-Fake model, returns a ax + b linear response to 2-param vector
+A test model: returns the linear response a * env + b for a parameter vector (a, b) and an environmental covariate env (by default 20 values from -3 to 3). For examples and tests of model calibration.
 }
 \examples{
 

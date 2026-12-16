@@ -1,7 +1,8 @@
 
 #' Convenience function to create an object of class SMCSamplerList from a list of SMC samplers
+#' @description Combines several separately run SMC outputs (smcSampler objects) into one smcSamplerList, so that they can be summarized and plotted together.
 #' @author Florian Hartig
-#' @param ... a list of SMC samplers
+#' @param ... smcSampler objects, given as separate arguments (not as a list)
 #' @return a list of class smcSamplerList with objects of smcSampler
 #' @export
 createSmcSamplerList <- function(...){

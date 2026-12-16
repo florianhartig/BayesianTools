@@ -24,9 +24,13 @@ getPredictiveIntervals(
 \item{error}{function with signature f(mean, par) that generates error expectations from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals}
 }
 \description{
-Calculates Bayesian credible (confidence) and predictive intervals based on parameter sample
+Calculates, from a parameter sample and a model, credible intervals of the model predictions (uncertainty of the mean prediction) and, if an error function is given, prediction intervals that also include observation error, simulated with that function.
 }
 \details{
+The credible interval shows the uncertainty of the model predictions that comes from the uncertainty of the parameters. The predictive interval (calculated only if error is given) adds the observation error simulated by error and should contain about the given fraction of new observations.
+
+\figure{predictiveIntervals.png}{A linear regression with observations, the posterior mean prediction, a narrow credible interval from the parameter uncertainty and a wider predictive interval that adds the observation error.}
+
 If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
 }
 \seealso{

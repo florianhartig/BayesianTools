@@ -32,6 +32,8 @@ Given that MLs are calculated for each model, you can get posterior weights (for
 
 In BT, we return the log ML, so you will have to exp all values for this formula.
 
+\figure{marginalLikelihoodPrior.png}{A likelihood with two uniform priors that both cover it. The marginal likelihood, the average likelihood over the prior, is 0.17 for the narrow prior and 0.05 for the wide prior, although the posterior is nearly the same.}
+
 It is well-known that the ML is strongly dependent on the prior, and in particular the choice of the width of uninformative priors may have major impacts on the relative weights of the models. It has therefore been suggested to not use the ML for model averaging / selection on uninformative priors. If you have no informative priors, and option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection. See help for an example.
 
 Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.

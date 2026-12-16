@@ -1,4 +1,5 @@
 #' Standard GOF metrics
+#' @description Calculates standard goodness-of-fit measures between observed and predicted values: the root mean squared error, the mean absolute error, and the slope, intercept and R2 of a linear regression of observed on predicted values. Optionally plots observed against predicted values.
 #' @author Florian Hartig
 #' @param predicted predicted values
 #' @param observed observed values

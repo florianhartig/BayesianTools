@@ -12,7 +12,7 @@ testDensityNormal(x, sum = T)
 \item{sum}{if likelihood should be summed or not}
 }
 \description{
-Normal likelihood
+A test log density: the sum of the standard normal log densities of all elements of a parameter vector of any length, or the point-wise values with sum = FALSE. For testing samplers and examples.
 }
 \author{
 Florian Hartig

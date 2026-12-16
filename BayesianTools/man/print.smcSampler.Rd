@@ -15,7 +15,7 @@
 \item{...}{additional options}
 }
 \description{
-Print smcSampler output
+Prints the class of an smcSampler or smcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use summary().
 }
 \section{Functions}{
 \itemize{

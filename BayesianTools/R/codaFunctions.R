@@ -57,7 +57,7 @@ makeObjectClassCodaMCMC <- function (chain, start = 1, end = numeric(0), thin = 
 
 
 #' Convert coda::mcmc objects to BayesianTools::mcmcSampler
-#' @description Function to support plotting and diagnostic functions for coda::mcmc objects.
+#' @description Converts an MCMC sample stored as a coda mcmc or mcmc.list object, e.g. from another MCMC software, into an mcmcSampler object, so that the plots, summaries and diagnostics of this package can be used on it.
 #' @param sampler an object of class mcmc or mcmc.list 
 #' @param names a vector with parameter names (optional)
 #' @param info a matrix (or list with matrices for mcmc.list objects) with three columns containing log posterior, log likelihood and log prior of the sampler for each time step (optional; but see Details)

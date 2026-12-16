@@ -1,4 +1,5 @@
 #' Calculate posterior volume
+#' @description Estimates the volume of a posterior sample, i.e. how widely it spreads in parameter space, as the determinant of its covariance matrix, and optionally the same for a sample from the prior. Comparing the two shows how much the data reduce parameter uncertainty.
 #' @author Florian Hartig
 #' @param sampler an object of superclass bayesianOutput or any other class that has implemented the getSample function (e.g. Matrix)
 #' @param prior logical, should prior volume be calculated?

@@ -12,7 +12,7 @@ createPosterior(prior, likelihood)
 \item{likelihood}{log likelihood density}
 }
 \description{
-Creates a standardized posterior class
+Creates a posterior object that combines a prior and a likelihood object into the log posterior density (log prior plus log likelihood) for a parameter vector or matrix. The likelihood is evaluated only where the prior is not zero.
 }
 \details{
 Function is internally used in \code{\link{createBayesianSetup}} to create a standardized posterior class.

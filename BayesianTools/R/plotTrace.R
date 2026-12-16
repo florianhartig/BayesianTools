@@ -1,4 +1,5 @@
 #' Trace plot for MCMC class
+#' @description Plots, for each parameter, the trace of the sampled values over the iterations of each chain, next to the density of the samples, to check mixing and burn-in of an MCMC run.
 #' @param sampler an object of class MCMC sampler
 #' @param thin determines the thinning interval of the chain
 #' @param start first row of each chain to plot, see \code{\link{getSample}}. The default 1 shows the whole chain; a dashed vertical line marks where the default start = "autoburnin" of the other output functions begins.

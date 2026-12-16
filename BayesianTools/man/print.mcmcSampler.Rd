@@ -15,7 +15,7 @@
 \item{...}{additional options}
 }
 \description{
-Prints MCMC output
+Prints the class of an mcmcSampler or mcmcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use summary().
 }
 \section{Functions}{
 \itemize{

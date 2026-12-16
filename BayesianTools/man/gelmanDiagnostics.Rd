@@ -16,7 +16,7 @@ gelmanDiagnostics(sampler, thin = "auto", plot = F, ...)
 \item{...}{further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \description{
-Runs Gelman diagnostics for an object of class BayesianOutput
+Calculates the Gelman-Rubin convergence diagnostic (potential scale reduction factor, psrf; Gelman & Rubin, 1992) for each parameter and its multivariate version (mpsrf; Brooks & Gelman, 1998) from several MCMC chains, by comparing the variance within and between chains. Optionally plots how the psrf develops over the iterations.
 }
 \details{
 The function calls \link[coda:gelman.diag]{coda::gelman.diag} to calculate Gelman-Rubin diagnostics \link[coda:gelman.plot]{coda::gelman.plot} to produce the plots.
@@ -24,6 +24,8 @@ The function calls \link[coda:gelman.diag]{coda::gelman.diag} to calculate Gelma
 The function uses the default \code{autoburnin = TRUE} of \link[coda:gelman.diag]{coda::gelman.diag}, i.e. the first half of each chain of the sample returned by \code{\link{getSample}} is discarded before the diagnostics (and the plot) are calculated, unless that sample already starts in its second half (counted in rows of the chain). With the default start = "autoburnin" of \code{\link{getSample}}, a run without burn-in thus loses the first half of its rows once, not twice (see section "Burn-in and iteration labels" in \code{\link{getSample}}). The Gelman plot counts rows on its x-axis.
 
 The idea of these diagnostics is to compare within and between chain variance of several independent MCMC runs (Gelman & Rubin, 1992). The ratio of the 2 is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggest that the independent MCMC runs are essentially identical, and which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable.
+
+\figure{gelmanDiagnostics.png}{Trace plots of three chains. Left: the chains stay in different regions, the variance between chains is much larger than within chains, psrf = 5.2. Right: the chains overlap, psrf is close to 1.}
 
 To obtain reliable Gelman-Rubin diagnostics, the independent MCMCs should be started at different points of the parameter space, ideally overdispersed.
 

@@ -18,7 +18,7 @@ tracePlot(sampler, thin = "auto", start = 1, end = NULL, ...)
 \item{...}{additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F or whichParameters}
 }
 \description{
-Trace plot for MCMC class
+Plots, for each parameter, the trace of the sampled values over the iterations of each chain, next to the density of the samples, to check mixing and burn-in of an MCMC run.
 }
 \details{
 The trace plots show the iterations as given by the coda time attributes, see section "Burn-in and iteration labels" in \code{\link{getSample}}. The density plots show the samples to the right of the dashed line (or all plotted samples if there is no line), i.e. the samples that \code{\link{summary.mcmcSampler}}, \code{\link{marginalPlot}} and the other output functions use by default.

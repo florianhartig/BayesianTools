@@ -14,7 +14,7 @@ MAP(bayesianOutput, start = 1, ...)
 \item{...}{optional values passed on to \code{\link{getSample}}, e.g. end and whichParameters}
 }
 \description{
-Calculates the Maximum APosteriori value (MAP)
+Returns the parameter values with the highest posterior density found in the output of an MCMC or SMC sampler (the maximum a posteriori estimate, MAP), together with their log posterior, log likelihood and log prior.
 }
 \details{
 Currently, this function simply returns the parameter combination with the highest posterior in the chain. A more refined option would be to take the MCMC sample and do additional calculations, e.g. use an optimizer, a kernel density estimator, or some other tool to search / interpolate around the best value in the chain.

@@ -1,6 +1,6 @@
 #' Gelman Diagnostics
 #' 
-#' Runs Gelman diagnostics for an object of class BayesianOutput
+#' @description Calculates the Gelman-Rubin convergence diagnostic (potential scale reduction factor, psrf; Gelman & Rubin, 1992) for each parameter and its multivariate version (mpsrf; Brooks & Gelman, 1998) from several MCMC chains, by comparing the variance within and between chains. Optionally plots how the psrf develops over the iterations.
 #' 
 #' @author Florian Hartig
 #' @param sampler an object of class mcmcSampler or mcmcSamplerList (SMC output is refused)
@@ -14,6 +14,8 @@
 #' 
 #' The idea of these diagnostics is to compare within and between chain variance of several independent MCMC runs (Gelman & Rubin, 1992). The ratio of the 2 is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggest that the independent MCMC runs are essentially identical, and which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable. 
 #' 
+#' \figure{gelmanDiagnostics.png}{Trace plots of three chains. Left: the chains stay in different regions, the variance between chains is much larger than within chains, psrf = 5.2. Right: the chains overlap, psrf is close to 1.}
+#'
 #' To obtain reliable Gelman-Rubin diagnostics, the independent MCMCs should be started at different points of the parameter space, ideally overdispersed.
 #' 
 #' The diagnostics also calculate a multivariate version of the psrf (mpsrf, Brooks & Gelman 1998). In practice, values < 1.1 or < 1.2 are often considered acceptable. While useful as an overview, mpsrf < 1.1 does not necessarily mean that all individual psrf < 1.05, and thus I would in doubt recommend looking at the individual psrf and decide on a case-by-case basis if a lack of convergence for a particular parameter is a concern. 

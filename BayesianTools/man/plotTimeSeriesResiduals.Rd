@@ -14,7 +14,7 @@ plotTimeSeriesResiduals(residuals, x = NULL, main = "residuals")
 \item{main}{title of the plot}
 }
 \description{
-Plots residuals of a time series
+Plots the residuals of a time series as a bar plot, one bar per time step.
 }
 \author{
 Florian Hartig

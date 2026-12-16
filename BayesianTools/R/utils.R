@@ -88,7 +88,7 @@ metropolisRatio <- function(LP2, LP1, tempering = 1){
 
 #' getPanels
 #' 
-#' Calculates the argument x for par(mfrow = x) for a desired number of panels
+#' @description Calculates the number of rows and columns of a nearly square grid of plot panels that holds a given number of panels, for use in par(mfrow = ...).
 #' 
 #' @author Florian Hartig
 #' @param x the desired number of panels 

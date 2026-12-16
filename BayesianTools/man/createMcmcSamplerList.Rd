@@ -13,7 +13,7 @@ createMcmcSamplerList(mcmcList)
 Object of class "mcmcSamplerList"
 }
 \description{
-Convenience function to create an object of class mcmcSamplerList from a list of mcmc samplers
+Combines a list of separately run MCMC outputs (mcmcSampler objects) into one mcmcSamplerList, so that they can be summarized, plotted and checked for convergence as independent chains, e.g. after running the chains in parallel.
 }
 \author{
 Florian Hartig

@@ -1,4 +1,5 @@
 #' Calculates the Maximum APosteriori value (MAP)
+#' @description Returns the parameter values with the highest posterior density found in the output of an MCMC or SMC sampler (the maximum a posteriori estimate, MAP), together with their log posterior, log likelihood and log prior.
 #' @author Florian Hartig
 #' @param bayesianOutput an object of class BayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList)
 #' @param start first row of each chain to search, see \code{\link{getSample}}. The default 1 searches all rows: unlike other estimates, the maximum is not distorted by burn-in samples, and a subset can never give a higher posterior. Thus MAP() does not use the default start = "autoburnin" of \code{\link{getSample}} (see section "Burn-in and iteration labels" there).

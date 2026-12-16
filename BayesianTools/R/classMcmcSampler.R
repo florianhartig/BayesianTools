@@ -9,8 +9,7 @@ getSample.mcmcSampler <- function(sampler, parametersOnly = T, coda = F, start =
 
 
 #' Summary of MCMC output
-#' @description
-#' Creates a summary table of a MCMC output
+#' @description Prints a summary of the output of an MCMC run (mcmcSampler or mcmcSamplerList): the number of chains and samples, rejection rate, effective sample size and runtime, a table with the MAP, median and 95% credible interval of each parameter, the DIC and the Gelman-Rubin convergence diagnostic. The values are also returned invisibly.
 #' @param object object of class mcmcSampler or mcmcSamplerList
 #' @param printCorrelation TRUE or FALSE, or "auto"; if TRUE, prints correlation among samples. The default "auto" prints them for an mcmcSamplerList, but not for a single mcmcSampler.
 #' @param ... further arguments passed to \code{\link{getSample}}, e.g. start and end; they apply to all reported values, except that the rejection rate ignores the thinning arguments thin and numSamples. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
@@ -27,8 +26,7 @@ summary.mcmcSampler <- function(object, printCorrelation = "auto", ...){
 }
 
 #' Prints MCMC output
-#' @description
-#' Prints MCMC output
+#' @description Prints the class of an mcmcSampler or mcmcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use summary().
 #' @param x object of class mcmcSampler or mcmcSamplerList
 #' @param ... additional options 
 #' @method print mcmcSampler
@@ -42,8 +40,7 @@ print.mcmcSampler <- function(x, ...){
 
 
 #' Plots of MCMC output
-#' @description
-#' Plots MCMC output
+#' @description Plots the output of an MCMC run (mcmcSampler or mcmcSamplerList) as trace and density plots of each parameter, using tracePlot.
 #' @param x object of class mcmcSampler or mcmcSamplerList
 #' @param ... additional options passed to tracePlot
 #' @method plot mcmcSampler

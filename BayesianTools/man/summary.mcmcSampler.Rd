@@ -20,7 +20,7 @@
 Invisibly, a list with the elements sampler (name), chains (number of chains), iterations (samples per chain), rows (first and last row of each chain used), recorded (list with first and last iteration of the samples used and their unit, see section "Burn-in and iteration labels" in \code{\link{getSample}}; NULL if the iterations are not known), rejectionRate, effectiveSize (mean over parameters), runtime (in seconds), parameters (matrix with the columns psf if available, MAP, 2.5\%, median and 97.5\%), DIC, convergence (multivariate psrf, NA if not computed) and correlations (also returned if not printed). Values are not rounded; the printed report rounds them. Values that cannot be computed are NA, values that do not exist for the sampler type are NULL.
 }
 \description{
-Creates a summary table of a MCMC output
+Prints a summary of the output of an MCMC run (mcmcSampler or mcmcSamplerList): the number of chains and samples, rejection rate, effective sample size and runtime, a table with the MAP, median and 95\% credible interval of each parameter, the DIC and the Gelman-Rubin convergence diagnostic. The values are also returned invisibly.
 }
 \details{
 For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}.

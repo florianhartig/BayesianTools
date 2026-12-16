@@ -1,4 +1,5 @@
 #' @export
+#' @description Plots the marginal posterior distribution of each parameter as a density or violin plot, by default together with the prior, to show how much the data changed the information on each parameter. Accepts sampler output or a matrix of samples.
 marginalPlot <- function(x, ...) UseMethod("marginalPlot")
 
 

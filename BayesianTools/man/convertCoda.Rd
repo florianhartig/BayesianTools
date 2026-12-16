@@ -16,7 +16,7 @@ convertCoda(sampler, names = NULL, info = NULL, likelihood = NULL)
 \item{likelihood}{likelihood function used for sampling (see Details)}
 }
 \description{
-Function to support plotting and diagnostic functions for coda::mcmc objects.
+Converts an MCMC sample stored as a coda mcmc or mcmc.list object, e.g. from another MCMC software, into an mcmcSampler object, so that the plots, summaries and diagnostics of this package can be used on it.
 }
 \details{
 The parameter 'likelihood' is optional for most functions but can be needed e.g for  \code{\link{DIC}} function.

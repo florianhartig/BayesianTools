@@ -15,9 +15,8 @@ mergeChains(l, ...)
 a matrix
 }
 \description{
-Merge a list of outputs from MCMC / SMC samplers
-}
-\details{
+Extracts the samples from a list of sampler outputs (or other objects that getSample accepts) and stacks them into one matrix with samples as rows and parameters as columns.
+
 The function merges a list of outputs from MCMC / SMC samplers into a single matrix. Requirement is that the list contains classes for which the \code{\link{getSample}} function works
 }
 \author{
