@@ -49,7 +49,7 @@ WAIC <- function(bayesianOutput, numSamples = 1000, ...){
   
   i <- sample.int(nrow(x),numSamples,replace=TRUE) # should replace really be true?
 
-  # Calculating log pointwise posterior predictive density, see Gelman et al., 2013, eq. 4
+  # Calculating log pointwise posterior predictive density, see Gelman, Hwang & Vehtari (2014)
   # This is simply the mean likelihood of the posterior samples 
   
   pointWiseLikelihood = t(llDensity(x[i, 1:nPars, drop = FALSE], sum = F)) # drop = FALSE for one parameter (#294)
