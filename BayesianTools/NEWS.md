@@ -3,6 +3,10 @@ NOTE: for more news about the package, see https://github.com/florianhartig/Baye
 
 # BayesianTools 0.2.0.9000 (development version, target 0.2.1)
 
+New features
+
+- New fixParameters() fixes some parameters of a BayesianSetup (default: at their best values), to calibrate only the others or to calibrate in phases. Up to now, this needed a hand-written wrapper likelihood and reduced bounds, names and prior. The VSEM help example now uses it (#285).
+
 Changed default: burn-in is discarded (#328)
 
 - getSample() and all functions that use it (summary(), DIC(), WAIC(), marginalPlot(), correlationPlot(), gelmanDiagnostics(), marginalLikelihood(), createPriorDensity(), plotTimeSeriesResults() and others) have the new default start = "autoburnin": for output of runMCMC() whose first run had no burn-in (burnin = 0, the default), the first half of each chain (for DE and DREAM samplers: of each internal chain) is discarded. Up to 0.2.0, all rows including the burn-in were used, which distorted results: in the example of #328 (DEzs with default settings, seeds 1 to 5), DIC() gave pD = 9.8 to 23.7 and WAIC() pWAIC2 = 30 to 2790, now 1.9 to 2.1 and 1.3 to 1.6 (exact values for this data set: 2 and 1.47). **Results of scripts that do not set start change; start = 1 gives the old results.** For scripts that set start, runs with burnin > 0, SMC output, objects from convertCoda() and matrix or coda input, the results are unchanged. MAP() keeps start = 1, because burn-in does not distort a maximum. A message shows the first time in a session that rows are discarded. Details: section "Burn-in and iteration labels" in ?getSample.

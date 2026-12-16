@@ -43,6 +43,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   if(is.null(best) & ! is.null(lower) & ! is.null(upper)) best = (upper + lower) / 2
   
   uniformDensity <- is.null(density)
+  userSampler <- !is.null(sampler)
   # if no density is provided: uniform on lower / upper, normalised if the bounds are finite
   if (is.null(density)){
     logDensity = 0
@@ -163,7 +164,9 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   
 
   
-  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior, npar = npar, smcPending = smcPending)
+  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior, npar = npar, smcPending = smcPending, userSampler = userSampler)
+  # exact prior of a subset of the parameters, used by fixParameters()
+  if(uniformDensity && !userSampler && !is.null(lower) && !is.null(upper)) out$subset <- function(i) createPrior(lower = lower[i], upper = upper[i], best = best[i])
   class(out) <- "prior"
   return(out)
 }
@@ -188,6 +191,7 @@ createUniformPrior<- function(lower, upper, best = NULL){
     else return(sum(dunif(x, min = lower, max = upper, log = T)))
   }
   out <- createPrior(density = density, sampler = function() runif(len, lower, upper), lower = lower, upper = upper, best = best) # explicit sampler: no SMC needed
+  out$subset <- function(i) createUniformPrior(out$lower[i], out$upper[i], out$best[i])
   return(out)
 }
 
@@ -221,6 +225,7 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
     msm::rtnorm(n = len, mean = mean, sd = sd, lower = lower, upper = upper)
   }
   out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper)
+  out$subset <- function(i) createTruncatedNormalPrior(rep(mean, length.out = len)[i], rep(sd, length.out = len)[i], lower[i], upper[i])
   return(out)
 }
 
@@ -259,6 +264,7 @@ createBetaPrior<- function(a, b, lower=0, upper=1){
     return(out)
   }
   out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper)
+  out$subset <- function(i) createBetaPrior(rep(a, length.out = len)[i], rep(b, length.out = len)[i], lower[i], upper[i])
   return(out)
 }
 

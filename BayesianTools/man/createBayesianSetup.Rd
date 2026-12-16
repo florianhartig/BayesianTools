@@ -148,6 +148,7 @@ rm(BSVSEM)
 \code{\link{checkBayesianSetup}} \cr
 \code{\link{createLikelihood}} \cr
 \code{\link{createPrior}} \cr
+\code{\link{fixParameters}} to fix some of the parameters \cr
 }
 \author{
 Florian Hartig, Tankred Ott

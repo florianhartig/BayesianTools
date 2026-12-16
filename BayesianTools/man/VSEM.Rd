@@ -114,14 +114,8 @@ oldpar <- par(mfrow = c(2,2))
 for (i in 1:4) plotTimeSeries(observed = obs[,i], 
                               predicted = referenceData[,i], main = colnames(referenceData)[i])
 
-# Best to program in a way that we can choose easily which parameters to calibrate
-parSel = c(1:6, 12)
-
-# here is the likelihood 
-likelihood <- function(par, sum = TRUE){
-  # set parameters that are not calibrated on default values 
-  x = refPars$best
-  x[parSel] = par
+# here is the likelihood for all 12 parameters
+likelihood <- function(x, sum = TRUE){
   predicted <- VSEM(x[1:11], PAR) # replace here VSEM with your model 
   predicted[,1] = 1000 * predicted[,1] # this is just rescaling
   diff <- c(predicted[,1:4] - obs[,1:4]) # difference betweeno observed and predicted
@@ -132,10 +126,13 @@ likelihood <- function(par, sum = TRUE){
 }
 
 # optional, you can also directly provide lower, upper in the createBayesianSetup, see help
-prior <- createUniformPrior(lower = refPars$lower[parSel], 
-                            upper = refPars$upper[parSel], best = refPars$best[parSel])
+prior <- createUniformPrior(lower = refPars$lower, upper = refPars$upper, best = refPars$best)
 
-bayesianSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars)[parSel])
+fullSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars))
+
+# calibrate only parameters 1-6 and the error-sd; parameters 7-11 are fixed at their best values
+bayesianSetup <- fixParameters(fullSetup, which = 7:11)
+expand <- bayesianSetup$fixed$expand # turns the 7 calibrated parameters into all 12
 
 # settings for the sampler, iterations should be increased for real applicatoin
 settings <- list(iterations = 2000, nrChains = 2)
@@ -153,10 +150,7 @@ gelmanDiagnostics(out) # should be below 1.05 for all parameters to demonstrate 
 
 # Create a prediction function
 createPredictions <- function(par){
-  # set the parameters that are not calibrated on default values 
-  x = refPars$best
-  x[parSel] = par
-  predicted <- VSEM(x[1:11], PAR) # replace here VSEM with your model 
+  predicted <- VSEM(expand(par)[1:11], PAR) # replace here VSEM with your model 
   return(predicted[,1] * 1000)
 }
 
@@ -190,16 +184,16 @@ correlationPlot(out, start = 1000)
 
 newPrior = createPriorDensity(out, method = "multivariate",
                               eps = 1e-10,
-                              lower = refPars$lower[parSel],
-                              upper = refPars$upper[parSel], start= 1000)
+                              lower = bayesianSetup$prior$lower,
+                              upper = bayesianSetup$prior$upper, start= 1000)
 
-bayesianSetup <- createBayesianSetup(likelihood = likelihood,
+bayesianSetup <- createBayesianSetup(likelihood = bayesianSetup$likelihood,
                                      prior = newPrior,
-                                     names = rownames(refPars)[parSel] )
+                                     names = bayesianSetup$names)
 
 # check boundaries are correct set
-bayesianSetup$prior$sampler() < refPars$lower[parSel]
-bayesianSetup$prior$sampler() > refPars$upper[parSel]
+bayesianSetup$prior$sampler() < bayesianSetup$prior$lower
+bayesianSetup$prior$sampler() > bayesianSetup$prior$upper
 
 # check prior looks similar to posterior
 x = bayesianSetup$prior$sampler(2000)

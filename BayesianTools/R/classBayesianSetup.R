@@ -36,6 +36,7 @@
 #' @seealso \code{\link{checkBayesianSetup}} \cr
 #'          \code{\link{createLikelihood}} \cr
 #'          \code{\link{createPrior}} \cr
+#'          \code{\link{fixParameters}} to fix some of the parameters \cr
 #'        
 #' @example /inst/examples/classBayesianSetup.R
 #' 
