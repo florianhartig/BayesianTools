@@ -12,7 +12,7 @@ summary(out)
 setupAC2 <- fixParameters(setup, values = c(b = 2))
 setupAC2$fixed$expand(c(1, 3)) # full parameter vector: 1 2 3
 
-## Phases: continue with all parameters, starting from the end of the first phase
+## Phases: continue with all parameters, starting from posterior draws of the first phase
 start <- setupAC$fixed$expand(getSample(out, numSamples = 3))
 out2 <- runMCMC(setup, settings = list(iterations = 3000, startValue = start, message = FALSE))
 
