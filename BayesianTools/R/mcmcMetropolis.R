@@ -1,5 +1,9 @@
 #' Creates a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering
 #' @description Usually run through \code{\link{runMCMC}} with sampler = "Metropolis" (or "AM", "DR", "DRAM"), which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
+#'
+#' \figure{samplerMetropolis.png}{Three panels on a correlated 2-d posterior. Metropolis: a proposal is drawn from a fixed normal distribution around the current state. AM: the covariance of this distribution is adapted to the past samples. DR: after a rejected first proposal, a second proposal is drawn from a smaller distribution.}
+#'
+#' The sampler proposes a new state from a normal distribution around the current state and accepts it with the Metropolis-Hastings ratio (left). With adapt = TRUE ("AM"), the covariance of the proposal is estimated from the past samples (middle); with DRlevels = 2 ("DR"), a rejected proposal is followed by a second, smaller one before the chain stays where it is (right); "DRAM" combines both. By default, runMCMC() starts from an optimization (optimize = TRUE) that also sets the proposal covariance.
 #' @seealso \code{\link{runMCMC}}
 #' @author Florian Hartig
 #' @param bayesianSetup either an object of class bayesianSetup created by \code{\link{createBayesianSetup}} (recommended), or a log target function 

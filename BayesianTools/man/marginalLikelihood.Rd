@@ -11,7 +11,7 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 
 \item{numSamples}{number of samples to use. How this works, and if it requires recalculating the likelihood, depends on the method}
 
-\item{method}{method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See details}
+\item{method}{method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See section "Model comparison methods"}
 
 \item{...}{further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
@@ -34,14 +34,23 @@ In BT, we return the log ML, so you will have to exp all values for this formula
 
 It is well-known that the ML is strongly dependent on the prior, and in particular the choice of the width of uninformative priors may have major impacts on the relative weights of the models. It has therefore been suggested to not use the ML for model averaging / selection on uninformative priors. If you have no informative priors, and option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection. See help for an example.
 
-The marginalLikelihood function currently implements four ways to calculate the marginal likelihood. Be aware that marginal likelihood calculations are notoriously prone to numerical stability issues. Especially in high-dimensional parameter spaces, there is no guarantee that any of the implemented algorithms will converge reasonably fast. The recommended (and default) method is the method "Chib" (Chib and Jeliazkov, 2001), which is based on MCMC samples, with a limited number of additional calculations. Despite being the current recommendation, note there are some numeric issues with this algorithm that may limit reliability for larger dimensions.
-
-The harmonic mean approximation, is implemented only for comparison. Note that the method is numerically unreliable and usually should not be used.
-
-The third method is simply sampling from the prior. While in principle unbiased, it will only converge for a large number of samples, and is therefore numerically inefficient.
-
-The Bridge method uses bridge sampling as implemented in the R package "bridgesampling". It is potentially more exact than the Chib method, but might require more computation time. However, this may be very dependent on the sampler. The iteration output of bridge_sampler is not printed.
+Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.
 }
+\section{Model comparison methods}{
+
+The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better) and depend much less on the prior (Gelman, Hwang & Vehtari, 2014). The options:
+\describe{
+\item{ML, Chib & Jeliazkov (2001): \code{marginalLikelihood(out)}}{Default. Needs MCMC or SMC output and numSamples additional posterior evaluations. Can be unreliable in higher dimensions.}
+\item{ML, bridge sampling: \code{marginalLikelihood(out, method = "Bridge")}}{Needs MCMC or SMC output and additional posterior evaluations (R package bridgesampling). Potentially more exact than "Chib", but more computation.}
+\item{ML, sampling from the prior: \code{marginalLikelihood(setup, method = "Prior")}}{Needs a prior sampler and numSamples likelihood evaluations. Unbiased, but needs very many samples.}
+\item{ML, harmonic mean: \code{marginalLikelihood(out, method = "HM")}}{Needs only MCMC or SMC output. Numerically unreliable; for comparison only.}
+\item{ML, SMC estimate: \code{out$info$logZ} of \code{\link[=smcSampler]{smcSampler()}}}{No additional evaluations. Has a Monte Carlo error and is biased downwards for few particles.}
+\item{DIC: \code{\link[=DIC]{DIC()}}}{Needs MCMC or SMC output and one additional likelihood evaluation. The effective number of parameters is estimated from the deviance at the posterior mean, which works best for roughly normal posteriors.}
+\item{WAIC: \code{\link[=WAIC]{WAIC()}}}{Needs a likelihood that returns point-wise values (sum = FALSE) and numSamples additional evaluations. Approximates leave-one-out cross-validation and assumes independent data points, which does not hold e.g. for time series, spatial or grouped data. Gelman, Hwang & Vehtari (2014) recommend WAIC2.}
+}
+Reference: Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
+}
+
 \examples{
 ##############################################################
 # Comparison of ML for two regression models

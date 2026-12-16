@@ -13,7 +13,7 @@
 #' The WAIC is constructed as
 #' \deqn{WAIC = -2 * (lppd - p_{WAIC})}
 #'
-#' The lppd (log pointwise predictive density), defined in Gelman et al., 2013, eq. 4 as
+#' The lppd (log pointwise predictive density), defined in Gelman, Hwang & Vehtari (2014) as
 #' 
 #' \deqn{lppd = \sum_{i=1}^n \log \left(\frac{1}{S} \sum_{s=1}^S p(y_i | \theta^s)\right)}
 #' 
@@ -28,10 +28,11 @@
 #' 
 #' @references
 #' 
-#' Gelman, Andrew and Jessica Hwang and Aki Vehtari (2013), "Understanding Predictive Information Criteria for Bayesian Models," \doi{10.48550/arXiv.1307.5928}.
+#' Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 #'
 #' Watanabe, S. (2010). "Asymptotic Equivalence of Bayes Cross Validation and Widely Applicable Information Criterion in Singular Learning Theory", Journal of Machine Learning Research, \url{https://www.jmlr.org/papers/v11/watanabe10a.html}.
 #' @example /inst/examples/WAICHelp.R
+#' @inheritSection marginalLikelihood Model comparison methods
 #' @seealso \code{\link{DIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}
 #' @export
 WAIC <- function(bayesianOutput, numSamples = 1000, ...){

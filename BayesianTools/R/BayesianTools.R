@@ -1,26 +1,22 @@
-#' @keywords internal
-#' @references 
-#' To access the vignettes, type vignette(package="BayesianTools")
-#' @details A package with  general-purpose MCMC and SMC samplers, as well as plots and diagnostic functions for Bayesian statistics, particularly for process-based models. 
-#' 
-#' The package contains 2 central functions, \code{\link{createBayesianSetup}}, which creates a standardized Bayesian setup with likelihood and priors, and \code{\link{runMCMC}}, which allows to run various MCMC and SMC samplers.
-#' 
-#' The package can of course also be used for general (non-Bayesian) target functions. 
-#' 
-#' To use the package, a first step is to use \code{\link{createBayesianSetup}} to create a BayesianSetup, which usually contains prior and likelihood densities, or in general a target function. 
+#' @description General-purpose MCMC and SMC samplers, as well as plots and diagnostic functions for Bayesian statistics, particularly for the calibration of process-based models. The package can also be used for general (non-Bayesian) target functions.
 #'
-#' Those can be sampled with \code{\link{runMCMC}}, which can call a number of general purpose Metropolis sampler, including the \code{\link{Metropolis}} that allows to specify various popular Metropolis variants such as adaptive and/or delayed rejection Metropolis; two variants of differential evolution MCMC \code{\link{DE}}, \code{\link{DEzs}}, two variants of DREAM  \code{\link{DREAM}} and \code{\link{DREAMzs}}, the \code{\link{Twalk}} MCMC, and a Sequential Monte Carlo sampler \code{\link{smcSampler}}. 
+#' @details The two central functions are [createBayesianSetup()], which combines prior and likelihood (or, in general, a target function) into a BayesianSetup, and [runMCMC()], which samples from it with one of the MCMC or SMC samplers. The output (class mcmcSampler / smcSampler for one run, mcmcSamplerList / smcSamplerList for several) is used for diagnostics, summaries, model comparison, predictions, or as the prior of a further calibration.
 #'
-#' The output of runMCMC is of class mcmcSampler / smcSampler if one run is performed, or mcmcSamplerList / smcSamplerList if several sampler are run. Various functions are available for plotting, model comparison (DIC, marginal likelihood), or to use the output as a new prior.  
+#' \figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it and can continue a run from its output. The output is used for summaries and diagnostics (summary(), plot(), getSample(), gelmanDiagnostics()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
 #'
-#' For details on how to use the package, run vignette("BayesianTools", package="BayesianTools").
-#' 
-#' To get the suggested citation, run citation("BayesianTools")
+#' The main functions by task (for all functions, see the index of the help pages):
+#' * **Setup and priors:** [createBayesianSetup()], [createLikelihood()], [likelihoodIidNormal()], [likelihoodAR1()], [createPrior()], [createUniformPrior()], [createBetaPrior()], [createTruncatedNormalPrior()], [createPriorDensity()], [checkBayesianSetup()], [plotSensitivity()]
+#' * **Samplers:** [runMCMC()] with [Metropolis()] (also "AM", "DR", "DRAM"), [DE()], [DEzs()], [DREAM()], [DREAMzs()], [Twalk()] or [smcSampler()]; [getPossibleSamplerTypes()], [applySettingsDefault()] for settings and defaults, [createProposalGenerator()]
+#' * **Output and diagnostics:** `summary()`, `plot()`, [getSample()], [tracePlot()], [marginalPlot()], [correlationPlot()], [gelmanDiagnostics()], [plotDiagnostic()], [MAP()], [getCredibleIntervals()], [createMcmcSamplerList()], [createSmcSamplerList()], [mergeChains()]
+#' * **Model comparison:** [marginalLikelihood()], [DIC()], [WAIC()]
+#' * **Predictions and plots:** [getPredictiveIntervals()], [getPredictiveDistribution()], [plotTimeSeriesResults()], [plotTimeSeries()], [GOF()]
+#' * **Test densities and VSEM:** [testDensityNormal()], [testDensityBanana()], [testDensityMultiNormal()], [VSEM()]
 #'
-#' To report bugs or ask for help, post a \href{https://stackoverflow.com/questions/5963269/how-to-make-a-great-r-reproducible-example}{reproducible example} via the BayesianTools \href{https://github.com/florianhartig/BayesianTools/issues}{issue tracker} on GitHub. 
+#' For an introduction, run vignette("BayesianTools", package = "BayesianTools"); for the suggested citation, run citation("BayesianTools").
 #'
-#'Acknowledgements: The creation and maintenance of this package profited from funding and collaboration through Cost Action FP 1304 PROFOUND, DFG	DO 786/12-1 CONECT, EU FP7 ERA-NET Sumforest REFORCE and Bayklif Project BLIZ. 
+#' To report bugs or ask for help, post a \href{https://stackoverflow.com/questions/5963269/how-to-make-a-great-r-reproducible-example}{reproducible example} via the BayesianTools \href{https://github.com/florianhartig/BayesianTools/issues}{issue tracker} on GitHub.
+#'
+#' Acknowledgements: The creation and maintenance of this package profited from funding and collaboration through Cost Action FP 1304 PROFOUND, DFG DO 786/12-1 CONECT, EU FP7 ERA-NET Sumforest REFORCE and Bayklif Project BLIZ.
 #'
 #' @example /inst/examples/mcmcRun.R
 "_PACKAGE"
-

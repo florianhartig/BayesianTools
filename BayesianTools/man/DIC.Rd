@@ -24,9 +24,24 @@ pV    : Effective number of parameters (pV = var(D)/2) \cr
 Dbar  : Expected value of the deviance over the posterior \cr
 Dhat  : Deviance at the mean posterior estimate \cr
 }
+\section{Model comparison methods}{
+
+The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better) and depend much less on the prior (Gelman, Hwang & Vehtari, 2014). The options:
+\describe{
+\item{ML, Chib & Jeliazkov (2001): \code{marginalLikelihood(out)}}{Default. Needs MCMC or SMC output and numSamples additional posterior evaluations. Can be unreliable in higher dimensions.}
+\item{ML, bridge sampling: \code{marginalLikelihood(out, method = "Bridge")}}{Needs MCMC or SMC output and additional posterior evaluations (R package bridgesampling). Potentially more exact than "Chib", but more computation.}
+\item{ML, sampling from the prior: \code{marginalLikelihood(setup, method = "Prior")}}{Needs a prior sampler and numSamples likelihood evaluations. Unbiased, but needs very many samples.}
+\item{ML, harmonic mean: \code{marginalLikelihood(out, method = "HM")}}{Needs only MCMC or SMC output. Numerically unreliable; for comparison only.}
+\item{ML, SMC estimate: \code{out$info$logZ} of \code{\link[=smcSampler]{smcSampler()}}}{No additional evaluations. Has a Monte Carlo error and is biased downwards for few particles.}
+\item{DIC: \code{\link[=DIC]{DIC()}}}{Needs MCMC or SMC output and one additional likelihood evaluation. The effective number of parameters is estimated from the deviance at the posterior mean, which works best for roughly normal posteriors.}
+\item{WAIC: \code{\link[=WAIC]{WAIC()}}}{Needs a likelihood that returns point-wise values (sum = FALSE) and numSamples additional evaluations. Approximates leave-one-out cross-validation and assumes independent data points, which does not hold e.g. for time series, spatial or grouped data. Gelman, Hwang & Vehtari (2014) recommend WAIC2.}
+}
+Reference: Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
+}
+
 \references{
 Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. J. Roy. Stat. Soc. B, 64, 583-639.\cr\cr
-Gelman, A.; Hwang, J. & Vehtari, A. (2014) Understanding predictive information criteria for Bayesian models. Statistics and Computing, Springer US, 24, 997-1016-.
+Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 }
 \seealso{
 \code{\link{WAIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}

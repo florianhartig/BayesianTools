@@ -55,6 +55,7 @@ Console output (#331)
 Other
 
 - The vignette "Practical examples fitting models with Bayesian Tools" (linear regression and linear mixed model) is now part of the package; the pattern vignettes/*.R in .Rbuildignore, a regular expression, had excluded it from the package by mistake.
+- Help pages: ?BayesianTools (now listed in the help index) shows a figure of the workflow and lists the main functions by task; ?Metropolis and ?smcSampler show figures of how the samplers work; ?marginalLikelihood, ?DIC and ?WAIC share a section comparing the model comparison methods (#341).
 
 # BayesianTools 0.2.0
 

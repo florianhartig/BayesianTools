@@ -36,7 +36,7 @@
 #' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList) 
 #' @param ... further arguments passed to \code{\link{getSample}}; whichParameters is ignored, because the likelihood needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @references Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. J. Roy. Stat. Soc. B, 64, 583-639.\cr\cr
-#' Gelman, A.; Hwang, J. & Vehtari, A. (2014) Understanding predictive information criteria for Bayesian models. Statistics and Computing, Springer US, 24, 997-1016-.
+#' Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 #' @details Output:
 #'   list with the following elements: \cr
 #'     DIC   : Deviance Information Criterion \cr
@@ -45,6 +45,7 @@
 #'     pV    : Effective number of parameters (pV = var(D)/2) \cr
 #'     Dbar  : Expected value of the deviance over the posterior \cr
 #'     Dhat  : Deviance at the mean posterior estimate \cr
+#' @inheritSection marginalLikelihood Model comparison methods
 #' @seealso \code{\link{WAIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}
 #' @export
 DIC <- function(sampler, ...){
