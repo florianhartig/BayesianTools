@@ -11,7 +11,7 @@ VSEMcreateLikelihood(likelihoodOnly = F, plot = F, selection = c(1:6, 12))
 
 \item{plot}{logical, decides whether data should be plotted}
 
-\item{selection}{vector containing the indices of the selected parameters}
+\item{selection}{vector containing the indices of the selected parameters; the others are fixed at their default values (for other models, see \code{\link{fixParameters}})}
 }
 \description{
 Create an example dataset, and from that a likelihood or posterior for the VSEM model

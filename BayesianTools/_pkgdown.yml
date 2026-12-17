@@ -37,6 +37,7 @@ reference:
   - '`DIC`'
   - '`DREAM`'
   - '`DREAMzs`'
+  - '`fixParameters`'
   - '`gelmanDiagnostics`'
   - '`generateParallelExecuter`'
   - '`generateTestDensityMultiNormal`'

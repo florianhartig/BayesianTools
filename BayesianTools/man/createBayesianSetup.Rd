@@ -27,7 +27,7 @@ createBayesianSetup(
 
 \item{priorSampler}{if a prior density (and not a prior class) is provided to prior, the optional prior sampling function can be provided here}
 
-\item{parallel}{parallelization option. Default is F. Other options include T or "auto" (n-1 of the n detected cores), a number of cores (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or "external". See details.}
+\item{parallel}{parallelization option. Default is F. Other options include T or "auto" (n-1 of the n detected cores), a number of cores (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or "external". See details. For a likelihood object from createLikelihood(), its own setting is used unless parallel is given.}
 
 \item{lower}{vector with lower prior limits}
 
@@ -148,6 +148,7 @@ rm(BSVSEM)
 \code{\link{checkBayesianSetup}} \cr
 \code{\link{createLikelihood}} \cr
 \code{\link{createPrior}} \cr
+\code{\link{fixParameters}} to fix some of the parameters \cr
 }
 \author{
 Florian Hartig, Tankred Ott
