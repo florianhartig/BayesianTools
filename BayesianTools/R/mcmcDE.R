@@ -239,7 +239,7 @@ getDiscrete <- function(discrete, Npar, names, values){
   idx <- if(is.logical(discrete) && length(discrete) == Npar) which(discrete) else if(is.character(discrete)) match(discrete, names) else discrete
   if(!length(discrete) || anyNA(discrete) || !is.numeric(idx) || anyNA(idx) || !all(idx %in% seq_len(Npar))) stop("setting discrete must give parameters by index, by name or as a logical vector of length ", Npar)
   disc <- seq_len(Npar) %in% idx
-  if(any(values[, disc] %% 1 != 0, na.rm = TRUE)) stop("discrete parameters need whole numbers in the start values (and Z), whether given in the settings or drawn from the prior sampler")
+  if(any(values[, disc] %% 1 != 0, na.rm = TRUE)) stop("discrete parameters need whole numbers in the start values (and Z or initialParticles), whether given in the settings or drawn from the prior sampler")
   disc
 }
 

@@ -67,6 +67,33 @@ test_that("DE, DEzs, DREAM and DREAMzs sample the posterior of a discrete parame
   }
 })
 
+test_that("smcSampler(mutate.method = \"DE\") samples the posterior of a discrete parameter", {
+  skip_on_cran()
+  # k ~ Poisson(5) on 0:30 and y | k ~ N(k, 0.3): without the setting discrete, k changes only through resampling (mean 4.0 with this seed)
+  bs <- createBayesianSetup(function(p) dnorm(p[1], p[2], 0.3, log = TRUE) + dpois(p[2], 5, log = TRUE),
+    prior = createPrior(density = function(p) dunif(p[1], -5, 40, log = TRUE) + log(p[2] %in% 0:30),
+      sampler = function(n = 1) cbind(runif(n, -5, 40), sample(0:30, n, replace = TRUE)), lower = c(-5, 0), upper = c(40, 30)))
+  set.seed(1)
+  x <- getSample(runMCMC(bs, "SMC", settings = list(initialParticles = 500, discrete = 2, message = FALSE)))
+  expect_true(all(x[, 2] %% 1 == 0))
+  expect_equal(mean(x[, 2]), 5, tolerance = 0.4, scale = 1)
+  expect_equal(var(x[, 2]), 5, tolerance = 1, scale = 1)
+  expect_warning(runMCMC(bs, "SMC", settings = list(initialParticles = 50, resamplingSteps = 1, message = FALSE)), "setting discrete")
+  expect_error(runMCMC(bs, "SMC", settings = list(initialParticles = 50, mutate.method = "Metropolis", discrete = 2, message = FALSE)), "otherDistribution")
+})
+
+test_that("SMC snooker update leaves discrete parameters out of its Hastings correction", {
+  set.seed(1)
+  x <- cbind(matrix(rnorm(20), 10), 0)
+  y <- cbind(matrix(rnorm(6), 3), 100) # z differs from x by 100 in the discrete parameter
+  de <- smcDEProposals(x, y, gamma = 1, b = 0, pSnooker = 1, disc = c(FALSE, FALSE, TRUE))
+  expect_equal(de$proposals[, 3], x[, 3])
+  for(i in 1:10){ # the correction for one of the three possible z
+    lh <- sapply(1:3, function(k) 0.5 * (log(sum((de$proposals[i, 1:2] - y[k, 1:2])^2)) - log(sum((x[i, 1:2] - y[k, 1:2])^2))))
+    expect_true(any(abs(lh - de$logHastings[i]) < 1e-8))
+  }
+})
+
 test_that("setting discrete is checked and parameters that look discrete give a warning", {
   bs <- discreteSetup()
   set.seed(1)
