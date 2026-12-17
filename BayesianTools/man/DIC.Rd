@@ -31,6 +31,12 @@ The marginal likelihood (ML) is the probability of the data under a model, avera
 }
 }
 
+\examples{
+ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+out <- runMCMC(bayesianSetup, settings = list(iterations = 3000, message = FALSE))
+DIC(out)$DIC
+}
 \references{
 Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. Journal of the Royal Statistical Society B, 64, 583-639. \doi{10.1111/1467-9868.00353}
 

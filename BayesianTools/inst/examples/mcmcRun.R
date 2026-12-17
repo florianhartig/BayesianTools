@@ -1,26 +1,25 @@
-## Generate a test likelihood function. 
+## Generate a test likelihood function
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 
-## Create a BayesianSetup object from the likelihood 
-## is the recommended way of using the runMCMC() function.
+## Create a BayesianSetup object from the likelihood and the parameter ranges
 bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
 
-## Finally we can run the sampler. To get possible settings
-## for a sampler, see help or run applySettingsDefault(sampler = "Metropolis")
-settings = list(iterations = 1000, adapt = FALSE) #
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
+## Run the sampler: DEzs, with 3 independent runs (nrChains), so that
+## convergence can be checked. For the settings of a sampler, see its help
+## or run applySettingsDefault(sampler = "DEzs")
+settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
-## out is of class mcmcSampler (superclass bayesianOutput). There are various standard functions 
-# implemented for this output
+## Check convergence: trace plots and Gelman-Rubin diagnostics
+## (psrf values close to 1, e.g. < 1.05, see ?gelmanDiagnostics)
+tracePlot(out)
+gelmanDiagnostics(out, plot = TRUE)
 
-plot(out)
-correlationPlot(out)
-marginalPlot(out)
+## out is of class mcmcSamplerList (superclass bayesianOutput);
+## summaries and plots of the posterior
 summary(out)
+marginalPlot(out)
+correlationPlot(out)
 
-## additionally, you can return the sample as a coda object, and make use of the coda functions
-# for plotting and analysis
-
-codaObject = getSample(out, start = 500, coda = TRUE)
-
-
+## The sample as a coda object, for the functions of the coda package
+codaObject <- getSample(out, coda = TRUE)

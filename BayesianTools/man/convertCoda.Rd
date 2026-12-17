@@ -26,3 +26,11 @@ The parameter likelihood is optional for most functions but needed e.g. for \cod
 The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
 Also, info is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
 }
+\examples{
+# Samples from another program, here simulated as a coda mcmc.list
+chains <- coda::mcmc.list(coda::mcmc(matrix(rnorm(2000), ncol = 2)),
+                          coda::mcmc(matrix(rnorm(2000), ncol = 2)))
+out <- convertCoda(chains, names = c("a", "b"))
+class(out)
+tracePlot(out)
+}

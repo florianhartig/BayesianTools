@@ -20,7 +20,7 @@
 #' 
 #' The diagnostics also calculate a multivariate version of the psrf (mpsrf, Brooks & Gelman 1998). In practice, values < 1.1 or < 1.2 are often considered acceptable. While useful as an overview, mpsrf < 1.1 does not necessarily mean that all individual psrf < 1.05, and thus, in doubt, we recommend looking at the individual psrf and decide on a case-by-case basis if a lack of convergence for a particular parameter is a concern. 
 #' 
-#' Also, note that convergence is a continuum, and different aspects of a posterior estimation converge with different speed. The rules about 1.05 were obtained by looking at the error of the posterior median / mean. If the goal for the inference is a posterior quantity that is more unstable than the mean, for example tail probabilities or the DIC, one should try to obtain large posterior samples with smaller psrf values. 
+#' Also, note that convergence is a continuum, and different aspects of a posterior estimation converge with different speed. If the goal for the inference is a posterior quantity that is more unstable than the mean, for example tail probabilities or the DIC, one should try to obtain large posterior samples with smaller psrf values. 
 #' 
 #' **Note on the use of Gelman diagnostics for population MCMCs, in particular the DE sampler family**: the Gelman diagnostics were originally designed for being applied to the outcome of several independent MCMC runs. Technically, it can also be applied to a single population MCMC run that has several internal chains, such as DE, DEzs, DREAM, DREAMzs or T-Walk, but [summary.mcmcSampler] does not report it for such a run. As argued in ter Braak et al. (2008), the internal chains should be independent after burn-in. While this is likely correct, it also means that they are not completely independent before, and we observed this behavior in the use of the algorithms (i.e. that internal DEzs chains are more similar to each other than the chains of independent DEzs algorithms), see for example [BT issue 226](https://github.com/florianhartig/BayesianTools/issues/226). A concern is that this non-independence could lead to a failure to detect that the sampler hasn't converged yet, due to a wrong burn-in. We would therefore recommend to run several DEzs and check convergence with those, instead of running only one.  
 #' 
@@ -34,6 +34,12 @@
 #'
 #' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter).
 #' @seealso \code{\link{tracePlot}}, \code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
+#' @examples
+#' ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+#' bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+#' settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+#' out <- runMCMC(bayesianSetup, sampler = "DEzs", settings = settings)
+#' gelmanDiagnostics(out, plot = TRUE)
 #' @export
 gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   if(inherits(sampler, c("smcSampler", "smcSamplerList"))) stop("gelmanDiagnostics() compares MCMC chains and cannot be applied to SMC output.")

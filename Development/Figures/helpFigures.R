@@ -155,30 +155,31 @@ box2 <- function(x, y, label, w = 1.7, h = 0.55, fill = "grey95", border = "grey
 }
 arr <- function(x0, y0, x1, y1) arrows(x0, y0, x1, y1, length = 0.07, col = "grey40")
 
-png("BayesianTools/man/figures/workflow.png", width = 900, height = 360, res = 110)
+png("BayesianTools/man/figures/workflow.png", width = 1100, height = 360, res = 110)
 par(mar = c(0, 0, 0, 0))
-plot(NA, xlim = c(0, 10), ylim = c(0, 4), axes = FALSE, xlab = "", ylab = "")
+plot(NA, xlim = c(0, 12.2), ylim = c(0, 4), axes = FALSE, xlab = "", ylab = "")
 fillMain <- "#DCEBF5"
 box2(1.25, 3.2, "prior\ncreatePrior(), lower / upper", w = 2.1)
 box2(1.25, 1.8, "likelihood\ncreateLikelihood()", w = 2.1)
 box2(3.45, 2.5, "createBayesianSetup()", w = 2, fill = fillMain, font = 2)
 box2(5.45, 2.5, "runMCMC()\nsampler, settings", fill = fillMain, font = 2)
-out <- list(c(3.4, "output and diagnostics\nsummary(), plot(), getSample(),\ngelmanDiagnostics()"),
+box2(7.65, 2.5, "check convergence\ntracePlot(),\ngelmanDiagnostics()", w = 2, h = 0.75, fill = fillMain)
+out <- list(c(3.4, "output\nsummary(), plot(), getSample()"),
             c(2.5, "model comparison\nmarginalLikelihood(), DIC(), WAIC()"),
             c(1.6, "predictions\ngetPredictiveIntervals()"))
 for (o in out) {
   y <- as.numeric(o[1])
-  box2(8.3, y, o[2], w = 3, h = 0.75)
-  arr(6.3, 2.5, 6.8, y)
+  box2(10.6, y, o[2], w = 3, h = 0.75)
+  arr(8.65, 2.5, 9.1, y)
 }
-arr(2.3, 3.0, 2.45, 2.75); arr(2.3, 2.0, 2.45, 2.25); arr(4.45, 2.5, 4.6, 2.5)
+arr(2.3, 3.0, 2.45, 2.75); arr(2.3, 2.0, 2.45, 2.25); arr(4.45, 2.5, 4.6, 2.5); arr(6.3, 2.5, 6.65, 2.5)
 # posterior as new prior
-box2(5.45, 0.6, "posterior as new prior\ncreatePriorDensity()", w = 2.4, h = 0.65)
-arr(5.45, 2.2, 5.45, 0.95)
-segments(c(4.25, 0.05), c(0.6, 0.6), c(0.05, 0.05), c(0.6, 3.2), col = "grey40"); arr(0.05, 3.2, 0.2, 3.2)
-# continuing a run
-text(5.45, 3.35, "continue: runMCMC(output)", cex = 0.75, col = "grey30")
-segments(c(6.1, 6.1), c(2.8, 3.15), c(6.1, 4.8), c(3.15, 3.15), col = "grey40"); arr(4.8, 3.15, 4.8, 2.8)
+box2(7.65, 0.6, "posterior as new prior\ncreatePriorDensity()", w = 2.4, h = 0.65)
+arr(7.65, 2.125, 7.65, 0.95)
+segments(c(6.45, 0.05), c(0.6, 0.6), c(0.05, 0.05), c(0.6, 3.2), col = "grey40"); arr(0.05, 3.2, 0.2, 3.2)
+# not converged: continue the run
+text(6.55, 3.35, "not converged: continue with runMCMC(output)", cex = 0.75, col = "grey30")
+segments(c(7.65, 7.65), c(2.875, 3.15), c(7.65, 5.45), c(3.15, 3.15), col = "grey40"); arr(5.45, 3.15, 5.45, 2.8)
 dev.off()
 
 ##### getSample: burn-in and thinning #####

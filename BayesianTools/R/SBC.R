@@ -31,6 +31,16 @@
 #' 
 #' @author Florian Hartig
 #' 
+#' @examples
+#' # Normal model with unknown mean mu, known sd = 1 and prior mu ~ N(0, 1).
+#' # With 10 observations, the posterior of mu is N(sum(y) / 11, 1 / 11), so
+#' # independent posterior draws can be generated directly instead of with MCMC.
+#' priorDraws <- matrix(rnorm(100), ncol = 1, dimnames = list(NULL, "mu"))
+#' posteriorList <- lapply(priorDraws[, 1], function(mu) {
+#'   y <- rnorm(10, mean = mu)
+#'   matrix(rnorm(200, mean = sum(y) / 11, sd = sqrt(1 / 11)), ncol = 1)
+#' })
+#' calibrationTest(posteriorList, priorDraws)
 #' @export
 #' 
 calibrationTest <- function(posteriorList, priorDraws, ...){

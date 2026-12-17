@@ -44,6 +44,11 @@
 #' @return A list with DIC (deviance information criterion), IC (Bayesian predictive information criterion; Ando, 2007), pD (effective number of parameters, Dbar - Dhat), pV (effective number of parameters, var(D)/2), Dbar (posterior mean of the deviance) and Dhat (deviance at the posterior mean).
 #' @inheritSection marginalLikelihood Model comparison methods
 #' @seealso \code{\link{WAIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}
+#' @examples
+#' ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+#' bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+#' out <- runMCMC(bayesianSetup, settings = list(iterations = 3000, message = FALSE))
+#' DIC(out)$DIC
 #' @export
 DIC <- function(sampler, ...){
   

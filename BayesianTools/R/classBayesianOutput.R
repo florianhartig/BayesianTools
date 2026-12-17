@@ -334,7 +334,7 @@ summaryValues <- function(object, ...){
     else if(!enough) notes$convergence <- "not computed for fewer than 2 samples per chain"
     else {
       gelDiag <- gelmanDiagnostics(object, ...)
-      parameters <- cbind(psf = gelDiag$psrf[,1], parameters)
+      parameters <- cbind(psrf = gelDiag$psrf[,1], parameters)
       convergence <- gelDiag$mpsrf
     }
   }

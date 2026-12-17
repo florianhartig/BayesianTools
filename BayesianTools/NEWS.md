@@ -58,6 +58,8 @@ Other
 - The vignette "Practical examples fitting models with Bayesian Tools" (linear regression and linear mixed model) is now part of the package; the pattern vignettes/*.R in .Rbuildignore, a regular expression, had excluded it from the package by mistake.
 - Help pages: figures on ?BayesianTools (workflow), ?Metropolis and ?smcSampler (how the samplers work), ?getSample (burn-in and thinning), ?gelmanDiagnostics, ?getPredictiveIntervals and ?marginalLikelihood (dependence on the prior); ?BayesianTools is listed in the help index and lists the main functions by task; ?marginalLikelihood, ?DIC and ?WAIC share a section comparing the model comparison methods (#341).
 - Help pages: about 40 pages have a description that says what the function does, instead of repeating the title or giving a usage note; many pages have a new or corrected return value, links to related functions and complete references with DOIs; outdated statements were corrected, e.g. createSmcSamplerList() takes separate objects, not a list and the GOF() example passed observed and predicted values in the wrong order (#341).
+- summary(): the column with the Gelman-Rubin diagnostic of each parameter is called psrf, as in gelmanDiagnostics(); it was called psf (#341).
+- Help pages: the main example of ?BayesianTools and ?runMCMC runs DEzs with 3 independent runs and checks convergence with tracePlot() and gelmanDiagnostics(); new examples on ?gelmanDiagnostics, ?DIC, ?MAP, ?getPredictiveIntervals, ?convertCoda, ?calibrationTest, ?createMcmcSamplerList, ?createSmcSamplerList, ?likelihoodIidNormal and ?likelihoodAR1 (#341).
 
 # BayesianTools 0.2.0
 

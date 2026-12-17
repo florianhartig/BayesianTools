@@ -19,6 +19,11 @@ the log likelihood (a single value); -Inf if sd <= 0
 \description{
 Calculates the log likelihood of observed values given predicted values under independent normal errors with a common standard deviation, i.e. the sum of the normal log densities of the residuals. Missing observations are left out. A helper for writing likelihood functions, e.g. for createBayesianSetup().
 }
+\examples{
+predicted <- 1:10
+observed <- predicted + rnorm(10, sd = 0.5)
+likelihoodIidNormal(predicted, observed, sd = 0.5)
+}
 \seealso{
 \code{\link{createBayesianSetup}}, \code{\link{likelihoodAR1}}
 }

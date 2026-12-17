@@ -15,6 +15,15 @@ Object of class "mcmcSamplerList"
 \description{
 Combines a list of separately run MCMC outputs (mcmcSampler objects) into one mcmcSamplerList, so that they can be summarized, plotted and checked for convergence as independent chains, e.g. after running the chains in parallel.
 }
+\examples{
+ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+settings <- list(iterations = 1000, message = FALSE)
+out1 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
+out2 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
+outList <- createMcmcSamplerList(list(out1, out2))
+summary(outList)
+}
 \author{
 Florian Hartig
 }

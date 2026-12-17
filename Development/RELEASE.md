@@ -1,10 +1,10 @@
 # Release checklist
 
-Steps for a CRAN release of BayesianTools, on a branch `release-<version>` with one PR to master. The CRAN submission is made from this branch; the PR is merged after CRAN has accepted the package. Folders are in `Development/`; `DESCRIPTION`, `NEWS.md`, `CRAN.md` and `_pkgdown.yml` are in `BayesianTools/`.
+Steps for a CRAN release of BayesianTools, on a branch `release-<version>` with one PR to master. The CRAN submission is made from this branch; the PR is merged after CRAN has accepted the package. Folders are in `Development/`; `DESCRIPTION`, `NEWS.md`, `cran-comments.md` and `_pkgdown.yml` are in `BayesianTools/`.
 
 ## Before the submission
 
-1. **Version and NEWS:** Version and Date in `DESCRIPTION`; the development section of `NEWS.md` becomes the release entry; `CRAN.md` gets an entry for the version. Read the new NEWS section as a whole and condense it from the user's view: merge related entries, put the most important user-visible changes first and group the rest by kind.
+1. **Version and NEWS:** Version and Date in `DESCRIPTION`; the development section of `NEWS.md` becomes the release entry; `cran-comments.md` gets an entry for the version. Read the new NEWS section as a whole and condense it from the user's view: merge related entries, put the most important user-visible changes first and group the rest by kind.
 2. **Behaviour:** run `Validation/` (all samplers against known posteriors), `UserTests/` (package used as users do) and `ManualTests/`; compare with the results recorded there. Deviations are fixed or recorded in the README of the folder and as issues for the next version.
 3. **Documentation, for all exported functions, not only the changed ones:**
    - every NEWS item is described correctly in the help pages, examples, vignettes and README; no page describes the old behaviour;
@@ -12,10 +12,10 @@ Steps for a CRAN release of BayesianTools, on a branch `release-<version>` with 
    - the vignettes are read in full (source), not only rendered;
    - roxygen output is regenerated with the current roxygen2 (`devtools::document()`), and `tools::checkRd` gives no problems.
 4. **pkgdown:** `pkgdown::check_pkgdown()` (every exported topic in `_pkgdown.yml`), and a local `pkgdown::build_site()` into a temporary folder without errors; look at the reference index, the sampler pages, the vignettes and the NEWS page.
-5. **Checks:** `R CMD build` and `R CMD check --as-cran` of the tarball (0 errors, 0 warnings, notes explained in `CRAN.md`); also with `_R_CHECK_DEPENDS_ONLY_=true`; `urlchecker::url_check()`; win-builder release, devel and oldrelease; GitHub Actions on all platforms.
-6. **Reverse dependencies:** `Revdep/` with the CRAN and the new version; result in `CRAN.md`.
+5. **Checks:** `R CMD build` and `R CMD check --as-cran` of the tarball (0 errors, 0 warnings, notes explained in `cran-comments.md`); also with `_R_CHECK_DEPENDS_ONLY_=true`; `urlchecker::url_check()`; win-builder release, devel and oldrelease; GitHub Actions on all platforms.
+6. **Reverse dependencies:** `Revdep/` with the CRAN and the new version; result in `cran-comments.md`.
 7. Every change after these checks (also documentation) means rebuilding the tarball and repeating step 5 locally.
-8. Submit the tarball at https://cran.r-project.org/submit.html with the text from `CRAN.md`.
+8. Submit the tarball at https://cran.r-project.org/submit.html with the text from `cran-comments.md`.
 
 ## After CRAN acceptance
 

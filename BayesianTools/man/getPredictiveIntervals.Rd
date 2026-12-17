@@ -36,6 +36,22 @@ The credible interval shows the uncertainty of the model predictions that comes 
 
 If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
 }
+\examples{
+# Linear model y = a * x + b with normal error of known sd = 0.5
+x <- 1:20
+y <- 2 * x + 1 + rnorm(20, sd = 0.5)
+model <- function(par) par[1] * x + par[2]
+likelihood <- function(par) likelihoodIidNormal(model(par), y, sd = 0.5)
+bayesianSetup <- createBayesianSetup(likelihood, lower = c(0, -5), upper = c(4, 5))
+out <- runMCMC(bayesianSetup, settings = list(iterations = 3000, message = FALSE))
+
+parMatrix <- getSample(out)
+# credible interval of the model predictions (posteriorPredictiveCredibleInterval)
+# and, with the observation error of the likelihood, the prediction interval
+error <- function(mean, par) rnorm(length(mean), mean = mean, sd = 0.5)
+predObs <- getPredictiveIntervals(parMatrix, model, numSamples = 200, error = error)
+str(predObs)
+}
 \seealso{
 \code{\link{getPredictiveDistribution}} \cr
 \code{\link{getCredibleIntervals}} \cr

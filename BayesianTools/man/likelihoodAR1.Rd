@@ -24,6 +24,11 @@ Calculates the exact log likelihood of observed values given predicted values wh
 \note{
 The AR1 model considers the residuals r = predicted - observed as the process: \cr r(t) = a r(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
 }
+\examples{
+predicted <- 1:10
+observed <- predicted + rnorm(10, sd = 0.5)
+likelihoodAR1(predicted, observed, sd = 0.5, a = 0.3)
+}
 \author{
 Florian Hartig
 }

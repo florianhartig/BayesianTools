@@ -1,6 +1,6 @@
 ^docs$
 ^_pkgdown\.yml$
-^CRAN.md
+^cran-comments\.md$
 tests/testthat/Rplots.pdf
 ^vignettes/.*\.R$
 ^vignettes/.*\.html$

@@ -11,7 +11,7 @@ General-purpose MCMC and SMC samplers, as well as plots and diagnostic functions
 \details{
 The two central functions are \code{\link[=createBayesianSetup]{createBayesianSetup()}}, which combines prior and likelihood (or, in general, a target function) into a BayesianSetup, and \code{\link[=runMCMC]{runMCMC()}}, which samples from it with one of the MCMC or SMC samplers. The output (class mcmcSampler / smcSampler for one run, mcmcSamplerList / smcSamplerList for several) is used for diagnostics, summaries, model comparison, predictions, or as the prior of a further calibration.
 
-\figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it and can continue a run from its output. The output is used for summaries and diagnostics (summary(), plot(), getSample(), gelmanDiagnostics()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
+\figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it. Convergence is checked with tracePlot() and gelmanDiagnostics(); if the run has not converged, runMCMC(output) continues it. The output is used for summaries (summary(), plot(), getSample()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
 
 The main functions by task (for all functions, see the index of the help pages):
 \itemize{
@@ -33,32 +33,31 @@ To report bugs or ask for help, post a \href{https://stackoverflow.com/questions
 Acknowledgements: The creation and maintenance of this package profited from funding and collaboration through Cost Action FP 1304 PROFOUND, DFG DO 786/12-1 CONECT, EU FP7 ERA-NET Sumforest REFORCE and Bayklif Project BLIZ.
 }
 \examples{
-## Generate a test likelihood function. 
+## Generate a test likelihood function
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 
-## Create a BayesianSetup object from the likelihood 
-## is the recommended way of using the runMCMC() function.
+## Create a BayesianSetup object from the likelihood and the parameter ranges
 bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
 
-## Finally we can run the sampler. To get possible settings
-## for a sampler, see help or run applySettingsDefault(sampler = "Metropolis")
-settings = list(iterations = 1000, adapt = FALSE) #
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
+## Run the sampler: DEzs, with 3 independent runs (nrChains), so that
+## convergence can be checked. For the settings of a sampler, see its help
+## or run applySettingsDefault(sampler = "DEzs")
+settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
-## out is of class mcmcSampler (superclass bayesianOutput). There are various standard functions 
-# implemented for this output
+## Check convergence: trace plots and Gelman-Rubin diagnostics
+## (psrf values close to 1, e.g. < 1.05, see ?gelmanDiagnostics)
+tracePlot(out)
+gelmanDiagnostics(out, plot = TRUE)
 
-plot(out)
-correlationPlot(out)
-marginalPlot(out)
+## out is of class mcmcSamplerList (superclass bayesianOutput);
+## summaries and plots of the posterior
 summary(out)
+marginalPlot(out)
+correlationPlot(out)
 
-## additionally, you can return the sample as a coda object, and make use of the coda functions
-# for plotting and analysis
-
-codaObject = getSample(out, start = 500, coda = TRUE)
-
-
+## The sample as a coda object, for the functions of the coda package
+codaObject <- getSample(out, coda = TRUE)
 }
 \seealso{
 Useful links:

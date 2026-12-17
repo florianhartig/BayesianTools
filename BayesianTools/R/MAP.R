@@ -7,6 +7,11 @@
 #' @details Currently, this function simply returns the parameter combination with the highest posterior in the chain. A more refined option would be to take the MCMC sample and do additional calculations, e.g. use an optimizer, a kernel density estimator, or some other tool to search / interpolate around the best value in the chain.
 #' @return A list with parametersMAP (parameter values of the sample with the highest posterior) and valuesMAP (its log posterior, log likelihood and log prior).
 #' @seealso \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{marginalLikelihood}}
+#' @examples
+#' ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+#' bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+#' out <- runMCMC(bayesianSetup, settings = list(iterations = 3000, message = FALSE))
+#' MAP(out)
 #' @export
 MAP <- function(bayesianOutput, start = 1, ...){
   

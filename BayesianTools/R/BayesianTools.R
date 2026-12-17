@@ -2,7 +2,7 @@
 #'
 #' @details The two central functions are [createBayesianSetup()], which combines prior and likelihood (or, in general, a target function) into a BayesianSetup, and [runMCMC()], which samples from it with one of the MCMC or SMC samplers. The output (class mcmcSampler / smcSampler for one run, mcmcSamplerList / smcSamplerList for several) is used for diagnostics, summaries, model comparison, predictions, or as the prior of a further calibration.
 #'
-#' \figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it and can continue a run from its output. The output is used for summaries and diagnostics (summary(), plot(), getSample(), gelmanDiagnostics()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
+#' \figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it. Convergence is checked with tracePlot() and gelmanDiagnostics(); if the run has not converged, runMCMC(output) continues it. The output is used for summaries (summary(), plot(), getSample()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
 #'
 #' The main functions by task (for all functions, see the index of the help pages):
 #' * **Setup:** [createBayesianSetup()], [createLikelihood()], [likelihoodIidNormal()], [likelihoodAR1()], [checkBayesianSetup()], [plotSensitivity()]

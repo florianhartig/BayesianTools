@@ -100,6 +100,10 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #' @param sd standard deviation of the i.i.d. normal likelihood
 #' @return the log likelihood (a single value); -Inf if sd <= 0
 #' @seealso \code{\link{createBayesianSetup}}, \code{\link{likelihoodAR1}}
+#' @examples
+#' predicted <- 1:10
+#' observed <- predicted + rnorm(10, sd = 0.5)
+#' likelihoodIidNormal(predicted, observed, sd = 0.5)
 #' @export
 likelihoodIidNormal <- function(predicted, observed, sd){
   notNAvalues = !is.na(observed)
@@ -118,6 +122,10 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' @param a temporal correlation in the AR1 model
 #' @return the log likelihood (a single value); -Inf if sd <= 0 or |a| >= 1
 #' @note The AR1 model considers the residuals r = predicted - observed as the process: \cr r(t) = a r(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+#' @examples
+#' predicted <- 1:10
+#' observed <- predicted + rnorm(10, sd = 0.5)
+#' likelihoodAR1(predicted, observed, sd = 0.5, a = 0.3)
 #' @export
 likelihoodAR1 <- function(predicted, observed, sd, a){
   if (any(is.na(observed))) stop("AR1 likelihood cannot work with NAs included, split up the likelihood")

@@ -15,6 +15,15 @@ a list of class smcSamplerList with objects of smcSampler
 \description{
 Combines several separately run SMC outputs (smcSampler objects) into one smcSamplerList, so that they can be summarized and plotted together.
 }
+\examples{
+ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+settings <- list(initialParticles = 200, resamplingSteps = 3, message = FALSE)
+out1 <- runMCMC(bayesianSetup, sampler = "SMC", settings = settings)
+out2 <- runMCMC(bayesianSetup, sampler = "SMC", settings = settings)
+outList <- createSmcSamplerList(out1, out2)
+summary(outList)
+}
 \author{
 Florian Hartig
 }
