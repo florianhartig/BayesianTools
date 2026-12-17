@@ -80,7 +80,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
     }
     else stop("parameter must be vector or matrix")
   }
-  out<- list(density = parallelDensity, sampler = sampler, cl = cl, pwLikelihood = pwLikelihood, parNames = names)
+  out<- list(density = parallelDensity, sampler = sampler, cl = cl, pwLikelihood = pwLikelihood, parNames = names, parallel = parallel)
   class(out) <- "likelihood"
   return(out)
 }
