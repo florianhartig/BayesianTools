@@ -7,24 +7,31 @@
 createTruncatedNormalPrior(mean, sd, lower, upper)
 }
 \arguments{
-\item{mean}{best estimate for each parameter}
+\item{mean}{mean of the normal distribution before truncation, for each parameter. This is the mode of the prior if it lies between lower and upper, but in general not the mean of the truncated distribution.}
 
-\item{sd}{standard deviation}
+\item{sd}{standard deviation of the normal distribution before truncation}
 
 \item{lower}{vector of lower prior range for all parameters}
 
 \item{upper}{vector of upper prior range for all parameters}
 }
+\value{
+An object of class prior, see \code{\link{createPrior}}. Its best values are (lower + upper) / 2 (NaN or infinite if a bound is infinite), not mean.
+}
 \description{
-Convenience function to create a truncated normal prior
+Creates a prior object with independent normal distributions for all parameters, truncated to lower and upper and normalised between them, including a sampler (density and draws from package msm).
 }
 \details{
 Arguments of length 1 are recycled to the number of parameters.
+
+\figure{priorTruncatedNormal.png}{Density of a normal distribution with mean = 0 and sd = 1 (dashed) and of the truncated normal prior with the same mean and sd and lower = -1, upper = 2 (solid). The prior is zero outside the limits and scaled up between them, so that it integrates to one.}
 }
 \note{
 for details see \code{\link{createPrior}}
 }
 \examples{
+set.seed(123)
+
 # The BT package includes a number of convenience functions to specify
 # prior distributions, including createUniformPrior, createTruncatedNormalPrior
 # etc. If you want to specify a prior that corresponds to one of these
@@ -38,7 +45,6 @@ prior$density(c(0.2, 2)) # within limits, -0.6931472
 # All default priors include a sampling function, i.e. you can create
 # samples from the prior via
 prior$sampler()
-# [1] 0.2291413 4.5410389
 
 # if you want to specify a prior that does not have a default function, 
 # you should use the createPrior function, which expects a density and 
@@ -54,18 +60,17 @@ density = function(par){
 sampler = function(){
   d1 = runif(1, -2,6)
   d2 = rnorm(1, mean= 2, sd = 3)
-  return(cbind(d1,d2))
+  return(c(d1,d2))
 }
 
 prior <- createPrior(density = density, sampler = sampler, 
                      lower = c(-10,-20), upper = c(10,20), best = NULL)
 
-# note that the createPrior supports additional truncation
+# note that createPrior supports additional truncation by lower and upper
 
 
 # To use a prior in an MCMC, include it in a BayesianSetup 
 
-set.seed(123)
 ll <- function(x) sum(dnorm(x, log = TRUE)) # multivariate normal ll
 bayesianSetup <- createBayesianSetup(likelihood = ll, prior = prior)
 
@@ -77,7 +82,6 @@ out <- runMCMC(bayesianSetup = bayesianSetup, settings = settings)
 newPrior = createPriorDensity(out, method = "multivariate",
                               eps = 1e-10, lower = c(-10,-20), 
                               upper = c(10,20), best = NULL, scaling = 0.5)
-
 }
 \seealso{
 \code{\link{createPriorDensity}} \cr

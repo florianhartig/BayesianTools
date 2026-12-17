@@ -274,8 +274,8 @@ legend("topleft", c("likelihood",
        lty = 1, lwd = 2, col = c("black", colAccept, colReject), bty = "n", cex = 0.85)
 dev.off()
 
-# Figures for help pages that are not written yet (#339, #285) go to a folder ignored by git and R CMD build;
-# move them to BayesianTools/man/figures in the PR that uses them.
+# The DE family and Twalk figures (help pages not written yet, #339) go to a folder ignored by git and
+# R CMD build; move them to BayesianTools/man/figures in the PR that uses them.
 pendingDir <- "Development/Figures/pending"
 dir.create(pendingDir, showWarnings = FALSE)
 
@@ -361,9 +361,9 @@ prop <- x1 + c(0.3, -0.45)
 step(x1, prop, colAccept); point(prop, colAccept)
 dev.off()
 
-##### Prior densities (inserted in the help after #339 / #285; exact densities, no random draws) #####
+##### Prior densities (exact densities, no random draws) #####
 
-png(file.path(pendingDir, "priorBeta.png"), width = 500, height = 300, res = 110)
+png("BayesianTools/man/figures/priorBeta.png", width = 500, height = 300, res = 110)
 par(mar = c(3, 3, 0.5, 0.5), mgp = c(1.8, 0.5, 0), cex = 0.83, tcl = -0.3)
 ab <- list(c(1, 1), c(2, 5), c(10, 3))
 colsP <- c("grey50", colProposal, colReject)
@@ -372,7 +372,7 @@ for (i in 2:3) curve(dbeta(x, ab[[i]][1], ab[[i]][2]), 0, 1, n = 400, add = TRUE
 legend("topleft", sapply(ab, function(v) sprintf("a = %g, b = %g", v[1], v[2])), col = colsP, lwd = 2, bty = "n", cex = 0.85)
 dev.off()
 
-png(file.path(pendingDir, "priorTruncatedNormal.png"), width = 500, height = 300, res = 110)
+png("BayesianTools/man/figures/priorTruncatedNormal.png", width = 500, height = 300, res = 110)
 par(mar = c(3, 3, 0.5, 0.5), mgp = c(1.8, 0.5, 0), cex = 0.83, tcl = -0.3)
 tn <- function(x, m, s, lo, up) ifelse(x >= lo & x <= up, dnorm(x, m, s) / (pnorm(up, m, s) - pnorm(lo, m, s)), 0)
 curve(dnorm(x, 0, 1), -3, 3, n = 600, col = "grey60", lty = 2, lwd = 1.5, ylim = c(0, 0.6), xlab = "parameter", ylab = "density")
@@ -381,9 +381,9 @@ legend("topleft", c("normal, mean = 0, sd = 1", "truncated to lower = -1, upper 
        lty = c(2, 1), lwd = c(1.5, 2), bty = "n", cex = 0.85)
 dev.off()
 
-##### Parallel options of createBayesianSetup (inserted in the help after #285) #####
+##### Parallel options of createBayesianSetup #####
 
-png(file.path(pendingDir, "parallelOptions.png"), width = 900, height = 300, res = 110)
+png("BayesianTools/man/figures/parallelOptions.png", width = 900, height = 300, res = 110)
 par(mfrow = c(1, 2), mar = c(0, 0, 2, 0))
 for (ext in c(FALSE, TRUE)) {
   plot(NA, xlim = c(0, 10), ylim = c(0, 4), axes = FALSE, xlab = "", ylab = "")

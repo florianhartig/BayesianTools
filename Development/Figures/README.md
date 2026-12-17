@@ -1,6 +1,6 @@
 # Figures for the help pages
 
-The PNG files in `BayesianTools/man/figures` are made by the scripts in this folder; they are included in the help pages with `\figure{file}{alt text}` (see #341). helpFigures.R also contains the code for samplerDE.png, samplerTwalk.png, priorBeta.png, priorTruncatedNormal.png and parallelOptions.png; the script writes these to `Development/Figures/pending/` (ignored by git); they move to `man/figures` together with the help pages that use them, after the work on #339 and #285. Do not edit the PNG files by hand; change the script and run it again from the repository root:
+The PNG files in `BayesianTools/man/figures` are made by the scripts in this folder; they are included in the help pages with `\figure{file}{alt text}` (see #341). helpFigures.R also contains the code for samplerDE.png and samplerTwalk.png; the script writes these to `Development/Figures/pending/` (ignored by git); they move to `man/figures` together with the help pages that use them, after the work on #339. Do not edit the PNG files by hand; change the script and run it again from the repository root:
 
 ```
 Rscript Development/Figures/helpFigures.R   # all other PNGs

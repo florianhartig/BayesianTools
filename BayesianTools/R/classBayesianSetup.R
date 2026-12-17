@@ -1,42 +1,51 @@
 
 #' Creates a standardized collection of prior, likelihood and posterior functions, including error checks etc.
+#' @description Combines a prior and a likelihood into a BayesianSetup, the object that \code{\link{runMCMC}} and the other functions of the package sample from or evaluate. The setup contains the prior, the likelihood and the posterior (log prior plus log likelihood) as objects with density functions for a parameter vector or a matrix of parameter vectors, together with the parameter names, the plotting ranges and the parallelization setting. The prior can be given as a prior object, a density function or as lower and upper bounds; a likelihood function is turned into a likelihood object with error catching and optional parallel evaluation.
 #' @author Florian Hartig, Tankred Ott
-#' @param likelihood either an object of class likelihood created by \code{\link{createLikelihood}} or a specialized likelihood function, or a log likelihood density function. If you provide a function, parallel, parallelOptions and catchDuplicates will be internally used to create the likelihood object
-#' @param prior either an object of a prior created by \code{\link{createPrior}} or a log prior density function
-#' @param priorSampler if a prior density (and not a prior class) is provided to prior, the optional prior sampling function can be provided here
-#' @param lower vector with lower prior limits
-#' @param upper vector with upper prior limits
-#' @param best vector with best prior values
-#' @param names optional vector with parameter names; must have one entry per parameter, otherwise an error is given
-#' @param parallel parallelization option. Default is F. Other options include T or "auto" (n-1 of the n detected cores), a number of cores (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or "external". See details. For a likelihood object from createLikelihood(), its own setting is used unless parallel is given.
-#' @param parallelOptions list containing three lists.
-#' * First, "packages" determines the R packages necessary to run the likelihood function.
-#' * Second, "variables" - the objects in the global environment needed to run the likelihood function and 
-#' * Third, "dlls" is needed to run the likelihood function (see Details and Examples). 
-#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. Only used when the likelihood accepts a matrix with parameter as columns. 
-#' @param plotLower vector with lower limits for plotting
-#' @param plotUpper vector with upper limits for plotting
-#' @param plotBest vector with best values for plotting
+#' @param likelihood either a log likelihood function, or an object of class likelihood created by \code{\link{createLikelihood}}. A function is turned into a likelihood object using the arguments parallel, parallelOptions and catchDuplicates. For a likelihood object, parallelOptions and catchDuplicates are ignored (see Details for parallel).
+#' @param prior either an object of class prior (e.g. from \code{\link{createPrior}}), a log prior density function, an object of class bayesianOutput (output of \code{\link{runMCMC}}; a multivariate normal density is fitted to its sample with \code{\link{createPriorDensity}} and default settings), or NULL (uniform prior between lower and upper). See Details.
+#' @param priorSampler if prior is a density function, an optional function that returns one draw from the prior (see argument sampler of \code{\link{createPrior}})
+#' @param lower vector with lower prior limits; used if prior is NULL, or a function without priorSampler
+#' @param upper vector with upper prior limits; used if prior is NULL, or a function without priorSampler
+#' @param best vector with best prior values; used if prior is NULL, or a function without priorSampler
+#' @param names optional vector with parameter names; must have one entry per parameter, otherwise an error is given. If NULL, the names of a likelihood object (argument names of \code{\link{createLikelihood}}) are used, otherwise "par 1", "par 2", ...
+#' @param parallel parallelization option. FALSE (default): no parallelization. TRUE or "auto": an R cluster with n-1 of the n detected cores. A number: an R cluster with this number of workers (parallel = 1 creates a cluster with one worker, i.e. no speed-up). "external": the likelihood function evaluates a matrix of parameter vectors itself. See Details.
+#' @param parallelOptions list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (parallel = TRUE, "auto" or a number of cores; see Details):
+#' * "packages": names of the R packages needed to run the likelihood function; "all" (default) loads all attached packages.
+#' * "variables": names of the objects in the global environment needed to run the likelihood function; "all" (default) copies all objects of the global environment.
+#' * "dlls": paths of the DLLs needed to run the likelihood function, loaded with dyn.load(); "all" loads all loaded DLLs, NULL (default) none.
 #' 
-#' @returns An object of class BayesianSetup. Implemented S3 generics include \code{\link{print.BayesianSetup}}.
+#' Elements that are not given keep their default, and an element set to NULL loads nothing. parallelOptions = NULL sets all three elements to "all".
+#' @param catchDuplicates logical; if TRUE, identical parameter vectors (rows) in a matrix of parameters are evaluated only once, and the value is copied to the duplicates. This applies whenever the likelihood is evaluated for a matrix, in serial or in parallel, except for point-wise values (sum = FALSE, see \code{\link{WAIC}}).
+#' @param plotLower vector with lower limits for plotting; default: the lower limits of the prior
+#' @param plotUpper vector with upper limits for plotting; default: the upper limits of the prior
+#' @param plotBest vector with best values for plotting; default: the best values of the prior
 #' 
-#' @details If prior is of class prior (e.g. create with \code{\link{createPrior}}), priorSampler, lower, upper and best will be ignored.\cr If prior is a function (log prior density), priorSampler (custom sampler), or lower/upper (a sampler is then generated by SMC at the first draw, which is slow, see the argument sampler of \code{\link{createPrior}}) is required.\cr If prior is NULL, and lower and upper are passed, a uniform prior (see \code{\link{createUniformPrior}}) will be created with boundaries lower and upper.
+#' @returns An object of class BayesianSetup: a list with the elements prior, likelihood and posterior (objects of class prior, likelihood and posterior, each with a function density for a parameter vector or matrix; see \code{\link{createPrior}}, \code{\link{createLikelihood}}, \code{\link{createPosterior}}), names (parameter names), numPars (number of parameters), parallel (the parallelization setting; "auto" is stored as TRUE), pwLikelihood (TRUE if the likelihood has an argument sum for point-wise values), info (prior and plotting limits, best values and names) and model (currently not used, NULL). Implemented S3 generics include \code{\link{print.BayesianSetup}}.
 #' 
-#' For parallelization, Bayesiantools requires that the likelihood can evaluate multiple parameter vectors (supplied as a matrix) in parallel. 
+#' @details \strong{Prior.} If prior is of class prior (e.g. created with \code{\link{createPrior}}), priorSampler, lower, upper and best are ignored.\cr If prior is a function (log prior density), priorSampler (custom sampler) or lower and upper are required; with priorSampler, lower, upper and best are ignored; without priorSampler, a sampler is generated by SMC at the first draw, which is slow (see the argument sampler of \code{\link{createPrior}}).\cr If prior is NULL, lower and upper are required, and a uniform prior (see \code{\link{createUniformPrior}}) is created with these bounds.
 #' 
-#' * parallel = T attempts to parallelize likelihood via a standard R socket cluster using the \code{\link{generateParallelExecuter}} function. By default, of the N cores detected on the computer, N-1 cores are requested. Alternatively, you can provide a integer number to parallel, specifying the cores reserved for the cluster. When the cluster is created, a copy of your workspace, including DLLs and objects are exported to the cluster workers. As this approach can be highly inefficient, it is recommended to explicitly specify the packages, objects and DLLs to export using parallelOptions. Using parallel = T requires that the function to be parallelized is well encapsulated, i.e. can run in parallel on a shared memory / shared hard disk machine in parallel without interfering with each other. 
+#' \strong{Parallelization.} Several samplers evaluate many parameter vectors at once: SMC (\code{\link{smcSampler}}) all particles, \code{\link{DEzs}} and \code{\link{DREAMzs}} the proposals of all internal chains (with parallel other than FALSE). The posterior then receives a matrix with one parameter vector per row. \code{\link{DE}} and \code{\link{DREAM}} evaluate the start population as a matrix and the proposals one vector at a time; the Metropolis samplers, \code{\link{Twalk}} and functions such as \code{\link{DIC}} evaluate single parameter vectors. The likelihood of a matrix can be evaluated in parallel in two ways:
 #' 
-#' If automatic parallelization is not possible (e.g., because dlls are not thread-safe or write to shared disk), and only in this case, you should specify parallel = "external". In this case, it is assumed that the likelihood is programmed to accept a matrix with parameters as columns and the different model runs as rows. The user can then choose whether and how to parallelize this function. This option provides optimal flexibility for the user, especially regarding complicated parallel architectures or shared memory issues.
+#' \figure{parallelOptions.png}{Two diagrams. Left, parallel = TRUE, auto or a number of cores: a population sampler (DEzs, DREAMzs or SMC) proposes a matrix with one parameter vector per row, and the rows are distributed to the workers of an R cluster, each of which evaluates the likelihood for one row at a time. Right, parallel = external: the whole matrix is passed to the likelihood, and the code of the user runs the rows in parallel.}
+#' 
+#' * parallel = TRUE, "auto" or a number of cores: the likelihood function is evaluated for the rows of the matrix on a socket cluster created by \code{\link{generateParallelExecuter}} (n-1 of the n detected cores, or the given number). The packages, objects and DLLs given in parallelOptions are loaded on the workers; listing them explicitly is faster than copying the whole workspace. The likelihood must be well encapsulated, i.e. several copies must be able to run at the same time without interfering with each other (e.g. no shared files). Close the cluster with \code{\link{stopParallel}} when it is no longer needed.
+#' 
+#' * parallel = "external": use this only if the parallelization of the R cluster is not possible (e.g. because DLLs are not thread-safe or write to a shared disk). The likelihood function must accept a matrix with one parameter vector per row and return one value per row, and run these evaluations in parallel in a way chosen by the user. It must also accept a single parameter vector, because the samplers and functions listed above that evaluate single vectors pass a vector. This option gives full flexibility, e.g. for complicated parallel architectures or shared memory issues.
+#' 
+#' If likelihood is an object from \code{\link{createLikelihood}}, the cluster (if any) was created there. Its parallel setting is used if parallel is not given here; a parallel value given here does not create a cluster, it only changes whether the samplers pass matrices to the likelihood. Note also that independent chains (nrChains in \code{\link{runMCMC}}) are not run in parallel.
 #'
 #' For errors and non-finite values of the likelihood, see the details of \code{\link{createLikelihood}}; for the prior, see the note in \code{\link{createPrior}}.
 #'
-#' For more details on parallelization, make sure to read both vignettes, especially the section on likelihood in the main vignette and the section on parallelization in the vignette on interfacing models.
+#' For more details on parallelization, see the section on likelihoods in the main vignette and the section on parallelization in the vignette on interfacing models.
 #' 
 #' @export
-#' @seealso \code{\link{checkBayesianSetup}} \cr
+#' @seealso \code{\link{runMCMC}} to sample from the setup \cr
+#'          \code{\link{checkBayesianSetup}} \cr
 #'          \code{\link{createLikelihood}} \cr
 #'          \code{\link{createPrior}} \cr
 #'          \code{\link{fixParameters}} to fix some of the parameters \cr
+#'          \code{\link{stopParallel}} to close the cluster \cr
 #'        
 #' @example /inst/examples/classBayesianSetup.R
 #' 
@@ -157,10 +166,11 @@ createBayesianSetup <- function(likelihood,
 
 #' Checks if an object is of class 'BayesianSetup'
 #' @author Florian Hartig
-#' @description Function used to assure that an object is of class 'BayesianSetup'. If you pass a function, it is converted to an object of class 'BayesianSetup' (using \code{\link{createBayesianSetup}}) before it is returned.
-#' @param bayesianSetup either object of class bayesianSetup or a log posterior function
-#' @param parallel if bayesianSetup is a function, this will set the parallelization option for the class BayesianSetup that is created internally. If bayesianSetup is already a BayesianSetup, then this will check if parallel = T is requested but not supported by the BayesianSetup. This option is for internal use in the samplers
-#' @note The recommended option to use this function in the samplers is to have parallel with default NULL in the samplers, so that checkBayesianSetup with a function will create a bayesianSetup without parallelization, while it will do nothing with an existing BayesianSetup. If the user sets parallelization, it will set the appropriate parallelization for a function, and check in case of an existing BayesianSetup. The checkBayesianSetup call in the samplers should then be followed by a check for parallel = NULL in sampler, in which case parallel can be set from the BayesianSetup
+#' @description Internal check used by the samplers: returns a BayesianSetup unchanged, and gives an error if parallel = TRUE is requested but the BayesianSetup was created with parallel = FALSE, or if the input is neither a BayesianSetup nor a function. A function is passed to \code{\link{createBayesianSetup}} without prior or bounds, which gives an error; create the BayesianSetup with \code{\link{createBayesianSetup}} instead.
+#' @param bayesianSetup an object of class BayesianSetup
+#' @param parallel the parallelization requested in the sampler settings; NULL or FALSE skips the check. Only parallel = TRUE is checked against the BayesianSetup.
+#' @return the BayesianSetup, unchanged
+#' @note In the samplers, parallel is NULL by default, so that the check is skipped and the sampler then takes the parallel setting from the BayesianSetup.
 #' @seealso \code{\link{createBayesianSetup}}
 #' @export
 checkBayesianSetup <- function(bayesianSetup, parallel = F){
@@ -180,9 +190,18 @@ checkBayesianSetup <- function(bayesianSetup, parallel = F){
 
 #' Function to close cluster in BayesianSetup
 #' @author Stefan Paul
-#' @description Function closes 
-#' the parallel executor (if available)
+#' @description Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors, e.g. for a BayesianSetup without cluster, are ignored. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a BayesianOutput) of this setup does it create a new cluster with the same settings.
 #' @param  bayesianSetup object of class BayesianSetup
+#' @return No return value, called for its side effect.
+#' @seealso \code{\link{createBayesianSetup}}
+#' @examples
+#' \donttest{
+#' ll <- function(x) sum(dnorm(x, log = TRUE))
+#' setup <- createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5), parallel = 2,
+#'                              parallelOptions = list(packages = NULL, variables = NULL))
+#' setup$likelihood$density(matrix(0, nrow = 3, ncol = 2)) # three rows on two workers
+#' stopParallel(setup)
+#' }
 #' @export
 stopParallel <- function(bayesianSetup){
   
@@ -200,11 +219,12 @@ stopParallel <- function(bayesianSetup){
 
 #' Print an object of BayesianSetup
 #'
-#' @description print function for objects of class BayesianSetup
+#' @description Prints a table with the lower and upper prior limits and the lower and upper plotting limits of each parameter of a BayesianSetup.
 #'
 #' 
 #' @param x an object of class BayesianSetup 
 #' @param ... not implemented
+#' @return The printed table (a data.frame), invisibly.
 #' 
 #' @author Maximilian Pichler
 #' 

@@ -1,25 +1,25 @@
 ll <- function(x) sum(dnorm(x, log = TRUE))
 
-test <- createBayesianSetup(ll, prior = NULL, priorSampler = NULL, lower = -10, upper = 10)
-str(test)
+# a uniform prior on [-10, 10] for one parameter
+test <- createBayesianSetup(ll, lower = -10, upper = 10)
+test
 test$prior$density(0)
 
-test$likelihood$density(c(1,1))
+# the densities accept a parameter vector ...
 test$likelihood$density(1)
 test$posterior$density(1)
-test$posterior$density(1, returnAll = TRUE)
+test$posterior$density(1, returnAll = TRUE) # log posterior, log likelihood, log prior
 
-test$likelihood$density(matrix(rep(1,4), nrow = 2))
-#test$posterior$density(matrix(rep(1,4), nrow = 2), returnAll = TRUE)
-test$likelihood$density(matrix(rep(1,4), nrow = 4))
+# ... or a matrix with one parameter vector per row
+test$likelihood$density(matrix(1:4, nrow = 4))
+test$posterior$density(matrix(1:4, nrow = 4))
 
 \dontrun{
 
-## Example of how to use parallelization using the VSEM model
-# Note that the parallelization produces overhead and is not always
-# speeding things up. In this example, due to the small
-# computational cost of the VSEM the parallelization is
-# most likely to reduce the speed of the sampler.
+## Example of how to use parallelization with the VSEM model
+# Note that parallelization produces overhead and does not always
+# speed things up. In this example, the VSEM is so fast that
+# parallelization most likely slows down the sampler.
 
 # Creating reference data
 PAR <- VSEMcreatePAR(1:1000)
@@ -47,24 +47,23 @@ likelihood <- function(par, sum = TRUE){
 }
 
 # Prior
-prior <- createUniformPrior(lower = refPars$lower[parSel], upper = refPars$upper[parSel])
+prior <- createUniformPrior(lower = refPars$lower[parSel], upper = refPars$upper[parSel],
+                            best = refPars$best[parSel])
 
 ## Definition of the packages and objects that are exported to the cluster.
 # These are the objects that are used in the likelihood function.
-opts <- list(packages = list("BayesianTools"), variables = list("refPars", "obs", "PAR" ), 
+opts <- list(packages = list("BayesianTools"), variables = list("refPars", "obs", "PAR", "parSel"), 
              dlls = NULL)
 
-# Create Bayesian Setup
-BSVSEM <- createBayesianSetup(likelihood, prior, best = refPars$best[parSel], 
-                              names = rownames(refPars)[parSel], parallel = 2,
-                              parallelOptions = opts)
+# Create Bayesian Setup with a cluster of 2 workers
+BSVSEM <- createBayesianSetup(likelihood, prior, names = rownames(refPars)[parSel],
+                              parallel = 2, parallelOptions = opts)
 
-## The bayesianSetup can now be used in the runMCMC function.
-# Note that not all samplers can make use of parallel
-# computing.
+## The BayesianSetup can now be used in runMCMC. Only some samplers
+# evaluate the likelihood in parallel (see Details), e.g. DEzs:
+out <- runMCMC(BSVSEM, sampler = "DEzs", settings = list(iterations = 3000))
 
-# Remove the Bayesian Setup and close the cluster
+# Close the cluster
 stopParallel(BSVSEM)
-rm(BSVSEM)
 
 }

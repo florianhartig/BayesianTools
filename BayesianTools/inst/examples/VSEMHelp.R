@@ -29,7 +29,7 @@ for (i in 1:4) plotTimeSeries(observed = obs[,i],
 likelihood <- function(x, sum = TRUE){
   predicted <- VSEM(x[1:11], PAR) # replace here VSEM with your model 
   predicted[,1] = 1000 * predicted[,1] # this is just rescaling
-  diff <- c(predicted[,1:4] - obs[,1:4]) # difference betweeno observed and predicted
+  diff <- c(predicted[,1:4] - obs[,1:4]) # difference between observed and predicted
   # univariate normal likelihood. Note that there is a parameter involved here that is fit
   llValues <- dnorm(diff, sd = x[12], log = TRUE)  
   if (sum == FALSE) return(llValues)
@@ -45,7 +45,7 @@ fullSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars))
 bayesianSetup <- fixParameters(fullSetup, which = 7:11)
 expand <- bayesianSetup$fixed$expand # turns the 7 calibrated parameters into all 12
 
-# settings for the sampler, iterations should be increased for real applicatoin
+# settings for the sampler, iterations should be increased for real applications
 settings <- list(iterations = 2000, nrChains = 2)
 
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
