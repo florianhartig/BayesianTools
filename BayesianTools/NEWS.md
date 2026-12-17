@@ -14,6 +14,7 @@ Changed default: burn-in is discarded (#328)
 
 Bugfixes
 
+- createBayesianSetup() ignored the parallel setting of a likelihood object from createLikelihood(): sampling ran serially, or stopped with an error if parallel = TRUE was requested (#285).
 - marginalLikelihood(method = "Chib"): the acceptance probabilities used the likelihood ratio instead of the posterior ratio (Chib & Jeliazkov 2001), which biased the log marginal likelihood for informative priors and for bounded priors when proposals fell outside the bounds; with flat priors and no proposals outside the bounds, results are unchanged (#104).
 - getSample(coda = TRUE), summary() and the plots of coda objects: the time attributes of the coda objects counted rows; they now give the recorded iterations, accounting for burn-in and thinning during sampling (generations for DE and DREAM samplers, iterations per walker for Twalk). If the recorded iterations are not equally spaced, rows are used with a message (#194).
 - plotDiagnostic(): the x-axes of the DIC, WAIC and PSRF panels showed non-integer labels (row times number of internal chains) or rows; they now show iterations. The upper confidence limits of the PSRF panel had the colour and line type of other parameters; for one parameter they were missing. With several chains, whichParameters selecting a single parameter failed with "number of items to replace". With burn-in or thinning, the DIC was calculated for end rows beyond the chain. The cumulative quantile panels name their chain (#330).
@@ -33,6 +34,7 @@ Discrete parameters (#206)
 
 New features
 
+- New fixParameters() fixes some parameters of a BayesianSetup (default: at their best values), to calibrate only the others or in phases (#285).
 - correlationPlot(scaleToPrior = TRUE) shows the axes over the prior range of each parameter, to see how much the posterior is narrowed compared with the prior (#214).
 
 Input checks (#329)

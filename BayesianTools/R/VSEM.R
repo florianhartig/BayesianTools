@@ -161,7 +161,7 @@ VSEMcreatePAR <- function(days = 1:(3*365)){
 #' @author Florian Hartig
 #' @param likelihoodOnly logical, decides whether to create only a likelihood, or a full bayesianSetup with uniform priors.
 #' @param plot logical, decides whether data should be plotted
-#' @param selection vector containing the indices of the selected parameters
+#' @param selection vector containing the indices of the selected parameters; the others are fixed at their default values (for other models, see \code{\link{fixParameters}})
 #' @details The purpose of this function is to be able to conveniently create a likelihood for the VSEM model for demonstration purposes. The function creates example data --> likelihood --> BayesianSetup, where the latter is the 
 #' @export
 VSEMcreateLikelihood <- function(likelihoodOnly = F, plot = F, selection =  c(1:6, 12)){

@@ -8,7 +8,7 @@
 #' @param upper vector with upper prior limits
 #' @param best vector with best prior values
 #' @param names optional vector with parameter names; must have one entry per parameter, otherwise an error is given
-#' @param parallel parallelization option. Default is F. Other options include T or "auto" (n-1 of the n detected cores), a number of cores (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or "external". See details.
+#' @param parallel parallelization option. Default is F. Other options include T or "auto" (n-1 of the n detected cores), a number of cores (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or "external". See details. For a likelihood object from createLikelihood(), its own setting is used unless parallel is given.
 #' @param parallelOptions list containing three lists.
 #' * First, "packages" determines the R packages necessary to run the likelihood function.
 #' * Second, "variables" - the objects in the global environment needed to run the likelihood function and 
@@ -36,6 +36,7 @@
 #' @seealso \code{\link{checkBayesianSetup}} \cr
 #'          \code{\link{createLikelihood}} \cr
 #'          \code{\link{createPrior}} \cr
+#'          \code{\link{fixParameters}} to fix some of the parameters \cr
 #'        
 #' @example /inst/examples/classBayesianSetup.R
 #' 
@@ -93,6 +94,7 @@ createBayesianSetup <- function(likelihood,
   # LIKELIHOOD CHECKS
   if ("likelihood" %in% class(likelihood)) {
     likelihoodClass = likelihood
+    if (missing(parallel) && !is.null(likelihood$parallel)) parallel = likelihood$parallel # the parallel setting of a likelihood object was ignored
   } else if ("function" %in% class(likelihood)) {
     likelihoodClass = createLikelihood(likelihood, parallel = parallel, parallelOptions = parallelOptions, catchDuplicates = catchDuplicates)
   } else {
