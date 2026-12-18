@@ -9,7 +9,7 @@ DE(
   settings = list(startValue = NULL, iterations = 10000, f = -2.38, burnin = 0, thin = 1,
     eps = 0, consoleUpdates = 100, blockUpdate = list("none", k = NULL, h = NULL, pSel =
     NULL, pGroup = NULL, groupStart = 1000, groupIntervall = 1000), currentChain = 1,
-    message = TRUE)
+    discrete = NULL, message = TRUE)
 )
 }
 \arguments{
@@ -28,6 +28,8 @@ DE(
 \item{f}{scaling factor of the jump rate gamma = abs(f) / sqrt(2 * d), where d is the number of parameters (ter Braak 2006). The sign of f matters: for negative f (default -2.38), gamma is set to 0.98 in every 10th generation to allow jumps between modes; for positive f, gamma is never changed.}
 
 \item{eps}{standard deviation of a normal term added to each parameter of the proposal}
+
+\item{discrete}{parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Start values must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.}
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see Details.}
 

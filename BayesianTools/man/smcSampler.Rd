@@ -16,6 +16,7 @@ smcSampler(
   proposal = NULL,
   sampling = "systematic",
   b = 1e-04,
+  discrete = NULL,
   diagnostics = NULL,
   iterations = NULL,
   resampling = NULL
@@ -43,6 +44,8 @@ smcSampler(
 \item{sampling}{resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".}
 
 \item{b}{for "DE" only: half-width of the uniform noise added to the differential evolution proposals, relative to the standard deviation of each parameter in the other half of the particles (absolute if that is 0).}
+
+\item{discrete}{for "DE" only: parameters with whole-number values, given by index, by name or as a logical vector; default NULL (none). As in \code{\link{DEzs}}, the jump of a proposal is rounded at random in these parameters, with an occasional extra step of -1 or +1, and the snooker update moves only the other parameters. The initial particles must be whole numbers in these parameters, and the prior should be zero between them. For "Metropolis", use a proposal with otherDistribution instead (see \code{\link{createProposalGenerator}}).}
 
 \item{diagnostics}{optional function of the particles (matrix) that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles) getSampleDistance(referenceSample, particles)}. The results are stored in \code{info$diagnostics}.}
 

@@ -8,8 +8,8 @@ DREAM(
   bayesianSetup,
   settings = list(iterations = 10000, nCR = 3, f = 2.38, eps = 0, e = 0.05, pCRupdate =
     TRUE, updateInterval = 10, burnin = 0, thin = 1, adaptation = 0.2, parallel = NULL,
-    DEpairs = 2, consoleUpdates = 10, startValue = NULL, currentChain = 1, message =
-    TRUE)
+    DEpairs = 2, consoleUpdates = 10, startValue = NULL, currentChain = 1, discrete =
+    NULL, message = TRUE)
 )
 }
 \arguments{
@@ -28,6 +28,8 @@ DREAM(
 \item{eps}{standard deviation of a normal term added to each updated parameter of the proposal}
 
 \item{e}{the jump in each updated parameter is multiplied by 1 + u, with u drawn from U(-e, e) (Vrugt et al. 2009)}
+
+\item{discrete}{parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Start values must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.}
 
 \item{pCRupdate}{logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see Details)}
 

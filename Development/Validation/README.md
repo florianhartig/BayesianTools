@@ -4,7 +4,7 @@ Question: does every `runMCMC` sampler have the right stationary distribution?
 
 | File | Purpose | Run time |
 |---|---|---|
-| `targets.R` | Targets with known posteriors (1-d normal, correlated 3-d normal, truncated normal, bimodal mixture, conjugate normal model 1-d and 2-d, 6-d iid normal) and a draw extractor that does not use `getSample()` | sourced |
+| `targets.R` | Targets with known posteriors (1-d normal, correlated 3-d normal, truncated normal, bimodal mixture, conjugate normal model 1-d and 2-d, 6-d iid normal, 2-d with one discrete parameter for the setting discrete of #339) and a draw extractor that does not use `getSample()` | sourced |
 | `samplers-validation.R` | Sampler configurations x targets, independent replicates, summary statistics per replicate | Dec 2026, 12 workers, 10 reps, all 28 configurations: 82 min |
 | `samplers-analysis.R` | t-tests of the replicate means against the truth; writes `samplers-summary.csv` | seconds |
 | `samplers-summary.csv` | Worst statistic per configuration x target of the run below | |
