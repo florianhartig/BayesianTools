@@ -11,24 +11,6 @@ getSetup <- function(x) {
 }
 
 
-#' Function to scale matrices
-#' @param mat matrix to scale
-#' @param min vector of minimum values, one per column
-#' @param max vector of maximum values, one per column
-#' @return scaled matrix
-#' @keywords internal
-scaleMatrix <- function(mat, min, max){
-  if(class(mat)[1] %in% c("matrix", "data.frame")){
-    for(i in 1:ncol(mat)){
-      mat[,i] <- (mat[,i] - min[i]) / (max[i] - min[i])
-    }    
-  }else if (is.vector(mat)){
-    mat = (mat - min) / (max - min)
-  }else stop("wrong class")
-  return(mat)
-}
-
-
 #' Iterations recorded by an MCMC sampler
 #' @param iterations number of iterations of this call
 #' @param burnin number of iterations of this call that are not recorded
@@ -179,24 +161,6 @@ correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
   
   return(thin)
 }
-
-#' @title Rescale
-#' @description Rescales values in the interval "from" (lower, upper) to the new interval "to" (lower, upper).
-#' @param x vector of values to be scaled
-#' @param from vector of length 2, original interval (lower, upper)
-#' @param to vector of length 2, target interval (lower, upper)
-#' @return x rescaled to the interval to
-#' 
-#' @keywords internal
-#' @author Tankred Ott
-rescale <- function (x, from, to) {
-  # scale x from 0 to 1
-  x <- (x - from[1]) / (from[2] - from[1])
-  # scale to new interval
-  return(x * (to[2] - to[1]) + to[1])
-}
-
-
 
 # fixes #329: a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere)
 # returned a chain of -Inf; chain: matrix (Metropolis) or list of matrices with column "LP"
