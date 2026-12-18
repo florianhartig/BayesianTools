@@ -24,8 +24,10 @@
 #' 
 #' Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.
 #'
+#' \strong{Normalised priors.} "Chib" and "Bridge" use the prior density as given, so they need a normalised prior density; otherwise they return the log ML plus the log of the integral of the prior density. "Prior" and "HM" use only prior draws or likelihood values; "Prior" needs a prior sampler that draws from the (truncated) prior density. Normalised are the priors of \code{\link{createUniformPrior}}, \code{\link{createBetaPrior}}, \code{\link{createTruncatedNormalPrior}} and \code{\link{createPriorDensity}}, and the uniform default on finite lower and upper. Not normalised are a user density truncated with lower and upper in \code{\link{createPrior}}, and a density given only up to a constant.
+#'
 #' @section Model comparison methods:
-#' The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:
+#' The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and "Chib" and "Bridge" need a normalised prior density (see the details of [marginalLikelihood()]). DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:
 #'
 #' | Option | Estimates | Extra evaluations | Main caveat |
 #' |:--|:--|:--|:--|

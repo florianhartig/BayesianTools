@@ -28,7 +28,7 @@
 #'
 #' createPrior calls \code{\link{createPriorDensity}} if density is an object of class bayesianOutput. This facilitates the Bayesian cycle of a past posterior being a new prior.
 #'
-#' @note lower and upper truncate a user-provided density, but do not re-normalize it (so, if a pdf that integrated to one is truncated, the integral will in general be smaller than one). For MCMC sampling, this doesn't make a difference, but if absolute values of the prior density are a concern, one should provide a truncated density function for the prior. Without density, the uniform prior on finite lower and upper is normalised. If the density returns NA or NaN, or gives an error, the prior is set to -Inf with a warning; +Inf gives an error. 
+#' @note lower and upper truncate a user-provided density, but do not re-normalize it (so, if a pdf that integrated to one is truncated, the integral will in general be smaller than one). For MCMC sampling, this doesn't make a difference, but if absolute values of the prior density are a concern, one should provide a truncated density function for the prior; this is the case for the marginal likelihood methods "Chib" and "Bridge" (see the details of \code{\link{marginalLikelihood}}). Without density, the uniform prior on finite lower and upper is normalised. If the density returns NA or NaN, or gives an error, the prior is set to -Inf with a warning; +Inf gives an error. 
 #' @export
 #' @seealso \code{\link{createPriorDensity}} \cr
 #'          \code{\link{createBetaPrior}} \cr

@@ -19,7 +19,7 @@ Calculates the deviance information criterion (DIC; Spiegelhalter et al., 2002) 
 }
 \section{Model comparison methods}{
 
-The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:\tabular{llll}{
+The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and "Chib" and "Bridge" need a normalised prior density (see the details of \code{\link[=marginalLikelihood]{marginalLikelihood()}}). DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:\tabular{llll}{
    Option \tab Estimates \tab Extra evaluations \tab Main caveat \cr
    \code{\link[=marginalLikelihood]{marginalLikelihood()}} "Chib" \tab log ML \tab numSamples \tab can fail in high dimensions \cr
    method = "Bridge" \tab log ML \tab numSamples \tab needs bridgesampling \cr
