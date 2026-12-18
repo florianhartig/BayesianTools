@@ -4,7 +4,7 @@ Steps for a CRAN release of BayesianTools, on a branch `release-<version>` with 
 
 ## Before the submission
 
-1. **Version and NEWS:** Version and Date in `DESCRIPTION`; the development section of `NEWS.md` becomes the release entry; `cran-comments.md` gets an entry for the version. Read the new NEWS section as a whole and condense it from the user's view: merge related entries, put the most important user-visible changes first and group the rest by kind.
+1. **Version and NEWS:** Version and Date in `DESCRIPTION`; the development section of `NEWS.md` becomes the release entry; `cran-comments.md` gets an entry for the version. Read the new NEWS section as a whole and condense it from the user's view: merge related entries, put the most important user-visible changes first and group the rest by kind. Only changed defaults or results, new features and bugs that gave wrong results get their own entry; smaller fixes are summarised in one line per group with their issue numbers (e.g. "Various smaller bug fixes in plots and outputs (#194, #199, #330)").
 2. **Behaviour:** run `Validation/` (all samplers against known posteriors), `UserTests/` (package used as users do) and `ManualTests/`; compare with the results recorded there. Deviations are fixed or recorded in the README of the folder and as issues for the next version.
 3. **Documentation, for all exported functions, not only the changed ones:**
    - every NEWS item is described correctly in the help pages, examples, vignettes and README; no page describes the old behaviour;
