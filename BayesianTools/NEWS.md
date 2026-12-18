@@ -14,6 +14,7 @@ Changed default: burn-in is discarded (#328)
 
 Bugfixes
 
+- WAIC() and plotDiagnostic(plotWAIC = TRUE) gave wrong values for a BayesianSetup with parallel = TRUE or a number of cores (also after fixParameters()) and for a likelihood with a single observation; without a cluster, WAIC() stopped if the likelihood gave an error for a posterior sample (#344).
 - createBayesianSetup() ignored the parallel setting of a likelihood object from createLikelihood(): sampling ran serially, or stopped with an error if parallel = TRUE was requested (#285).
 - marginalLikelihood(method = "Chib"): the acceptance probabilities used the likelihood ratio instead of the posterior ratio (Chib & Jeliazkov 2001), which biased the log marginal likelihood for informative priors and for bounded priors when proposals fell outside the bounds; with flat priors and no proposals outside the bounds, results are unchanged (#104).
 - getSample(coda = TRUE), summary() and the plots of coda objects: the time attributes of the coda objects counted rows; they now give the recorded iterations, accounting for burn-in and thinning during sampling (generations for DE and DREAM samplers, iterations per walker for Twalk). If the recorded iterations are not equally spaced, rows are used with a message (#194).

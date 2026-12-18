@@ -7,7 +7,7 @@
 #' @param bayesianOutput an object of class bayesianOutput, i.e. an mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList. Its likelihood must implement a log likelihood density function that can return point-wise log likelihood values ("sum" argument).
 #' @param numSamples the number of samples to calculate the WAIC
 #' @param ... optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
-#' @note The function requires that the likelihood passed on to BayesianSetup contains the option sum = TRUE/FALSE, with default TRUE. With sum = FALSE, the likelihood for each data point must be returned. 
+#' @note The function requires that the likelihood passed on to BayesianSetup contains the option sum = TRUE/FALSE, with default TRUE. With sum = FALSE, the likelihood for each data point must be returned. For a matrix of parameter vectors (one per row), the density of the likelihood object then returns a matrix with one row per observation and one column per parameter vector; a likelihood for parallel = "external" must return this orientation (see \code{\link{createLikelihood}}). 
 #' @details
 #'
 #'
@@ -54,7 +54,10 @@ WAIC <- function(bayesianOutput, numSamples = 1000, ...){
   # Calculating log pointwise posterior predictive density, see Gelman, Hwang & Vehtari (2014)
   # This is simply the mean likelihood of the posterior samples 
   
-  pointWiseLikelihood = t(llDensity(x[i, 1:nPars, drop = FALSE], sum = F)) # drop = FALSE for one parameter (#294)
+  pw <- llDensity(x[i, 1:nPars, drop = FALSE], sum = F) # drop = FALSE for one parameter (#294)
+  if (is.null(dim(pw))) pw <- matrix(pw, ncol = numSamples) # a single observation or a single sample
+  if (ncol(pw) != numSamples) stop("WAIC(): the point-wise likelihood (sum = FALSE) returned a ", nrow(pw), " x ", ncol(pw), " matrix for ", numSamples, " parameter vector(s); expected one row per observation and one column per parameter vector.", call. = FALSE) # #344
+  pointWiseLikelihood = t(pw)
   
   lppd <- sum(apply(pointWiseLikelihood, 2, logSumExp, mean = T))
 

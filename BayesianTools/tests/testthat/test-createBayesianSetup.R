@@ -149,3 +149,45 @@ test_that("DEzs() called directly evaluates proposals as a matrix with parallel 
   DEzs(bs, settings = list(iterations = 30, message = FALSE))
   expect_true(all(rows == 3)) # 3 chains (default), 2 parameters: single proposals would give NROW 2
 })
+
+test_that("point-wise likelihood and WAIC() are the same for serial and parallel setups (#344)", {
+  skip_on_cran()
+  set.seed(1); y <- rnorm(20, 1)
+  ll <- function(x, sum = TRUE){ v <- dnorm(y, x[1], exp(x[2]), log = TRUE); if (sum) sum(v) else v }
+  bsS <- createBayesianSetup(ll, lower = c(-5, -3), upper = c(5, 3))
+  bsP <- createBayesianSetup(ll, lower = c(-5, -3), upper = c(5, 3), parallel = 2, parallelOptions = list(variables = NULL, packages = NULL, dlls = NULL))
+  on.exit(stopParallel(bsP))
+  m <- rbind(c(1, 0), c(0, 0), c(0.5, -1))
+  expect_equal(bsP$likelihood$density(m, sum = FALSE), bsS$likelihood$density(m, sum = FALSE))
+  expect_equal(dim(bsP$likelihood$density(m, sum = FALSE)), c(20, 3))
+  set.seed(2); out <- runMCMC(bsS, settings = list(iterations = 900, message = FALSE))
+  outP <- out; outP$setup <- bsP
+  set.seed(3); wS <- WAIC(out, numSamples = 200)
+  set.seed(3); expect_equal(WAIC(outP, numSamples = 200), wS)
+  # setups from fixParameters() pass sum = FALSE to the full likelihood
+  fS <- fixParameters(bsS, 2, 0); fP <- fixParameters(bsP, 2, 0)
+  set.seed(2); outF <- runMCMC(fS, settings = list(iterations = 900, message = FALSE))
+  outFP <- outF; outFP$setup <- fP
+  set.seed(3); wF <- WAIC(outF, numSamples = 200)
+  set.seed(3); expect_equal(WAIC(outFP, numSamples = 200), wF)
+  # parallel = "external": a likelihood returning one row per parameter vector gives a clear error
+  llExt <- function(x, sum = TRUE) t(apply(x, 1, ll, sum = sum))
+  outE <- out; outE$setup <- createBayesianSetup(llExt, lower = c(-5, -3), upper = c(5, 3), parallel = "external")
+  expect_error(WAIC(outE, numSamples = 200), "one column per parameter vector")
+})
+
+test_that("WAIC() for a single observation and for errors in a point-wise likelihood (#344)", {
+  ll1 <- function(x, sum = TRUE) dnorm(1, x[1], exp(x[2]), log = TRUE)
+  ll2 <- function(x, sum = TRUE){ v <- rep(ll1(x), 2); if (sum) sum(v) else v } # the same observation twice
+  bs1 <- createBayesianSetup(ll1, lower = c(-5, -3), upper = c(5, 3))
+  set.seed(2); out <- runMCMC(bs1, settings = list(iterations = 900, message = FALSE))
+  out2 <- out; out2$setup <- createBayesianSetup(ll2, lower = c(-5, -3), upper = c(5, 3))
+  set.seed(3); w1 <- WAIC(out, numSamples = 200)
+  set.seed(3); w2 <- WAIC(out2, numSamples = 200)
+  expect_equal(unlist(w2), 2 * unlist(w1)) # all terms are sums over observations
+  # an error for one parameter vector gives a column of -Inf, also without a cluster
+  llE <- function(x, sum = TRUE){ if (x[1] > 0.5) stop("model failed"); ll2(x, sum) }
+  l <- createLikelihood(llE)
+  expect_message(d <- l$density(rbind(c(0, 0), c(1, 0)), sum = FALSE), "model failed")
+  expect_equal(d, cbind(rep(ll1(c(0, 0)), 2), -Inf))
+})

@@ -6,6 +6,7 @@
 #' @param names parameter names (optional)
 #' @inheritParams createBayesianSetup
 #' @param parallelOptions list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (see \code{\link{createBayesianSetup}}). Elements that are not given keep their defaults (all attached packages, all objects of the global environment, no DLLs); this also holds for parallelOptions = NULL, the default here.
+#' @param parallel parallelization option, as in \code{\link{createBayesianSetup}}: FALSE, TRUE or "auto", a number of workers, or "external". With "external" and sum = FALSE, the likelihood must return a matrix with one row per observation and one column per parameter vector, as the other options do (see \code{\link{WAIC}}).
 #' 
 #' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
 #' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum) and parNames.
@@ -59,8 +60,8 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       if (parallel == T && nrow(x) == 1) return(catchingLikelihood(x[1, ], ...))
       evaluate <- function(m, ...){
         res <- if (parallel == "external") likelihood(m, ...)
-        else if (parallel == T) parallelLikelihood(m, ...)
-        else apply(m, 1, catchingLikelihood, ...)
+        else if (parallel == T) { r <- parallelLikelihood(m, ...); if (is.matrix(r)) t(r) else r } # fixes #344 (sum = FALSE: one column per parameter vector, as serially)
+        else { r <- apply(m, 1, catchingLikelihood, ...); if (is.list(r)) do.call(cbind, r) else r } # sum = FALSE with errors: -Inf recycled to a column (#344)
         if (length(res) != nrow(m) && !isFALSE(list(...)$sum)) multiValueError(paste(length(res), if (length(res) == 1) "value for" else "values for", nrow(m), "parameter vectors")) # fixes #329 for parallel evaluation
         res
       }

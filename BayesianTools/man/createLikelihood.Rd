@@ -18,7 +18,7 @@ createLikelihood(
 
 \item{names}{parameter names (optional)}
 
-\item{parallel}{parallelization option. FALSE (default): no parallelization. TRUE or "auto": an R cluster with n-1 of the n detected cores. A number: an R cluster with this number of workers (parallel = 1 creates a cluster with one worker, i.e. no speed-up). "external": the likelihood function evaluates a matrix of parameter vectors itself. See Details.}
+\item{parallel}{parallelization option, as in \code{\link{createBayesianSetup}}: FALSE, TRUE or "auto", a number of workers, or "external". With "external" and sum = FALSE, the likelihood must return a matrix with one row per observation and one column per parameter vector, as the other options do (see \code{\link{WAIC}}).}
 
 \item{catchDuplicates}{logical; if TRUE, identical parameter vectors (rows) in a matrix of parameters are evaluated only once, and the value is copied to the duplicates. This applies whenever the likelihood is evaluated for a matrix, in serial or in parallel, except for point-wise values (sum = FALSE, see \code{\link{WAIC}}).}
 
