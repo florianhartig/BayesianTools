@@ -3,7 +3,7 @@
 #' @author Florian Hartig
 #' @param likelihood log likelihood density
 #' @param names parameter names (optional)
-#' @param parallel parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
+#' @param parallel parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix (one row per parameter vector); with sum = FALSE, it must then return a matrix with one row per observation and one column per parameter vector, as the other options do (see [WAIC]). 
 #' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. With sum = FALSE (point-wise values), duplicates are evaluated, not copied. 
 #' @param parallelOptions a list with the elements "packages" (the R packages necessary to run the likelihood function), "variables" (the objects in the global environment needed to run the likelihood function) and "dlls" (for details see [createBayesianSetup]).
 #' 
@@ -58,8 +58,8 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       if (parallel == T && nrow(x) == 1) return(catchingLikelihood(x[1, ], ...))
       evaluate <- function(m, ...){
         res <- if (parallel == "external") likelihood(m, ...)
-        else if (parallel == T) parallelLikelihood(m, ...)
-        else apply(m, 1, catchingLikelihood, ...)
+        else if (parallel == T) { r <- parallelLikelihood(m, ...); if (is.matrix(r)) t(r) else r } # fixes #344 (sum = FALSE: one column per parameter vector, as serially)
+        else { r <- apply(m, 1, catchingLikelihood, ...); if (is.list(r)) do.call(cbind, r) else r } # sum = FALSE with errors: -Inf recycled to a column (#344)
         if (length(res) != nrow(m) && !isFALSE(list(...)$sum)) multiValueError(paste(length(res), if (length(res) == 1) "value for" else "values for", nrow(m), "parameter vectors")) # fixes #329 for parallel evaluation
         res
       }

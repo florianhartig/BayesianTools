@@ -18,7 +18,7 @@ createLikelihood(
 
 \item{names}{parameter names (optional)}
 
-\item{parallel}{parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix.}
+\item{parallel}{parallelization , either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix (one row per parameter vector); with sum = FALSE, it must then return a matrix with one row per observation and one column per parameter vector, as the other options do (see \link{WAIC}).}
 
 \item{catchDuplicates}{logical, determines whether unique parameter combinations should only be evaluated once. This is only applicable when the likelihood accepts a matrix with parameters as columns. With sum = FALSE (point-wise values), duplicates are evaluated, not copied.}
 

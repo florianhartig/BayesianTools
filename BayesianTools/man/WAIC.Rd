@@ -33,7 +33,7 @@ Method 2 is defined as,
 where  \eqn{V_{s=1}^{S}} is the sample variance.
 }
 \note{
-The function requires that the likelihood passed on to BayesianSetup contains the option sum = TRUE/FALSE, with default TRUE. With sum = FALSE, the likelihood for each data point must be returned.
+The function requires that the likelihood passed on to BayesianSetup contains the option sum = TRUE/FALSE, with default TRUE. With sum = FALSE, the likelihood for each data point must be returned. For a matrix of parameter vectors (one per row), the density of the likelihood object then returns a matrix with one row per observation and one column per parameter vector; a likelihood for parallel = "external" must return this orientation (see \code{\link{createLikelihood}}).
 }
 \examples{
 bayesianSetup <- createBayesianSetup(likelihood = testDensityNormal, 
