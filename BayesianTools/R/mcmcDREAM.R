@@ -11,6 +11,7 @@
 #' @param f scaling factor of the jump rate gamma = f / sqrt(2 * DEpairs * d), where d is the number of parameters updated in the proposal (Vrugt et al. 2009). f / 2.38 corresponds to beta0 in Vrugt (2016); decrease f to increase the acceptance rate. With probability 0.2, gamma is set to 1 to allow jumps between modes. A setting gamma is not used (with a warning).
 #' @param eps standard deviation of a normal term added to each updated parameter of the proposal
 #' @param e the jump in each updated parameter is multiplied by 1 + u, with u drawn from U(-e, e) (Vrugt et al. 2009)
+#' @param discrete parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Start values must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.
 #' @param pCRupdate logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see Details)
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
@@ -63,6 +64,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   consoleUpdates = 10, 
   startValue = NULL,
   currentChain = 1,
+  discrete = NULL,
   message = TRUE))
 {
   
@@ -120,6 +122,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   nCR <- settings$nCR
   Npar <- ncol(X)
   Npop <- nrow(X)
+  disc <- getDiscrete(settings$discrete, Npar, setup$names, X)
   
   # Check for consistency of DEpairs
   if(settings$DEpairs > (Npop-2)) stop("DEpairs too large for number of chains")
@@ -218,6 +221,7 @@ DREAM <- function(bayesianSetup,   settings = list(
       # Replace with new proposal for indX
       x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(apply(as.matrix(X[selectedChains1,indX]),2,sum)- 
                                                  apply(as.matrix(X[selectedChains2,indX]),2,sum)) + eps*rnorm(length(indX),0,1)
+      x_prop <- roundDiscrete(x_prop, X[i,], indX[disc[indX]])
       
       
       

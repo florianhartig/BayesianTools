@@ -16,6 +16,7 @@
 #' @param pGamma1 probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)
 #' @param eps.mult multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)
 #' @param eps.add additive random term: standard deviation of a normal term added to each dimension of the proposal
+#' @param discrete parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Snooker updates move only the continuous parameters. Start values (and Z) must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see Details.
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @references ter  Braak C. J. F., and Vrugt J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing http://dx.doi.org/10.1007/s11222-008-9104-9 
@@ -69,6 +70,7 @@ DEzs <- function(bayesianSetup,
                                     consoleUpdates = 100,
                                     zUpdateFrequency = 1,
                                     currentChain = 1,
+                                    discrete = NULL,
                                     blockUpdate = list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, 
                                                          groupStart = 1000, groupIntervall = 1000)
                                     ,message = TRUE))
@@ -182,6 +184,7 @@ DEzs <- function(bayesianSetup,
   
   
   Npar <- ncol(X)
+  disc <- getDiscrete(settings$discrete, Npar, setup$names, rbind(X, Z))
   
   # M0 is initial population size of Z is the size of Z, it's the same number, only kept 2 to stay consistent with the ter Brakk & Vrugt 2008 
   M = M0 = nrow(Z)
@@ -259,16 +262,17 @@ DEzs <- function(bayesianSetup,
         if(runif(1) < pSnooker) {
           z <- Z[rr[3],]
           x_z <- X[i,] - z  
-          x_z[-Member] <- 0 # fixes #283 (snooker move restricted to the block)
+          snk <- seq_len(Npar) %in% Member & !disc # fixes #283 and #339 (snooker move restricted to the block and the continuous parameters)
+          x_z[!snk] <- 0
           D2 <- max(sum(x_z*x_z), 1.0e-300)
           projdiff <- sum((Z[rr[1],] -Z[rr[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z
           gamma_snooker <- runif(1, min=1.2,max=2.2)
           
           x_prop[i,] <-  X[i,] + gamma_snooker * projdiff * x_z
           x_z <- x_prop[i,] - z
-          x_z[-Member] <- 0
+          x_z[!snk] <- 0
           D2prop <- max(sum(x_z*x_z), 1.0e-300)
-          r_extra[i] <- (length(Member) - 1)/2 * (log(D2prop) - log(D2))
+          r_extra[i] <- (sum(snk) - 1)/2 * (log(D2prop) - log(D2))
           
         } else {
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
@@ -282,6 +286,7 @@ DEzs <- function(bayesianSetup,
           } else {
             x_prop[i,] = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])  +  eps.add*rnorm(Npar,0,1)
           }
+          x_prop[i,] <- roundDiscrete(x_prop[i,], X[i,], which(disc))
         }
       }
       # end proposal creation
@@ -317,15 +322,16 @@ DEzs <- function(bayesianSetup,
         if(runif(1) < pSnooker) {
           z <- Z[rr[3],]
           x_z <- X[i,] - z  
-          x_z[-Member] <- 0 # fixes #283 (snooker move restricted to the block)
+          snk <- seq_len(Npar) %in% Member & !disc
+          x_z[!snk] <- 0
           D2 <- max(sum(x_z*x_z), 1.0e-300)
           projdiff <- sum((Z[rr[1],] -Z[rr[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z
           gamma_snooker <- runif(1, min=1.2,max=2.2)
           x_prop <- X[i,] + gamma_snooker * projdiff * x_z
           x_z <- x_prop - z
-          x_z[-Member] <- 0
+          x_z[!snk] <- 0
           D2prop <- max(sum(x_z*x_z), 1.0e-300)
-          r_extra <- (length(Member) - 1)/2 * (log(D2prop) - log(D2))
+          r_extra <- (sum(snk) - 1)/2 * (log(D2prop) - log(D2))
         } else {
           
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
@@ -338,6 +344,7 @@ DEzs <- function(bayesianSetup,
             x_prop = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],]) } else {
               x_prop = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])  +  eps.add*rnorm(Npar,0,1)
             }
+          x_prop <- roundDiscrete(x_prop, X[i,], which(disc))
           r_extra = 0
           
         }

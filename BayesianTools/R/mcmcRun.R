@@ -26,7 +26,7 @@
 #' 
 #' Note that DE and DREAM variants as well as T-walk start from a population (for SMC, use the setting initialParticles). For the DE family, startValue can be a matrix with one row per internal chain, a number of internal chains, or a function (see above); T-walk needs a matrix with two rows, one for each of its two walkers, or a function (see \code{\link{Twalk}}). Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to the larger of 4 and 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide the population as startValue and the z matrix as the setting Z.
 #' 
-#' Discrete parameters can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}; the other samplers do not support them.
+#' Discrete parameters can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}, and with "DE", "DEzs", "DREAM", "DREAMzs" and "SMC" (mutate.method = "DE") using the setting discrete for parameters with whole-number values, see \code{\link{DEzs}}. "DR", "DRAM" and "Twalk" do not support them. For the samplers that do not support them, a discrete parameter can be given a continuous prior (e.g. uniform on 0.5 to 4.5 for the values 1 to 4) and be rounded in the likelihood; its samples then need to be rounded as well.
 #' 
 #' setting startValue for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide them as a list
 #' 
@@ -155,7 +155,13 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     # check start values 
     startValue = settings$startValue
     if(sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs") && is.numeric(startValue) && length(startValue) == 1) startValue = NULL # number of chains, not a start value (#293)
-    setup$prior$checkStart(startValue)
+    draws <- setup$prior$checkStart(startValue)
+    if((sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs", "Twalk") || (sampler == "SMC" && isTRUE(settings$mutate.method == "DE"))) && !restart && !isTRUE(settings$currentChain > 1) && (sampler == "Twalk" || is.null(settings$discrete)) && is.matrix(draws)){ # fixes #339 (discrete parameters were sampled wrongly without a warning)
+      int <- which(apply(draws, 2, function(v) all(v %% 1 == 0) && length(unique(v)) > 1))
+      if(length(int)) warning("BT runMCMC: the prior draws of parameter(s) ", paste(setup$names[int], collapse = ", "), " are all whole numbers. ",
+                              if(sampler == "Twalk") "Twalk does not support discrete parameters" else paste0("If they are discrete, give them in the setting discrete; otherwise ", sampler, " cannot sample them correctly"),
+                              " (see the help of runMCMC).", call. = FALSE)
+    }
     
     
     if (sampler == "Metropolis" || sampler == "AM" || sampler == "DR" || sampler == "DRAM"){
@@ -375,6 +381,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   #### DE Family ####
   if(settings$sampler %in% c("DE", "DEzs")){
     defaultSettings <- c(mcmcDefaults, list(currentChain = 1,
+                                               discrete = NULL,
                                                blockUpdate = list("none", 
                                                                   k = NULL, 
                                                                   h = NULL, 
@@ -407,6 +414,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   if(settings$sampler %in% c("DREAM", "DREAMzs")){  
     defaultSettings <- c(mcmcDefaults, list(nCR = 3,
                                                currentChain = 1,
+                                               discrete = NULL,
                                                f = 2.38, 
                                                eps = 0,
                                                e = 5e-2,

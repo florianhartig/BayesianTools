@@ -8,9 +8,9 @@ DEzs(
   bayesianSetup,
   settings = list(iterations = 10000, Z = NULL, startValue = NULL, pSnooker = 0.1, burnin
     = 0, thin = 1, f = 2.38, parallel = NULL, pGamma1 = 0.1, eps.mult = 0.2, eps.add = 0,
-    consoleUpdates = 100, zUpdateFrequency = 1, currentChain = 1, blockUpdate =
-    list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, groupStart = 1000,
-    groupIntervall = 1000), message = TRUE)
+    consoleUpdates = 100, zUpdateFrequency = 1, currentChain = 1, discrete = NULL,
+    blockUpdate = list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, groupStart
+    = 1000, groupIntervall = 1000), message = TRUE)
 )
 }
 \arguments{
@@ -39,6 +39,8 @@ DEzs(
 \item{eps.mult}{multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)}
 
 \item{eps.add}{additive random term: standard deviation of a normal term added to each dimension of the proposal}
+
+\item{discrete}{parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Snooker updates move only the continuous parameters. Start values (and Z) must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.}
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see Details.}
 

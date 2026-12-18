@@ -116,6 +116,17 @@ makeTarget <- function(name, parallel = FALSE) {
            truth = c(x1.mean = 0, x1.sd = 1, x1.F10 = .1, x1.F50 = .5, x1.F90 = .9),
            stats = function(S) { s <- coordStats(S[, 1], q); names(s) <- paste0("x1.", names(s)); s })
     },
+    discrete4 = { # x1 ~ N(1, 1), x2 in 1:4 with probabilities 0.1 to 0.4 (#339); needs the setting discrete = 2
+      w <- c(.1, .2, .3, .4)
+      ll1 <- function(x) dnorm(x[1], 1, 1, log = TRUE) + log(w[x[2]])
+      ll <- function(x) if (is.matrix(x)) apply(x, 1, ll1) else ll1(x)
+      prior <- createPrior(density = function(x) dunif(x[1], -10, 10, log = TRUE) + log(x[2] %in% 1:4),
+                           sampler = function(n = 1) cbind(runif(n, -10, 10), sample.int(4, n, replace = TRUE)),
+                           lower = c(-10, 1), upper = c(10, 4))
+      list(setup = createBayesianSetup(ll, prior = prior, parallel = parallel),
+           truth = c(x1.mean = 1, x2.p1 = .1, x2.p2 = .2, x2.p3 = .3, x2.p4 = .4),
+           stats = function(S) c(x1.mean = mean(S[, 1]), setNames(as.vector(prop.table(table(factor(S[, 2], levels = 1:4)))), paste0("x2.p", 1:4))))
+    },
     stop("unknown target")
   )
 }

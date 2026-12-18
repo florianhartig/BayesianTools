@@ -9,6 +9,7 @@
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param f scaling factor of the jump rate gamma = abs(f) / sqrt(2 * d), where d is the number of parameters (ter Braak 2006). The sign of f matters: for negative f (default -2.38), gamma is set to 0.98 in every 10th generation to allow jumps between modes; for positive f, gamma is never changed.
 #' @param eps standard deviation of a normal term added to each parameter of the proposal
+#' @param discrete parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Start values must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see Details.
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @references Braak, Cajo JF Ter. "A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces." Statistics and Computing 16.3 (2006): 239-249.
@@ -38,6 +39,7 @@ DE <- function(bayesianSetup,
                     blockUpdate = list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, 
                     groupStart = 1000, groupIntervall = 1000), 
                     currentChain = 1,
+                    discrete = NULL,
                     message = TRUE
                   )
                ){
@@ -119,6 +121,7 @@ DE <- function(bayesianSetup,
  
   Npar <- ncol(X)
   Npop <- nrow(X)
+  disc <- getDiscrete(settings$discrete, Npar, setup$names, X)
   burnin <- settings$burnin/Npop
   n.iter <- ceiling(settings$iterations/Npop)
   
@@ -176,6 +179,7 @@ DE <- function(bayesianSetup,
       
       rr <- sample(iseq[-i], 2, replace = FALSE)
       x_prop <- X[i,] + F_cur * (X[rr[1],]-X[rr[2],]) + eps * rnorm(Npar,0,1)
+      x_prop <- roundDiscrete(x_prop, X[i,], which(disc))
       
       if(BlockStart){
         # Get the current group and update the proposal accordingly
@@ -226,3 +230,22 @@ DE <- function(bayesianSetup,
   
   list(Draws = pChain, X = as.matrix(X[,1:Npar]), generationsDone = done + n.iter)
   }
+
+# Discrete parameters in DE, DEzs, DREAM and DREAMzs (#339)
+
+# returns a logical vector marking the discrete parameters given in the setting discrete (indices, names or a logical vector)
+getDiscrete <- function(discrete, Npar, names, values){
+  if(is.null(discrete)) return(rep(FALSE, Npar))
+  idx <- if(is.logical(discrete) && length(discrete) == Npar) which(discrete) else if(is.character(discrete)) match(discrete, names) else discrete
+  if(!length(discrete) || anyNA(discrete) || !is.numeric(idx) || anyNA(idx) || !all(idx %in% seq_len(Npar))) stop("setting discrete must give parameters by index, by name or as a logical vector of length ", Npar)
+  disc <- seq_len(Npar) %in% idx
+  if(any(values[, disc] %% 1 != 0, na.rm = TRUE)) stop("discrete parameters need whole numbers in the start values (and Z or initialParticles), whether given in the settings or drawn from the prior sampler")
+  disc
+}
+
+# rounds the jump x_prop - x in the updated discrete dimensions idx to whole numbers: stochastic rounding (unbiased, also for jumps below 0.5) plus a step of -1 or +1 with probability 0.1, so that the discrete values cannot get stuck when the chains agree. The rounded jump of -j has the distribution of minus the rounded jump of j, so a symmetric DE proposal stays symmetric.
+roundDiscrete <- function(x_prop, x, idx){
+  k <- length(idx)
+  if(k) x_prop[idx] <- x[idx] + floor(x_prop[idx] - x[idx] + runif(k)) + (runif(k) < 0.1) * sample(c(-1, 1), k, replace = TRUE)
+  x_prop
+}

@@ -13,6 +13,7 @@
 #' @param proposal for "Metropolis" only: optional proposal generator created by \code{\link{createProposalGenerator}}. By default, the covariance of the initial particles is used. The proposal must be symmetric; with \code{adaptive = TRUE}, its covariance is replaced by the covariance of the particles (with otherDistribution, of the other parameters only; for discrete parameters see \code{\link{createProposalGenerator}}).
 #' @param sampling resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".
 #' @param b for "DE" only: half-width of the uniform noise added to the differential evolution proposals, relative to the standard deviation of each parameter in the other half of the particles (absolute if that is 0).
+#' @param discrete for "DE" only: parameters with whole-number values, given by index, by name or as a logical vector; default NULL (none). As in \code{\link{DEzs}}, the jump of a proposal is rounded at random in these parameters, with an occasional extra step of -1 or +1, and the snooker update moves only the other parameters. The initial particles must be whole numbers in these parameters, and the prior should be zero between them. For "Metropolis", use a proposal with otherDistribution instead (see \code{\link{createProposalGenerator}}).
 #' @param diagnostics optional function of the particles (matrix) that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles) getSampleDistance(referenceSample, particles)}. The results are stored in \code{info$diagnostics}.
 #' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.
 #' @param resampling deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off, and see details for importance resampling.
@@ -63,7 +64,7 @@
 #' @example /inst/examples/SMCHelp.R
 smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, resamplingSteps = 10, lastMutateSteps = 5,
                        mutate.method = "DE", proposalScale = 1, adaptive = TRUE, proposal = NULL,
-                       sampling = "systematic", b = 1e-04, diagnostics = NULL,
+                       sampling = "systematic", b = 1e-04, discrete = NULL, diagnostics = NULL,
                        iterations = NULL, resampling = NULL){
 
   if(!is.null(iterations) || !is.null(resampling)) warning("smcSampler: iterations and resampling are deprecated and ignored; the number of iterations is determined by ess.limit. ",
@@ -88,6 +89,8 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
 
   particles <- initialParticles
   N <- nrow(particles)
+  disc <- getDiscrete(discrete, setup$numPars, setup$names, particles)
+  if(any(disc) && mutate.method != "DE") stop("smcSampler: the setting discrete is for mutate.method = \"DE\"; for \"Metropolis\" use a proposal with otherDistribution (see createProposalGenerator)")
   if(N < (if(mutate.method == "DE") 6 else 2)) stop("smcSampler: mutate.method = \"DE\" needs at least 6, \"Metropolis\" at least 2 particles")
   post <- smcPosterior(setup, particles)
   if(all(post[,1] == -Inf)) stop("smcSampler: all particles have zero posterior density")
@@ -135,14 +138,14 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     info$survivingParticles <- c(info$survivingParticles, length(unique(sel)))
 
     # 3) move the particles with MCMC steps on the current intermediate distribution
-    m <- smcMutate(setup, particles, post, imp, importanceDensity, beta, resamplingSteps, mutate.method, proposalScale, proposal, adaptive, b)
+    m <- smcMutate(setup, particles, post, imp, importanceDensity, beta, resamplingSteps, mutate.method, proposalScale, proposal, adaptive, b, disc)
     particles <- m$particles; post <- m$post; imp <- m$imp; proposal <- m$proposal
     info$acceptance <- c(info$acceptance, mean(m$acceptance))
 
     if(!is.null(diagnostics)) info$diagnostics[[length(info$exponents)]] <- diagnostics(particles)
   }
 
-  m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b)
+  m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b, disc)
   info$lastAcceptance <- m$acceptance
   info$runtime <- proc.time() - ptm # also for direct calls, not only via runMCMC (#152)
 
@@ -169,7 +172,7 @@ smcResample <- function(logw, method = "systematic"){
 
 
 # MCMC mutation steps that leave p0^(1-beta) * posterior^beta invariant
-smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, steps, method, scale, proposal, adaptive, b){
+smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, steps, method, scale, proposal, adaptive, b, disc){
 
   N <- nrow(particles)
   d <- ncol(particles)
@@ -193,7 +196,7 @@ smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, step
         logHastings <- 0
       } else {
         de <- smcDEProposals(particles[idx, , drop = FALSE], particles[groups[[3 - g]], , drop = FALSE],
-                             gamma = scale * 2.38 / sqrt(2 * d), b = b)
+                             gamma = scale * 2.38 / sqrt(2 * d), b = b, disc = disc)
         prop <- de$proposals
         logHastings <- de$logHastings
       }
@@ -214,8 +217,8 @@ smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, step
 
 # Differential evolution proposals for the rows of x: x_i + gamma * (y_j - y_k) + noise, with distinct
 # j, k from the other particles y; the noise is relative to the sd of y. For 10% of the particles a
-# snooker update (ter Braak & Vrugt, 2008) with its Hastings correction
-smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1){
+# snooker update (ter Braak & Vrugt, 2008) with its Hastings correction; discrete parameters as in DE (#339)
+smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1, disc = rep(FALSE, ncol(x))){
   N <- nrow(x)
   d <- ncol(x)
   partners <- t(vapply(seq_len(N), function(i) sample.int(nrow(y), 3L), integer(3)))
@@ -225,14 +228,20 @@ smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1){
     matrix(stats::runif(N * d, -b, b) * rep(sdY, each = N), ncol = d)
   logHastings <- rep(0, N)
 
-  for(i in which(stats::runif(N) < pSnooker)){
+  snooker <- which(stats::runif(N) < pSnooker)
+  for(i in snooker){
     z <- y[partners[i,3], ]
     xz <- x[i, ] - z
+    xz[disc] <- 0
     D2 <- max(sum(xz^2), 1e-300)
     projection <- sum((y[partners[i,1], ] - y[partners[i,2], ]) * xz) / D2
     proposals[i, ] <- x[i, ] + stats::runif(1, 1.2, 2.2) * projection * xz
-    D2prop <- max(sum((proposals[i, ] - z)^2), 1e-300)
-    logHastings[i] <- (d - 1) / 2 * (log(D2prop) - log(D2))
+    D2prop <- max(sum(((proposals[i, ] - z)[!disc])^2), 1e-300)
+    logHastings[i] <- (sum(!disc) - 1) / 2 * (log(D2prop) - log(D2))
+  }
+  if(any(disc)){
+    r <- setdiff(seq_len(N), snooker)
+    proposals[r, disc] <- roundDiscrete(proposals[r, disc], x[r, disc], seq_len(length(r) * sum(disc)))
   }
   list(proposals = proposals, logHastings = logHastings)
 }

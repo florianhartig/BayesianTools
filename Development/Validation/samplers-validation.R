@@ -54,9 +54,15 @@ cases <- list(
   DREAMzs_pCR     = list("DREAMzs", list(pCRupdate = TRUE), "mvn3", 1.5e5),
   DREAMzs_thin5   = list("DREAMzs", list(thin = 5), "mvn3", 1.5e5),
   # added Dec 2026: adaptation from the thinned chain after #288 (needs the master commit that fixes #288 point 1)
-  AM_thin10       = list("AM", list(thin = 10), c("normal1", "mvn3"), 5e5)
+  AM_thin10       = list("AM", list(thin = 10), c("normal1", "mvn3"), 5e5),
+  # added Dec 2026: discrete parameters with the setting discrete (#339)
+  DE_discrete     = list("DE", list(discrete = 2), "discrete4", 1.5e5),
+  DEzs_discrete   = list("DEzs", list(discrete = 2), "discrete4", 1.5e5),
+  DEzs_discreteBlockParallelExt = list("DEzs", list(discrete = 2, blockUpdate = list("random", groupStart = 100)), "discrete4", 1.5e5, parallel = "external"),
+  DREAM_discrete  = list("DREAM", list(discrete = 2), "discrete4", 1.5e5),
+  DREAMzs_discrete = list("DREAMzs", list(discrete = 2), "discrete4", 1.5e5)
 )
-allTargets <- c(allT, "iid6", "conjugate2")
+allTargets <- c(allT, "iid6", "conjugate2", "discrete4")
 
 tasks <- list()
 for (ci in seq_along(cases)) {
