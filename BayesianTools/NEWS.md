@@ -22,6 +22,8 @@ Bugfixes
 - runMCMC(): continuing a run with a parallel BayesianSetup failed with "invalid connection" in a new R session or after stopParallel(); a new cluster with the same number of cores is now created (#199).
 - createBayesianSetup(parallel = "auto") with a likelihood object (createLikelihood()) left parallel as "auto", so DEzs and DREAMzs ran serially.
 - updateProposalGenerator(), used by AM and adaptive SMC, reset method and scalingFactor of the proposal generator to their defaults (#206).
+- Metropolis, AM, DR, DRAM with infinite prior bounds (e.g. the default of createPriorDensity()): the start proposal had an infinite standard deviation, so with optimize = FALSE the chain did not move (AM and DRAM until adaptation), and with one parameter the run stopped; one parameter without two finite bounds also printed an optim error (#349).
+- Metropolis, AM, DR, DRAM with optimize = TRUE and the posterior mode on a prior bound: the numerical Hessian was evaluated outside the prior, giving a near-zero proposal covariance, so the chain did not move; the start covariance is now kept (#349).
 
 Discrete parameters (#206, #339)
 
