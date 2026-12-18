@@ -7,7 +7,7 @@
 #' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
-#' @param f scaling factor of the jump rate gamma = abs(f) / sqrt(2 * d), where d is the number of parameters (ter Braak 2006). The sign of f matters: for negative f (default -2.38), gamma is set to 0.98 in every 10th generation to allow jumps between modes; for positive f, gamma is never changed.
+#' @param f scaling factor of the jump rate gamma = abs(f) / sqrt(2 * d), where d is the number of parameters (ter Braak 2006). The sign of f matters: for negative f, gamma is set to 0.98 in every 10th generation to allow jumps between modes; for positive f, gamma is never changed.
 #' @param eps standard deviation of a normal term added to each parameter of the proposal
 #' @param discrete parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Start values must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.
@@ -23,6 +23,32 @@
 #' In each generation, every internal chain i proposes x_i + gamma * (x_a - x_b) + eps * N(0, 1), where x_a and x_b are the current states of two other, randomly chosen internal chains (figure, first panel); the other panels show the variants of \code{\link{DEzs}} and \code{\link{DREAM}}. The chains are updated one after the other, and each proposal is evaluated on its own, so a parallelized BayesianSetup speeds up only the evaluation of the start population; for parallel sampling, use \code{\link{DEzs}} or \code{\link{DREAMzs}}.
 #'
 #' DE has no memory (see \code{\link{DEzs}}), which is why it needs a larger population than DEzs.
+#' @section Settings of DE, DEzs, DREAM and DREAMzs:
+#' The proposal settings of the four differential-evolution samplers with their defaults in \code{\link{runMCMC}} ("-": the sampler does not have this setting). Settings with the same role can have different names (eps and eps.add, zUpdateFrequency and ZupdateFrequency). For blockUpdate, the table shows its first element (the type of block update) and its elements groupStart and groupIntervall; see the section on block updates in \code{\link{DE}}. The common settings (iterations, startValue, ...) are described in \code{\link{runMCMC}}.
+#'
+#' ```{r, echo = FALSE, results = "asis"}
+#' cat(docSettingsTable(c("DE", "DEzs", "DREAM", "DREAMzs"), c(
+#'   f = "jump scale",
+#'   eps = "normal noise on the jump",
+#'   eps.add = "as eps",
+#'   eps.mult = "random factor on gamma",
+#'   e = "random factor on the jump",
+#'   pGamma1 = "probability of gamma = 1",
+#'   DEpairs = "differences summed",
+#'   pSnooker = "probability of snooker",
+#'   Z = "start of the archive Z (NULL: drawn from the prior)",
+#'   zUpdateFrequency = "generations per Z update",
+#'   ZupdateFrequency = "as zUpdateFrequency",
+#'   nCR = "crossover values",
+#'   pCRupdate = "adapt crossover",
+#'   adaptation = "adaptation phase",
+#'   updateInterval = "generations per CR update",
+#'   discrete = "whole-number parameters",
+#'   "blockUpdate$1" = "type of block update",
+#'   "blockUpdate$groupStart" = "start of block updates",
+#'   "blockUpdate$groupIntervall" = "generations per regrouping"
+#' )))
+#' ```
 #' @section Block updates:
 #' For blockUpdate the first element in the list determines the type of blocking.
 #' Possible choices are

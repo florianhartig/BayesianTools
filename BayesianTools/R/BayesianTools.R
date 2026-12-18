@@ -5,15 +5,47 @@
 #' \figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it. Convergence is checked with tracePlot() and gelmanDiagnostics(); if the run has not converged, runMCMC(output) continues it. The output is used for summaries (summary(), plot(), getSample()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
 #'
 #' The main functions by task (for all functions, see the index of the help pages):
-#' * **Setup:** [createBayesianSetup()], [createLikelihood()], [likelihoodIidNormal()], [likelihoodAR1()], [checkBayesianSetup()], [plotSensitivity()]
-#' * **Priors:** [createPrior()], [createUniformPrior()], [createBetaPrior()], [createTruncatedNormalPrior()], [createPriorDensity()]
-#' * **Samplers:** [runMCMC()] with [Metropolis()] (also "AM", "DR", "DRAM"), [DE()], [DEzs()], [DREAM()], [DREAMzs()], [Twalk()] or [smcSampler()]
-#' * **Sampler settings:** [getPossibleSamplerTypes()], [applySettingsDefault()], [createProposalGenerator()]
-#' * **Output and diagnostics:** [summary()][summary.mcmcSampler], [plot()][plot.mcmcSampler], [getSample()], [tracePlot()], [marginalPlot()], [correlationPlot()], [gelmanDiagnostics()], [plotDiagnostic()], [MAP()], [getCredibleIntervals()]
-#' * **Combining runs:** [createMcmcSamplerList()], [createSmcSamplerList()], [mergeChains()]
-#' * **Model comparison:** [marginalLikelihood()], [DIC()], [WAIC()]
-#' * **Predictions and plots:** [getPredictiveIntervals()], [getPredictiveDistribution()], [plotTimeSeriesResults()], [plotTimeSeries()], [GOF()]
-#' * **Test densities and VSEM:** [testDensityNormal()], [testDensityBanana()], [testDensityMultiNormal()], [VSEM()]
+#'
+#' | Functions | What for |
+#' |:--|:--|
+#' | **Setup** | |
+#' | [createBayesianSetup()] | joins prior and likelihood |
+#' | [createLikelihood()], [checkBayesianSetup()] | likelihood; check setup |
+#' | [plotSensitivity()] | sensitivity analysis |
+#' | **Priors and likelihoods** | |
+#' | [createPrior()], [createUniformPrior()] | any prior; uniform prior |
+#' | [createBetaPrior()] | beta prior |
+#' | [createTruncatedNormalPrior()] | truncated normal prior |
+#' | [createPriorDensity()] | posterior as new prior |
+#' | [likelihoodIidNormal()], [likelihoodAR1()] | normal likelihoods |
+#' | **Samplers** | |
+#' | [runMCMC()] | run a sampler; overview |
+#' | [Metropolis()], [Twalk()], [smcSampler()] | algorithms and settings |
+#' | [DE()], [DEzs()], [DREAM()], [DREAMzs()] | algorithms and settings |
+#' | [applySettingsDefault()] | default settings |
+#' | [getPossibleSamplerTypes()] | sampler names |
+#' | [createProposalGenerator()] | Metropolis proposals |
+#' | **Output and diagnostics** | |
+#' | [summary()][summary.mcmcSampler], [plot()][plot.mcmcSampler] | summary and plot of a run |
+#' | [getSample()] | samples as matrix or coda |
+#' | [tracePlot()], [gelmanDiagnostics()] | convergence |
+#' | [plotDiagnostic()] | diagnostics over iterations |
+#' | [marginalPlot()], [correlationPlot()] | marginals and correlations |
+#' | [MAP()], [getCredibleIntervals()] | estimates and intervals |
+#' | [createMcmcSamplerList()] | combine MCMC runs |
+#' | [createSmcSamplerList()] | combine SMC runs |
+#' | [mergeChains()] | runs as one sample matrix |
+#' | **Model comparison** | |
+#' | [marginalLikelihood()], [DIC()], [WAIC()] | compare models |
+#' | **Predictions and plots** | |
+#' | [getPredictiveIntervals()] | intervals of predictions |
+#' | [getPredictiveDistribution()] | predictive distribution |
+#' | [plotTimeSeriesResults()], [plotTimeSeries()] | plot predictions |
+#' | [GOF()] | goodness of fit |
+#' | **Test densities and VSEM** | |
+#' | [testDensityNormal()], [testDensityBanana()] | test posteriors |
+#' | [testDensityMultiNormal()] | test posterior |
+#' | [VSEM()] | a simple vegetation model |
 #'
 #' For an introduction, run vignette("BayesianTools", package = "BayesianTools"); for the suggested citation, run citation("BayesianTools").
 #'

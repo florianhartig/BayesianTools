@@ -80,6 +80,32 @@ monitored and left to the user, e.g. with \code{\link{gelmanDiagnostics}}.
 Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here.
 }
 
+\section{Settings of DE, DEzs, DREAM and DREAMzs}{
+
+The proposal settings of the four differential-evolution samplers with their defaults in \code{\link{runMCMC}} ("-": the sampler does not have this setting). Settings with the same role can have different names (eps and eps.add, zUpdateFrequency and ZupdateFrequency). For blockUpdate, the table shows its first element (the type of block update) and its elements groupStart and groupIntervall; see the section on block updates in \code{\link{DE}}. The common settings (iterations, startValue, ...) are described in \code{\link{runMCMC}}.\tabular{llllll}{
+   Setting \tab DE \tab DEzs \tab DREAM \tab DREAMzs \tab Meaning \cr
+   \code{f} \tab -2.38 \tab 2.38 \tab 2.38 \tab 2.38 \tab jump scale \cr
+   \code{eps} \tab 0 \tab - \tab 0 \tab 0 \tab normal noise on the jump \cr
+   \code{eps.add} \tab - \tab 0 \tab - \tab - \tab as eps \cr
+   \code{eps.mult} \tab - \tab 0.2 \tab - \tab - \tab random factor on gamma \cr
+   \code{e} \tab - \tab - \tab 0.05 \tab 0.05 \tab random factor on the jump \cr
+   \code{pGamma1} \tab - \tab 0.1 \tab - \tab - \tab probability of gamma = 1 \cr
+   \code{DEpairs} \tab - \tab - \tab 2 \tab 2 \tab differences summed \cr
+   \code{pSnooker} \tab - \tab 0.1 \tab - \tab 0.1 \tab probability of snooker \cr
+   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab start of the archive Z (NULL: drawn from the prior) \cr
+   \code{zUpdateFrequency} \tab - \tab 1 \tab - \tab - \tab generations per Z update \cr
+   \code{ZupdateFrequency} \tab - \tab - \tab - \tab 10 \tab as zUpdateFrequency \cr
+   \code{nCR} \tab - \tab - \tab 3 \tab 3 \tab crossover values \cr
+   \code{pCRupdate} \tab - \tab - \tab TRUE \tab FALSE \tab adapt crossover \cr
+   \code{adaptation} \tab - \tab - \tab 0.2 \tab 0.2 \tab adaptation phase \cr
+   \code{updateInterval} \tab - \tab - \tab 10 \tab 10 \tab generations per CR update \cr
+   \code{discrete} \tab NULL \tab NULL \tab NULL \tab NULL \tab whole-number parameters \cr
+   \code{blockUpdate} \tab "none" \tab "none" \tab - \tab - \tab type of block update \cr
+   \code{groupStart} \tab 1000 \tab 1000 \tab - \tab - \tab start of block updates \cr
+   \code{groupIntervall} \tab 1000 \tab 1000 \tab - \tab - \tab generations per regrouping \cr
+}
+}
+
 \examples{
 library(BayesianTools)
 

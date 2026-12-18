@@ -178,3 +178,25 @@ messageOnce <- function(id, ...){
     message(...)
   }
 }
+
+
+# Tables of runMCMC settings for the help pages (#341, defaults are read from applySettingsDefault() so that they cannot drift).
+# samplers: sampler names, one column each (column header: the name, or the element name if given);
+# rows: named character vector, setting -> description; "blockUpdate$groupStart" or "blockUpdate$1" selects an element of a list setting
+# (shown as groupStart and blockUpdate).
+# Returns a markdown table; "-" marks a setting that the sampler does not have.
+docSettingsTable <- function(samplers, rows){
+  header <- if (is.null(names(samplers))) samplers else names(samplers)
+  cell <- function(sampler, setting){
+    x <- applySettingsDefault(sampler = sampler)
+    for (s in strsplit(setting, "$", fixed = TRUE)[[1]]) {
+      if (grepl("^[0-9]+$", s)) s <- as.integer(s) else if (!s %in% names(x)) return("-")
+      x <- x[[s]]
+    }
+    if (is.null(x)) "NULL" else paste(deparse(x), collapse = "")
+  }
+  lines <- sapply(names(rows), function(setting) paste("|", paste0("`", sub("^.*\\$", "", sub("\\$[0-9]+$", "", setting)), "`"), "|",
+                                                       paste(sapply(samplers, cell, setting = setting), collapse = " | "), "|", rows[[setting]], "|"))
+  paste(c("", paste("| Setting |", paste(header, collapse = " | "), "| Meaning |"),
+          paste0("|", paste(rep(":--", length(samplers) + 2), collapse = "|"), "|"), lines, ""), collapse = "\n")
+}

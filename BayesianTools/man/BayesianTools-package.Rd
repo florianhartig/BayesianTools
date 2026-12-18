@@ -13,18 +13,48 @@ The two central functions are \code{\link[=createBayesianSetup]{createBayesianSe
 
 \figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it. Convergence is checked with tracePlot() and gelmanDiagnostics(); if the run has not converged, runMCMC(output) continues it. The output is used for summaries (summary(), plot(), getSample()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
 
-The main functions by task (for all functions, see the index of the help pages):
-\itemize{
-\item \strong{Setup:} \code{\link[=createBayesianSetup]{createBayesianSetup()}}, \code{\link[=createLikelihood]{createLikelihood()}}, \code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}}, \code{\link[=likelihoodAR1]{likelihoodAR1()}}, \code{\link[=checkBayesianSetup]{checkBayesianSetup()}}, \code{\link[=plotSensitivity]{plotSensitivity()}}
-\item \strong{Priors:} \code{\link[=createPrior]{createPrior()}}, \code{\link[=createUniformPrior]{createUniformPrior()}}, \code{\link[=createBetaPrior]{createBetaPrior()}}, \code{\link[=createTruncatedNormalPrior]{createTruncatedNormalPrior()}}, \code{\link[=createPriorDensity]{createPriorDensity()}}
-\item \strong{Samplers:} \code{\link[=runMCMC]{runMCMC()}} with \code{\link[=Metropolis]{Metropolis()}} (also "AM", "DR", "DRAM"), \code{\link[=DE]{DE()}}, \code{\link[=DEzs]{DEzs()}}, \code{\link[=DREAM]{DREAM()}}, \code{\link[=DREAMzs]{DREAMzs()}}, \code{\link[=Twalk]{Twalk()}} or \code{\link[=smcSampler]{smcSampler()}}
-\item \strong{Sampler settings:} \code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}}, \code{\link[=applySettingsDefault]{applySettingsDefault()}}, \code{\link[=createProposalGenerator]{createProposalGenerator()}}
-\item \strong{Output and diagnostics:} \link[=summary.mcmcSampler]{summary()}, \link[=plot.mcmcSampler]{plot()}, \code{\link[=getSample]{getSample()}}, \code{\link[=tracePlot]{tracePlot()}}, \code{\link[=marginalPlot]{marginalPlot()}}, \code{\link[=correlationPlot]{correlationPlot()}}, \code{\link[=gelmanDiagnostics]{gelmanDiagnostics()}}, \code{\link[=plotDiagnostic]{plotDiagnostic()}}, \code{\link[=MAP]{MAP()}}, \code{\link[=getCredibleIntervals]{getCredibleIntervals()}}
-\item \strong{Combining runs:} \code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}}, \code{\link[=createSmcSamplerList]{createSmcSamplerList()}}, \code{\link[=mergeChains]{mergeChains()}}
-\item \strong{Model comparison:} \code{\link[=marginalLikelihood]{marginalLikelihood()}}, \code{\link[=DIC]{DIC()}}, \code{\link[=WAIC]{WAIC()}}
-\item \strong{Predictions and plots:} \code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}}, \code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}}, \code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}, \code{\link[=plotTimeSeries]{plotTimeSeries()}}, \code{\link[=GOF]{GOF()}}
-\item \strong{Test densities and VSEM:} \code{\link[=testDensityNormal]{testDensityNormal()}}, \code{\link[=testDensityBanana]{testDensityBanana()}}, \code{\link[=testDensityMultiNormal]{testDensityMultiNormal()}}, \code{\link[=VSEM]{VSEM()}}
+The main functions by task (for all functions, see the index of the help pages):\tabular{ll}{
+   Functions \tab What for \cr
+   \strong{Setup} \tab  \cr
+   \code{\link[=createBayesianSetup]{createBayesianSetup()}} \tab joins prior and likelihood \cr
+   \code{\link[=createLikelihood]{createLikelihood()}}, \code{\link[=checkBayesianSetup]{checkBayesianSetup()}} \tab likelihood; check setup \cr
+   \code{\link[=plotSensitivity]{plotSensitivity()}} \tab sensitivity analysis \cr
+   \strong{Priors and likelihoods} \tab  \cr
+   \code{\link[=createPrior]{createPrior()}}, \code{\link[=createUniformPrior]{createUniformPrior()}} \tab any prior; uniform prior \cr
+   \code{\link[=createBetaPrior]{createBetaPrior()}} \tab beta prior \cr
+   \code{\link[=createTruncatedNormalPrior]{createTruncatedNormalPrior()}} \tab truncated normal prior \cr
+   \code{\link[=createPriorDensity]{createPriorDensity()}} \tab posterior as new prior \cr
+   \code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}}, \code{\link[=likelihoodAR1]{likelihoodAR1()}} \tab normal likelihoods \cr
+   \strong{Samplers} \tab  \cr
+   \code{\link[=runMCMC]{runMCMC()}} \tab run a sampler; overview \cr
+   \code{\link[=Metropolis]{Metropolis()}}, \code{\link[=Twalk]{Twalk()}}, \code{\link[=smcSampler]{smcSampler()}} \tab algorithms and settings \cr
+   \code{\link[=DE]{DE()}}, \code{\link[=DEzs]{DEzs()}}, \code{\link[=DREAM]{DREAM()}}, \code{\link[=DREAMzs]{DREAMzs()}} \tab algorithms and settings \cr
+   \code{\link[=applySettingsDefault]{applySettingsDefault()}} \tab default settings \cr
+   \code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}} \tab sampler names \cr
+   \code{\link[=createProposalGenerator]{createProposalGenerator()}} \tab Metropolis proposals \cr
+   \strong{Output and diagnostics} \tab  \cr
+   \link[=summary.mcmcSampler]{summary()}, \link[=plot.mcmcSampler]{plot()} \tab summary and plot of a run \cr
+   \code{\link[=getSample]{getSample()}} \tab samples as matrix or coda \cr
+   \code{\link[=tracePlot]{tracePlot()}}, \code{\link[=gelmanDiagnostics]{gelmanDiagnostics()}} \tab convergence \cr
+   \code{\link[=plotDiagnostic]{plotDiagnostic()}} \tab diagnostics over iterations \cr
+   \code{\link[=marginalPlot]{marginalPlot()}}, \code{\link[=correlationPlot]{correlationPlot()}} \tab marginals and correlations \cr
+   \code{\link[=MAP]{MAP()}}, \code{\link[=getCredibleIntervals]{getCredibleIntervals()}} \tab estimates and intervals \cr
+   \code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}} \tab combine MCMC runs \cr
+   \code{\link[=createSmcSamplerList]{createSmcSamplerList()}} \tab combine SMC runs \cr
+   \code{\link[=mergeChains]{mergeChains()}} \tab runs as one sample matrix \cr
+   \strong{Model comparison} \tab  \cr
+   \code{\link[=marginalLikelihood]{marginalLikelihood()}}, \code{\link[=DIC]{DIC()}}, \code{\link[=WAIC]{WAIC()}} \tab compare models \cr
+   \strong{Predictions and plots} \tab  \cr
+   \code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}} \tab intervals of predictions \cr
+   \code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}} \tab predictive distribution \cr
+   \code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}, \code{\link[=plotTimeSeries]{plotTimeSeries()}} \tab plot predictions \cr
+   \code{\link[=GOF]{GOF()}} \tab goodness of fit \cr
+   \strong{Test densities and VSEM} \tab  \cr
+   \code{\link[=testDensityNormal]{testDensityNormal()}}, \code{\link[=testDensityBanana]{testDensityBanana()}} \tab test posteriors \cr
+   \code{\link[=testDensityMultiNormal]{testDensityMultiNormal()}} \tab test posterior \cr
+   \code{\link[=VSEM]{VSEM()}} \tab a simple vegetation model \cr
 }
+
 
 For an introduction, run vignette("BayesianTools", package = "BayesianTools"); for the suggested citation, run citation("BayesianTools").
 

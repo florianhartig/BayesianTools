@@ -12,7 +12,7 @@
 #' @param eps standard deviation of a normal term added to each updated parameter of the proposal
 #' @param e the jump in each updated parameter is multiplied by 1 + u, with u drawn from U(-e, e) (Vrugt et al. 2009)
 #' @param discrete parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Snooker updates move only the continuous parameters. Start values (and Z) must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.
-#' @param pCRupdate logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (default FALSE; see the section on the adaptation phase)
+#' @param pCRupdate logical, if TRUE, the crossover probabilities are adapted during the adaptation phase (see the section on the adaptation phase)
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param adaptation number of iterations, or if < 1 fraction of the iterations, at the start of the run during which the crossover probabilities are adapted and outlier chains are replaced (see the section on the adaptation phase)
@@ -35,6 +35,7 @@
 #' Parallel evaluation of the proposals works as in \code{\link{DEzs}}.
 #'
 #' Instead of a bayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAMzs; without a new adaptation phase). By default (pCRupdate = FALSE), the adaptation phase of DREAMzs only replaces outlier chains.
+#' @inheritSection DE Settings of DE, DEzs, DREAM and DREAMzs
 #' @inheritSection DREAM Adaptation phase
 #' @inheritSection DREAM Differences to the original algorithm
 #' @example /inst/examples/DREAMzsHelp.R

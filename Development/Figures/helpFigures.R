@@ -383,7 +383,7 @@ par(mfrow = c(1, 2), mar = c(0, 0, 2, 0))
 for (ext in c(FALSE, TRUE)) {
   plot(NA, xlim = c(0, 10), ylim = c(0, 4), axes = FALSE, xlab = "", ylab = "")
   title(if (ext) "parallel = \"external\"" else "parallel = TRUE, \"auto\" or number of cores", font.main = 1, cex.main = 0.95)
-  box2(1.6, 2, "population sampler\n(DEzs, DREAMzs, SMC)\nproposes a matrix,\none row per\nparameter vector", w = 3.2, h = 2, fill = fillMain)
+  box2(1.6, 2, "population sampler\n(DEzs, DREAMzs\nor SMC) proposes\na matrix, one row\nper parameter\nvector", w = 3.2, h = 2, fill = fillMain)
   if (!ext) {
     for (k in 1:3) {
       y <- 3.3 - (k - 1) * 1.3

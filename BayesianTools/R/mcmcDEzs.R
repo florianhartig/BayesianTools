@@ -7,7 +7,7 @@
 #' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DEzs")
 #' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that samples a start population. Default: 3 internal chains. As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
 #' @param Z starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.
-#' @param zUpdateFrequency number of generations after which the current population is added to Z (default 1, also during the burn-in)
+#' @param zUpdateFrequency number of generations after which the current population is added to Z (also during the burn-in)
 #' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.
 #' @param pSnooker probability of a snooker update instead of a normal DE proposal
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
@@ -31,6 +31,7 @@
 #' In each generation, every internal chain i proposes x_i + gamma * (z_a - z_b) + eps.add * N(0, 1), where z_a and z_b are two randomly chosen rows of Z (figure, second panel). With probability pSnooker, the snooker update is used instead (third panel): a third row z of Z defines the line through x_i and z, the difference z_a - z_b is projected on this line, and the proposal moves along the line by this projection times a factor drawn from U(1.2, 2.2); the acceptance probability contains the corresponding correction. After every zUpdateFrequency generations, the current population is appended to Z.
 #'
 #' Without parallel computing, the internal chains are updated one after the other, and each proposal is evaluated on its own. With parallel = TRUE (or a number of cores) or "external", all proposals of a generation are created first and evaluated as one matrix, so that the likelihood can be evaluated in parallel (see \code{\link{createBayesianSetup}}); with block updates, the block is then drawn once per generation for all internal chains. Snooker updates are restricted to the selected block.
+#' @inheritSection DE Settings of DE, DEzs, DREAM and DREAMzs
 #' @inheritSection DE Block updates
 DEzs <- function(bayesianSetup, 
                     settings = list(iterations=10000, 

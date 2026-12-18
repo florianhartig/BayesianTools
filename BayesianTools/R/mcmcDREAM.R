@@ -27,6 +27,7 @@
 #' @details In each generation, every internal chain i selects the parameters to change with its crossover value CR and proposes, in these parameters, x_i + (1 + U(-e, e)) * gamma * (sum of DEpairs differences x_a - x_b of other internal chains) + eps * N(0, 1); see the fourth panel of the figure in \code{\link{DE}}. The chains are updated one after the other, and each proposal is evaluated on its own, so a parallelized BayesianSetup speeds up only the evaluation of the start population; for parallel sampling, use \code{\link{DREAMzs}}.
 #'
 #' Instead of a bayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAM; without a new adaptation phase).
+#' @inheritSection DE Settings of DE, DEzs, DREAM and DREAMzs
 #' @section Adaptation phase:
 #' During the adaptation phase, DREAM runs two mechanisms to enhance the sampler's efficiency.
 #' First, if pCRupdate = TRUE, the distribution of crossover values is tuned to favor large jumps in the parameter space.

@@ -53,10 +53,10 @@ In each iteration, one of the two walkers, chosen at random, proposes one of fou
 
 \tabular{lll}{
 \strong{Move (setting)} \tab \strong{Default probability} \tab \strong{Proposal} \cr
-walk (Pwalk) \tab 0.4918 \tab near the moving walker, each coordinate of the difference to the other walker scaled separately (aw) \cr
+walk (Pwalk) \tab 0.4918 \tab near the moving walker (aw) \cr
 traverse (Ptrav) \tab 0.4918 \tab beyond the other walker (at) \cr
 blow (Pblow) \tab 0.0082 \tab normal around the other walker \cr
-hop \tab 1 - the others = 0.0082 \tab normal around the moving walker
+hop \tab the rest, 0.0082 \tab normal around the moving walker
 }
 
 Each move changes only a random subset of the parameters (see pn1). The standard deviation of the blow move is the largest distance of the two walkers in the changed parameters, that of the hop move a third of it. The proposal is accepted with the Metropolis-Hastings ratio of Christen & Fox (2010).
