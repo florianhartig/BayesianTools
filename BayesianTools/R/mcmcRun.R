@@ -455,7 +455,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
     # defaults are taken from smcSampler, so that both stay identical
     # defaults must be literals; the deprecated arguments are not added
     defaultSettings = c(lapply(formals(smcSampler)[setdiff(names(formals(smcSampler)), c("bayesianSetup", "iterations", "resampling"))], eval),
-                        list(message = TRUE, currentChain = 1))
+                        list(currentChain = 1))
   }
   
 

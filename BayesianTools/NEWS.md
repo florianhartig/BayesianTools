@@ -14,7 +14,7 @@ Changed default: burn-in is discarded (#328)
 
 Progress bar (#324)
 
-- The MCMC samplers show a progress bar with estimated remaining time; logs of non-interactive runs (e.g. Rscript) no longer contain carriage returns.
+- The MCMC samplers show a progress bar with estimated remaining time, smcSampler() one over the temperature (0 to 1); logs of non-interactive runs (e.g. Rscript) no longer contain carriage returns.
 
 Bugfixes
 

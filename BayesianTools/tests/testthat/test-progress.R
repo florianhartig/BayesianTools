@@ -12,6 +12,9 @@ test_that("progress output has no carriage returns when not live", {
     expect_false(any(grepl("[\r\b]", out)), info = s)
   }
   expect_silent(runMCMC(bs, "DEzs", list(iterations = 600, message = FALSE)))
+  out <- capture.output(runMCMC(bs, "SMC", list(initialParticles = 200)))
+  expect_equal(sum(grepl("^SMC \\[=+\\] temperature 1, step", out)), 1)
+  expect_silent(runMCMC(bs, "SMC", list(initialParticles = 200, message = FALSE)))
 })
 
 test_that("progress output is redrawn with \\r when live", {
