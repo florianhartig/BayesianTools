@@ -161,3 +161,13 @@ test_that("prior density returning NA gives -Inf with a warning", {
   expect_warning(d <- p$density(c(0.5, 0.5)), "NA or NaN")
   expect_equal(d, -Inf)
 })
+
+test_that("createPriorDensity works for identical parameters in the sample (eps on the diagonal)", {
+  set.seed(1)
+  a <- rnorm(500)
+  pd <- createPriorDensity(cbind(a = a, b = a), lower = c(-10, -10), upper = c(10, 10))
+  expect_true(is.finite(pd$density(c(0, 0))))
+  expect_equal(dim(pd$sampler(3)), c(3, 2))
+  pdLarge <- createPriorDensity(cbind(a = 1e4 * a, b = 1e4 * a), lower = c(-1e5, -1e5), upper = c(1e5, 1e5))
+  expect_true(is.finite(pdLarge$density(c(0, 0))))
+})

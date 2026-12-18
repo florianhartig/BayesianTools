@@ -297,7 +297,7 @@ getPriorLength <- function(...){
 #' @export
 #' @param sampler an object of class BayesianOutput or a matrix 
 #' @param method method to generate prior - default and currently only option is multivariate
-#' @param eps a small number that is added to every entry of the covariance matrix of the sample (variances and covariances) before it is used, intended to avoid a numerically singular covariance matrix
+#' @param eps a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample
 #' @param lower vector with lower bounds of parameter for the new prior, independent of the input sample
 #' @param upper vector with upper bounds of parameter for the new prior, independent of the input sample
 #' @param best vector with "best" values of parameter for the new prior, independent of the input sample
@@ -329,6 +329,7 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
   if(method == "multivariate"){
     nPars = ncol(x)
     covar = cov(x) * scaling^2
+    covar = covar + diag(eps * pmax(diag(covar), 1), nPars) # on the diagonal only and relative to large variances, so that a singular covariance becomes positive definite
     mean = apply(x, 2, mean)
     getPriorLength(mean, lower, upper) # checks the lengths of lower / upper
     if(!is.null(lower)) lower = rep(lower, length.out = nPars)
@@ -337,12 +338,12 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
     if(is.null(upper)) upper = rep(Inf, length = length(mean))
     
     density = function(par){
-      dens = tmvtnorm::dtmvnorm(x = par, mean = mean, sigma = covar + eps, log = T, lower = lower, upper = upper)
+      dens = tmvtnorm::dtmvnorm(x = par, mean = mean, sigma = covar, log = T, lower = lower, upper = upper)
       return(dens)
     }
     
     sampler = function(n=1){
-      par <- tmvtnorm::rtmvnorm(n = n, mean = mean, sigma = covar + eps, lower = lower, upper = upper, algorithm = "rejection")
+      par <- tmvtnorm::rtmvnorm(n = n, mean = mean, sigma = covar, lower = lower, upper = upper, algorithm = "rejection")
       if (n == 1) par = as.vector(par)
       return(par)
     }

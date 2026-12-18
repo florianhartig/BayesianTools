@@ -20,7 +20,7 @@ createPriorDensity(
 
 \item{method}{method to generate prior - default and currently only option is multivariate}
 
-\item{eps}{a small number that is added to every entry of the covariance matrix of the sample (variances and covariances) before it is used, intended to avoid a numerically singular covariance matrix}
+\item{eps}{a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample}
 
 \item{lower}{vector with lower bounds of parameter for the new prior, independent of the input sample}
 
