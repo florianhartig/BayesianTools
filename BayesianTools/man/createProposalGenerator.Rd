@@ -31,7 +31,7 @@ createProposalGenerator(
 
 \item{message}{logical, print the proposal generator after creating it}
 
-\item{method}{method for the decomposition of the covariance matrix used to draw the normal proposals: "chol" (default), "eigen" or "svd"; NULL draws with mvtnorm::rmvnorm}
+\item{method}{method for the decomposition of the covariance matrix used to draw the normal proposals: "chol" (default), "eigen" or "svd"; NULL draws with rmvnorm() of the package mvtnorm}
 
 \item{scalingFactor}{scaling factor for the proposals: the normal draw is multiplied by scalingFactor / sqrt(n), n = number of parameters changed (with otherDistribution and otherDistributionScaled = FALSE: the number of other parameters).}
 }

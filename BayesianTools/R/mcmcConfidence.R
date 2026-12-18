@@ -68,7 +68,7 @@ thinParMatrix <- function(parMatrix, numSamples){
 #' @param model model / function to calculate predictions. Outcome should be a vector
 #' @param numSamples maximum number of parameter vectors used, see Details
 #' @param quantiles quantiles to calculate
-#' @param error function with signature f(mean, par) that generates observations with error (stochasticity as assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals
+#' @param error a function f(mean, par) that generates observations with error (stochasticity as assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals
 #' @details The credible interval shows the uncertainty of the model predictions that comes from the uncertainty of the parameters. The predictive interval (calculated only if error is given) adds the observation error simulated by error and should contain about the given fraction of new observations.
 #'
 #' \figure{predictiveIntervals.png}{A linear regression with observations, the posterior mean prediction, a narrow credible interval from the parameter uncertainty and a wider predictive interval that adds the observation error.}

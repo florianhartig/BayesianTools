@@ -26,7 +26,7 @@ Samples the posterior of a BayesianSetup with one of the MCMC samplers of the pa
    "AM" \tab adapt = TRUE: covariance adapted \tab rarely \tab no \cr
    "DR" \tab DRlevels = 2: smaller 2nd try \tab rarely \tab no \cr
    "DRAM" \tab adapt = TRUE, DRlevels = 2 \tab rarely \tab no \cr
-   "DE" \tab difference of two chains \tab gamma = 0.98 every 10th generation (f < 0) \tab no \cr
+   "DE" \tab difference of two chains \tab gamma = 0.98 at times (f < 0) \tab no \cr
    "DEzs" \tab difference of two past states \tab gamma = 1 (pGamma1), snooker \tab yes \cr
    "DREAM" \tab as DE, subset of parameters \tab gamma = 1 (probability 0.2) \tab no \cr
    "DREAMzs" \tab as DEzs, subset of parameters \tab gamma = 1 (0.2), snooker \tab yes \cr

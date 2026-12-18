@@ -16,7 +16,7 @@ createPriorDensity(
 )
 }
 \arguments{
-\item{sampler}{an object of class BayesianOutput or a matrix}
+\item{sampler}{an object of class bayesianOutput or a matrix}
 
 \item{method}{method to generate prior - default and currently only option is multivariate}
 

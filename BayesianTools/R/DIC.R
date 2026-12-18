@@ -36,7 +36,7 @@
 #' @author Florian Hartig
 #' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList) 
 #' @param ... further arguments passed to \code{\link{getSample}}; whichParameters is ignored, because the likelihood needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
-#' @references Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. Journal of the Royal Statistical Society B, 64, 583-639. \doi{10.1111/1467-9868.00353}
+#' @references Spiegelhalter, D. J., Best, N. G., Carlin, B. P. & van der Linde, A. (2002). Bayesian measures of model complexity and fit. Journal of the Royal Statistical Society: Series B, 64, 583-639. \doi{10.1111/1467-9868.00353}
 #'
 #' Ando, T. (2007). Bayesian predictive information criterion for the evaluation of hierarchical Bayesian and empirical Bayes models. Biometrika, 94, 443-458. \doi{10.1093/biomet/asm017}
 #'

@@ -68,7 +68,7 @@ This session information includes the version number of R and all loaded package
 
 The central object in the `BT` package is the `BayesianSetup`. This class contains the information about the model to be fit (likelihood), and the priors for the model parameters.
 
-The `createBayesianSetup` function generates a `BayesianSetup` object. The function requires a log-likelihood and a log-prior (optional) as arguments. It then automatically creates the posterior and various convenience functions for the samplers.
+The `createBayesianSetup` function generates a `BayesianSetup` object. The function requires a log likelihood and a log prior (optional) as arguments. It then automatically creates the posterior and various convenience functions for the samplers.
 
 Advantages of the `BayesianSetup` include 
 
@@ -130,7 +130,7 @@ par(opar)
 
 ## Convergence checks for MCMCs
 
-Before interpreting the results, MCMCs should be checked for convergence. We recommend the Gelman-Rubin convergence diagnostics,which are the standard used in most publications. The Gelman-Rubin diagnostics requires running multiple MCMCs (we recommend 3-5).
+Before interpreting the results, MCMCs should be checked for convergence. We recommend the Gelman-Rubin convergence diagnostics, which are the standard used in most publications. The Gelman-Rubin diagnostics requires running multiple MCMCs (we recommend 3-5).
 
 For all samplers, you can conveniently perform multiple runs using the `nrChains` argument. Alternatively, for runtime reasons, you can combine the results of three independent `runMCMC()` runs with `nrChains = 1` using `createMcmcSamplerList()`
 
@@ -218,7 +218,7 @@ bayesianSetup = createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper 
 
 ### Parallelization of the likelihood evaluations
 
-Likelihoods are often costly to compute. If this is the case for you, you should think about parallelization possibilities. The samplers SMC, DEzs and DREAMzs can evaluate the proposals of all particles or internal chains at once, as a matrix with one parameter vector per row; the argument `parallel` of `createBayesianSetup()` determines how the rows of this matrix are evaluated in parallel (figure). The other samplers (Metropolis, DE and DREAM apart from their start population, Twalk) evaluate one parameter vector at a time and do not profit from it. Parallelization can also be used through the BayesianSetup with the functions of the sensitivity package. For the options of `parallel` and `parallelOptions`, see `?createBayesianSetup` (section "Parallelization").
+Likelihoods are often costly to compute. If this is the case for you, you should think about parallelization possibilities. Only the samplers SMC, DEzs and DREAMzs evaluate their proposals as a matrix whose rows are evaluated in parallel as set by the argument `parallel` of `createBayesianSetup()` (figure; for the samplers and the options of `parallel` and `parallelOptions`, see the Details of `?createBayesianSetup`, Parallelization). Parallelization can also be used through the BayesianSetup with the functions of the sensitivity package.
 
 ```{r, echo = FALSE, out.width = "100%", fig.cap = "Parallel evaluation of the likelihood. Left, parallel = TRUE, 'auto' or a number of cores: the rows of the proposal matrix are distributed to the workers of an R cluster. Right, parallel = 'external': the whole matrix is passed to the likelihood, which runs the rows in parallel itself. See ?createBayesianSetup."}
 knitr::include_graphics("../man/figures/parallelOptions.png")
@@ -230,11 +230,12 @@ In-built parallelizing is the easiest way to use parallel computing: set `parall
 
 #### 2. External parallelization
 
-The second option is to use external parallelization. Here, parallelization is attempted in the user-defined likelihood function. To use external parallelization, set `parallel = "external"`; the likelihood function must then take a matrix of proposals (one row per proposal, one column per parameter) and return a vector of likelihood values, and it must also accept a single parameter vector, because the samplers listed above and functions such as `DIC()` pass single vectors. This is the most likely option to use if you have a complicated setup (file I/O, HPC cluster) that cannot be treated with the standard R parallelization. In simple terms, using external parallelization involves the following steps
+The second option is to use external parallelization. Here, parallelization is attempted in the user-defined likelihood function. To use external parallelization, set `parallel = "external"`; the likelihood function must then take a matrix of proposals (one row per proposal, one column per parameter) and return a vector of likelihood values, and it must also accept a single parameter vector, because some samplers and functions such as `DIC()` pass single vectors. This is the most likely option to use if you have a complicated setup (file I/O, HPC cluster) that cannot be treated with the standard R parallelization. In simple terms, using external parallelization involves the following steps
 
 ```{r, eval = FALSE}
 ## Definition of likelihood function
 likelihood <- function(matrix){
+	# A single parameter vector may also arrive: if (is.vector(matrix)) matrix <- matrix(matrix, nrow = 1)
 	# Calculate likelihood in parallel
 	# Return vector of likelihood values
 }
@@ -263,7 +264,7 @@ bayesianSetup <- createBayesianSetup(likelihood, parallel = n, lower = -5, upper
 out <- runMCMC(bayesianSetup, settings = list(iterations = 1000, startValue = n))
 ```
 
-In the second case, you want to parallelize n internal chains on n cores with an external parallelized likelihood function. As in the previous case, DEzs, DREAMzs and SMC samplers can be parallelized this way.
+In the second case, you want to parallelize n internal chains on n cores with an external parallelized likelihood function. This works for the same samplers as in the previous case.
 
 ```{r, eval = FALSE}
 ### Create cluster with n cores
@@ -339,7 +340,7 @@ out <- parallel::parLapply(cl, 1:n, fun = function(X, bayesianSetup, settings) r
 out <- createMcmcSamplerList(out)
 ```
 
-\*\* Note: Even though parallelization can significantly reduce the computation time, it is not always useful because of the so-called communication overhead (computational time for distributing and retrieving information from the parallel cores). For models with low computational cost, this procedure may take more time than the actual evaluation of the likelihood. If in doubt, do a small run-time comparison before starting your large sampling. \*\*
+**Note: Even though parallelization can significantly reduce the computation time, it is not always useful because of the so-called communication overhead (computational time for distributing and retrieving information from the parallel cores). For models with low computational cost, this procedure may take more time than the actual evaluation of the likelihood. If in doubt, do a small run-time comparison before starting your large sampling.**
 
 ## Reference on creating priors
 
@@ -475,7 +476,7 @@ plot(out)
 
 #### Standard MCMC, prior optimization, delayed rejection
 
-Although rejection is an essential step in an MCMC algorithm, it can also mean that the proposal distribution is (locally) poorly tuned to the target distribution. In a delayed rejection (DR) sampler, a second (or third, etc.) proposal is made before rejection. This proposal is usually drawn from a different distribution, allowing for greater flexibility of the sampler. In the `BayesianTools` package, the number of delayed rejection steps and the scaling of the proposals can be specified. \*\* Note that the current version supports at most `DRlevels = 2`, i.e. one delayed rejection step. \*\*
+Although rejection is an essential step in an MCMC algorithm, it can also mean that the proposal distribution is (locally) poorly tuned to the target distribution. In a delayed rejection (DR) sampler, a second (or third, etc.) proposal is made before rejection. This proposal is usually drawn from a different distribution, allowing for greater flexibility of the sampler. In the `BayesianTools` package, the number of delayed rejection steps and the scaling of the proposals can be specified. **Note that the current version supports at most `DRlevels = 2`, i.e. one delayed rejection step.**
 
 References: Green, Peter J., and Antonietta Mira. "Delayed rejection in reversible jump Metropolis-Hastings." Biometrika (2001): 1035-1053.
 
@@ -501,7 +502,7 @@ plot(out)
 
 To reduce the dimensions of the target function, a Metropolis-within-Gibbs sampler can be run with the `BayesianTools` package. This means that only a subset of the parameter vector is updated in each iteration. In the example below, at most two (of the three) parameters are updated at each step, and it is twice as likely to vary one as to vary two.
 
-\*\* Note that Gibbs updating cannot be combined with delayed rejection (`DRlevels = 2`). \*\*
+**Note that Gibbs updating cannot be combined with delayed rejection (`DRlevels = 2`).**
 
 ```{r, results = 'hide', eval = F}
 settings <- list(iterations = iter, adapt = F, DRlevels = 1, gibbsProbabilities = c(1,0.5,0), temperingFunction = NULL, optimize = T,  message = FALSE)
@@ -713,7 +714,7 @@ DIC(out2)$DIC
 
 ### Model Comparison via WAIC
 
-The Watanabe-Akaike Information Criterion is another criterion for model comparison. To compute the WAIC, the model must implement a log-likelihood density that allows the log-likelihood to be computed pointwise (the likelihood functions require a "sum" argument that determines whether the summed log-likelihood should be returned). It can be obtained via
+The Watanabe-Akaike Information Criterion is another criterion for model comparison. To compute the WAIC, the model must implement a log likelihood density that allows the log likelihood to be computed pointwise (the likelihood functions require a "sum" argument that determines whether the summed log likelihood should be returned). It can be obtained via
 
 ```{r}
 # This will not work, since likelihood1 has no sum argument

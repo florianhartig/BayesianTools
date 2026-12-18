@@ -1,6 +1,6 @@
 # Creates the conceptual figures of the help pages in BayesianTools/man/figures (issue #341).
 # Run from the repository root: Rscript Development/Figures/helpFigures.R
-# Base R graphics, plus MASS::mvrnorm and coda::gelman.diag; seed below. Alt texts that quote computed values (psrf in R/diagnosticsGelman.R, ML in R/marginalLikelihood.R) must be updated if the figures change. Last run with R 4.6.2 on Windows (font rendering may differ on other platforms).
+# Base R graphics, plus MASS::mvrnorm and coda::gelman.diag; seed below. Alt texts that quote computed values (psrf in R/diagnosticsGelman.R, ML in R/marginalLikelihood.R) and the vignette captions that quote them (vignettes/BayesianTools.Rmd) must be updated if the figures change. Last run with R 4.6.2 on Windows (font rendering may differ on other platforms).
 
 set.seed(341)
 

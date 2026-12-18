@@ -18,17 +18,17 @@ Twalk(
 
 \item{iterations}{number of samples, summed over both walkers: the sampler runs iterations / 2 steps; in each, one randomly chosen walker proposes a move (one posterior evaluation), and both walkers are recorded}
 
-\item{at}{parameter of the traverse move (default 6)}
+\item{at}{parameter of the traverse move}
 
-\item{aw}{parameter of the walk move (default 1.5)}
+\item{aw}{parameter of the walk move}
 
 \item{pn1}{probability with which each parameter is changed in a move; default (NULL): min(d, 4) / d for d parameters, i.e. on average at most 4 parameters are changed}
 
-\item{Ptrav}{probability of traverse moves, default 0.4918}
+\item{Ptrav}{probability of traverse moves}
 
-\item{Pwalk}{probability of walk moves, default 0.4918}
+\item{Pwalk}{probability of walk moves}
 
-\item{Pblow}{probability of blow moves, default 0.0082}
+\item{Pblow}{probability of blow moves}
 
 \item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.}
 
@@ -52,16 +52,16 @@ Samples the posterior with the t-walk of Christen & Fox (2010). The sampler runs
 In each iteration, one of the two walkers, chosen at random, proposes one of four moves (figure), with the probabilities given in the settings:
 
 \tabular{lll}{
-\strong{Move (setting)} \tab \strong{Default probability} \tab \strong{Proposal} \cr
-walk (Pwalk) \tab 0.4918 \tab near the moving walker (aw) \cr
-traverse (Ptrav) \tab 0.4918 \tab beyond the other walker (at) \cr
+\strong{Move (setting)} \tab \strong{Default probability} \tab \strong{Proposal (default setting)} \cr
+walk (Pwalk) \tab 0.4918 \tab near the moving walker (aw = 1.5) \cr
+traverse (Ptrav) \tab 0.4918 \tab beyond the other walker (at = 6) \cr
 blow (Pblow) \tab 0.0082 \tab normal around the other walker \cr
 hop \tab the rest, 0.0082 \tab normal around the moving walker
 }
 
 Each move changes only a random subset of the parameters (see pn1). The standard deviation of the blow move is the largest distance of the two walkers in the changed parameters, that of the hop move a third of it. The proposal is accepted with the Metropolis-Hastings ratio of Christen & Fox (2010).
 
-Each proposal is evaluated on its own, so a parallelized BayesianSetup does not speed up the sampler. Twalk does not support discrete parameters (see \code{\link{runMCMC}}).
+Twalk does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}) and does not support discrete parameters (see \code{\link{runMCMC}}).
 }
 \references{
 Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}

@@ -24,9 +24,9 @@
 #' @references Vrugt, J. A., ter Braak, C. J. F., Diks, C. G. H., Robinson, B. A., Hyman, J. M. & Higdon, D. (2009). Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling. International Journal of Nonlinear Sciences and Numerical Simulation, 10, 273-290. \doi{10.1515/IJNSNS.2009.10.3.273}
 #'
 #' Vrugt, J. A. (2016). Markov chain Monte Carlo simulation using the DREAM software package: Theory, concepts, and MATLAB implementation. Environmental Modelling & Software, 75, 273-316. \doi{10.1016/j.envsoft.2015.08.013}
-#' @details In each generation, every internal chain i selects the parameters to change with its crossover value CR and proposes, in these parameters, x_i + (1 + U(-e, e)) * gamma * (sum of DEpairs differences x_a - x_b of other internal chains) + eps * N(0, 1); see the fourth panel of the figure in \code{\link{DE}}. The chains are updated one after the other, and each proposal is evaluated on its own, so a parallelized BayesianSetup speeds up only the evaluation of the start population; for parallel sampling, use \code{\link{DREAMzs}}.
+#' @details In each generation, every internal chain i selects the parameters to change with its crossover value CR and proposes, in these parameters, x_i + (1 + U(-e, e)) * gamma * (sum of DEpairs differences x_a - x_b of other internal chains) + eps * N(0, 1); see the fourth panel of the figure in \code{\link{DE}}. The chains are updated one after the other, so DREAM does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}).
 #'
-#' Instead of a bayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAM; without a new adaptation phase).
+#' Instead of a BayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAM; without a new adaptation phase).
 #' @inheritSection DE Settings of DE, DEzs, DREAM and DREAMzs
 #' @section Adaptation phase:
 #' During the adaptation phase, DREAM runs two mechanisms to enhance the sampler's efficiency.

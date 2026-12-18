@@ -34,7 +34,7 @@
 #'
 #' Parallel evaluation of the proposals works as in \code{\link{DEzs}}.
 #'
-#' Instead of a bayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAMzs; without a new adaptation phase). By default (pCRupdate = FALSE), the adaptation phase of DREAMzs only replaces outlier chains.
+#' Instead of a BayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAMzs; without a new adaptation phase). By default (pCRupdate = FALSE), the adaptation phase of DREAMzs only replaces outlier chains.
 #' @inheritSection DE Settings of DE, DEzs, DREAM and DREAMzs
 #' @inheritSection DREAM Adaptation phase
 #' @inheritSection DREAM Differences to the original algorithm

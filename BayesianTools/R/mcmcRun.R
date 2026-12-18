@@ -13,7 +13,7 @@
 #' | "AM" | adapt = `r applySettingsDefault(sampler = "AM")$adapt`: covariance adapted | rarely | no |
 #' | "DR" | DRlevels = `r applySettingsDefault(sampler = "DR")$DRlevels`: smaller 2nd try | rarely | no |
 #' | "DRAM" | adapt = `r applySettingsDefault(sampler = "DRAM")$adapt`, DRlevels = `r applySettingsDefault(sampler = "DRAM")$DRlevels` | rarely | no |
-#' | "DE" | difference of two chains | gamma = 0.98 every 10th generation (f < 0) | no |
+#' | "DE" | difference of two chains | gamma = 0.98 at times (f < 0) | no |
 #' | "DEzs" | difference of two past states | gamma = 1 (pGamma1), snooker | yes |
 #' | "DREAM" | as DE, subset of parameters | gamma = 1 (probability 0.2) | no |
 #' | "DREAMzs" | as DEzs, subset of parameters | gamma = 1 (0.2), snooker | yes |

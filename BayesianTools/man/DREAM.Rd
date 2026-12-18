@@ -54,9 +54,9 @@ A list with the elements chains (an mcmc.list with one element per internal chai
 Samples the posterior with DREAM, the differential evolution adaptive Metropolis of Vrugt et al. (2009). As in \code{\link{DE}}, each internal chain proposes a jump along differences between other internal chains (here the sum over DEpairs pairs), but changes only a random subset of the parameters (crossover, randomized subspace sampling). During an adaptation phase at the start, the crossover probabilities are tuned and outlier chains are replaced. Usually run through \code{\link{runMCMC}} with sampler = "DREAM", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 }
 \details{
-In each generation, every internal chain i selects the parameters to change with its crossover value CR and proposes, in these parameters, x_i + (1 + U(-e, e)) * gamma * (sum of DEpairs differences x_a - x_b of other internal chains) + eps * N(0, 1); see the fourth panel of the figure in \code{\link{DE}}. The chains are updated one after the other, and each proposal is evaluated on its own, so a parallelized BayesianSetup speeds up only the evaluation of the start population; for parallel sampling, use \code{\link{DREAMzs}}.
+In each generation, every internal chain i selects the parameters to change with its crossover value CR and proposes, in these parameters, x_i + (1 + U(-e, e)) * gamma * (sum of DEpairs differences x_a - x_b of other internal chains) + eps * N(0, 1); see the fourth panel of the figure in \code{\link{DE}}. The chains are updated one after the other, so DREAM does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}).
 
-Instead of a bayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAM; without a new adaptation phase).
+Instead of a BayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAM; without a new adaptation phase).
 }
 \section{Adaptation phase}{
 
@@ -92,7 +92,7 @@ The proposal settings of the four differential-evolution samplers with their def
    \code{pGamma1} \tab - \tab 0.1 \tab - \tab - \tab probability of gamma = 1 \cr
    \code{DEpairs} \tab - \tab - \tab 2 \tab 2 \tab differences summed \cr
    \code{pSnooker} \tab - \tab 0.1 \tab - \tab 0.1 \tab probability of snooker \cr
-   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab start of the archive Z (NULL: drawn from the prior) \cr
+   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab initial archive \cr
    \code{zUpdateFrequency} \tab - \tab 1 \tab - \tab - \tab generations per Z update \cr
    \code{ZupdateFrequency} \tab - \tab - \tab - \tab 10 \tab as zUpdateFrequency \cr
    \code{nCR} \tab - \tab - \tab 3 \tab 3 \tab crossover values \cr

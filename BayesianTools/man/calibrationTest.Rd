@@ -52,7 +52,7 @@ calibrationTest(posteriorList, priorDraws)
 \references{
 Cook, S. R., Gelman, A. & Rubin, D. B. (2006). Validation of software for Bayesian models using posterior quantiles. Journal of Computational and Graphical Statistics, 15, 675-692. \doi{10.1198/106186006X136976}
 
-Talts, S., Betancourt, M., Simpson, D., Vehtari, A. & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. arXiv:1804.06788.
+Talts, S., Betancourt, M., Simpson, D., Vehtari, A. & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. \doi{10.48550/arXiv.1804.06788}
 
 Maliet, O., Hartig, F. & Morlon, H. (2019). A model with many small shifts for estimating species-specific diversification rates. Nature Ecology & Evolution, 3, 1086-1092. \doi{10.1038/s41559-019-0908-0}
 }

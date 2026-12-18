@@ -13,7 +13,7 @@ stopParallel(bayesianSetup)
 No return value, called for its side effect.
 }
 \description{
-Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors, e.g. for a BayesianSetup without cluster, are ignored. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a BayesianOutput) of this setup does it create a new cluster with the same settings.
+Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors, e.g. for a BayesianSetup without cluster, are ignored. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a bayesianOutput) of this setup does it create a new cluster with the same settings.
 }
 \examples{
 \donttest{

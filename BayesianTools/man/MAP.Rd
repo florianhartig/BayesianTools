@@ -7,7 +7,7 @@
 MAP(bayesianOutput, start = 1, ...)
 }
 \arguments{
-\item{bayesianOutput}{an object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList)}
+\item{bayesianOutput}{an object of class bayesianOutput, i.e. an mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList}
 
 \item{start}{first row of each chain to search, see \code{\link{getSample}}. The default 1 searches all rows: unlike other estimates, the maximum is not distorted by burn-in samples, and a subset can never give a higher posterior. Thus MAP() does not use the default start = "autoburnin" of \code{\link{getSample}} (see section "Burn-in and iteration labels" there).}
 

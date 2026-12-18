@@ -14,10 +14,10 @@ VSEMcreateLikelihood(likelihoodOnly = F, plot = F, selection = c(1:6, 12))
 \item{selection}{vector containing the indices of the selected parameters; the others are fixed at their default values (for other models, see \code{\link{fixParameters}})}
 }
 \value{
-If likelihoodOnly = TRUE, a log likelihood function of the selected parameters (with an argument sum; sum = FALSE returns point-wise values). Otherwise a BayesianSetup (see \code{\link{createBayesianSetup}}) with this likelihood and uniform priors between the limits of \code{\link{VSEMgetDefaults}}.
+If likelihoodOnly = TRUE, a log likelihood function of the selected parameters (with an argument sum; sum = FALSE returns point-wise values). Otherwise a BayesianSetup with this likelihood and uniform priors between the limits of \code{\link{VSEMgetDefaults}} (see \code{\link{createBayesianSetup}}).
 }
 \description{
-Simulates an example dataset with the \code{\link{VSEM}} model (1000 days of random radiation from \code{\link{VSEMcreatePAR}}, model outputs with the default parameters plus normal observation errors) and returns a log likelihood function for this dataset, or a BayesianSetup with uniform priors. Intended for demonstrations and tests.
+Simulates an example dataset with the \code{\link{VSEM}} model: model outputs for 1000 days of random radiation (from \code{\link{VSEMcreatePAR}}) with the default parameters plus normal observation errors. Returns a log likelihood function for this dataset, or a BayesianSetup with uniform priors. Intended for demonstrations and tests.
 }
 \details{
 The parameters are the 11 parameters and initial states of \code{\link{VSEM}} (see \code{\link{VSEMgetDefaults}}) and, as parameter 12, error-sd: the standard deviation of the observation error relative to the absolute model output (default 0.1, prior limits 0.001 and 0.5). The likelihood compares the first three outputs (NEE, Cv, Cs) with the simulated observations. The default selection c(1:6, 12) calibrates KEXT, LAR, LUE, GAMMA, tauV, tauS and error-sd. The data are random, so each call creates a different dataset; use set.seed() for reproducible results.

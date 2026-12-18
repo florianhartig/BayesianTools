@@ -21,7 +21,7 @@ getPredictiveIntervals(
 
 \item{quantiles}{quantiles to calculate}
 
-\item{error}{function with signature f(mean, par) that generates observations with error (stochasticity as assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals}
+\item{error}{a function f(mean, par) that generates observations with error (stochasticity as assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals}
 }
 \value{
 a list with posteriorPredictiveCredibleInterval (matrix, one row per quantile) and, if error is given, posteriorPredictivePredictionInterval and posteriorPredictiveSimulations (one row per parameter vector used)

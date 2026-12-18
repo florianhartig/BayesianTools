@@ -57,11 +57,9 @@ A list with the elements Draws (an mcmc.list with one element per internal chain
 Samples the posterior with the differential-evolution MCMC with sampling from past states and snooker update of ter Braak & Vrugt (2008), the default sampler of \code{\link{runMCMC}}. As in \code{\link{DE}}, each internal chain proposes a jump along the difference of two states, but these are drawn from a growing archive of past states (the Z matrix). The sampler therefore works with few internal chains (3 by default) and adapts its proposals to the scale and correlation of the posterior without tuning. With probability pSnooker, a snooker update is proposed instead, which helps with nonlinear and multimodal posteriors. Usually run through \code{\link{runMCMC}} with sampler = "DEzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 }
 \details{
-\figure{samplerDE.png}{Four panels on a correlated 2-d posterior. DE: the proposal adds the scaled difference of two other members of the population to the current state. DEzs: the two members are drawn from the past states in the Z matrix. Snooker update: the difference of two past states is projected on the line through the current state and a third past state z, and the proposal moves along this line. DREAM: only a subset of the parameters, here parameter 1, is changed.}
+In each generation, every internal chain i proposes x_i + gamma * (z_a - z_b) + eps.add * N(0, 1), where z_a and z_b are two randomly chosen rows of Z (see the second panel of the figure in \code{\link{DE}}). With probability pSnooker, the snooker update is used instead (third panel): a third row z of Z defines the line through x_i and z, the difference z_a - z_b is projected on this line, and the proposal moves along the line by this projection times a factor drawn from U(1.2, 2.2); the acceptance probability contains the corresponding correction. After every zUpdateFrequency generations, the current population is appended to Z.
 
-In each generation, every internal chain i proposes x_i + gamma * (z_a - z_b) + eps.add * N(0, 1), where z_a and z_b are two randomly chosen rows of Z (figure, second panel). With probability pSnooker, the snooker update is used instead (third panel): a third row z of Z defines the line through x_i and z, the difference z_a - z_b is projected on this line, and the proposal moves along the line by this projection times a factor drawn from U(1.2, 2.2); the acceptance probability contains the corresponding correction. After every zUpdateFrequency generations, the current population is appended to Z.
-
-Without parallel computing, the internal chains are updated one after the other, and each proposal is evaluated on its own. With parallel = TRUE (or a number of cores) or "external", all proposals of a generation are created first and evaluated as one matrix, so that the likelihood can be evaluated in parallel (see \code{\link{createBayesianSetup}}); with block updates, the block is then drawn once per generation for all internal chains. Snooker updates are restricted to the selected block.
+With parallel evaluation (see \code{\link{createBayesianSetup}}), all proposals of a generation are created first and evaluated as one matrix; with block updates, the block is then drawn once per generation for all internal chains. Snooker updates are restricted to the selected block.
 }
 \section{Settings of DE, DEzs, DREAM and DREAMzs}{
 
@@ -75,7 +73,7 @@ The proposal settings of the four differential-evolution samplers with their def
    \code{pGamma1} \tab - \tab 0.1 \tab - \tab - \tab probability of gamma = 1 \cr
    \code{DEpairs} \tab - \tab - \tab 2 \tab 2 \tab differences summed \cr
    \code{pSnooker} \tab - \tab 0.1 \tab - \tab 0.1 \tab probability of snooker \cr
-   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab start of the archive Z (NULL: drawn from the prior) \cr
+   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab initial archive \cr
    \code{zUpdateFrequency} \tab - \tab 1 \tab - \tab - \tab generations per Z update \cr
    \code{ZupdateFrequency} \tab - \tab - \tab - \tab 10 \tab as zUpdateFrequency \cr
    \code{nCR} \tab - \tab - \tab 3 \tab 3 \tab crossover values \cr

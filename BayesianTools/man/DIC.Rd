@@ -22,16 +22,16 @@ Calculates the deviance information criterion (DIC; Spiegelhalter et al., 2002) 
 The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:\tabular{llll}{
    Option \tab Estimates \tab Extra evaluations \tab Main caveat \cr
    \code{\link[=marginalLikelihood]{marginalLikelihood()}} "Chib" \tab log ML \tab numSamples \tab can fail in high dimensions \cr
-   method = "Bridge" \tab log ML \tab numSamples (at most the sample size) \tab can be more exact; needs bridgesampling \cr
+   method = "Bridge" \tab log ML \tab numSamples \tab needs bridgesampling \cr
    method = "Prior" \tab log ML \tab numSamples \tab needs very many prior draws \cr
    method = "HM" \tab log ML \tab none \tab numerically unreliable \cr
-   info$logZ of \code{\link[=smcSampler]{smcSampler()}} \tab log ML \tab none \tab biased for few particles \cr
+   info$logZ of \code{\link[=smcSampler]{smcSampler()}} \tab log ML \tab none \tab biased low for few particles \cr
    \code{\link[=DIC]{DIC()}} \tab prediction \tab one \tab best for normal posteriors \cr
    \code{\link[=WAIC]{WAIC()}} \tab prediction \tab numSamples \tab needs independent data points \cr
 }
 
 
-"Chib" (Chib & Jeliazkov, 2001) is the default. "Prior" needs only a BayesianSetup whose prior has a sampler; it is unbiased for the ML, but not for its log. "HM", the harmonic mean, is implemented for comparison only. The SMC estimate is calculated during the run and has a Monte Carlo error. DIC estimates the effective number of parameters from the deviance at the posterior mean. WAIC approximates leave-one-out cross-validation; it needs a likelihood that returns point-wise values (sum = FALSE) and data that split into conditionally independent points, which is difficult e.g. for time series, spatial or network data; Gelman, Hwang & Vehtari (2014) recommend WAIC2.
+"Chib" (Chib & Jeliazkov, 2001) is the default. "Bridge" can be more exact; it uses at most as many posterior samples as there are. "Prior" needs only a BayesianSetup whose prior has a sampler; it is unbiased for the ML, but not for its log. "HM", the harmonic mean, is implemented for comparison only. The SMC estimate of the ML is calculated during the run and has a Monte Carlo error; its log, info$logZ, is biased downwards for few particles. DIC estimates the effective number of parameters from the deviance at the posterior mean. WAIC approximates leave-one-out cross-validation; it needs a likelihood that returns point-wise values (sum = FALSE) and data that split into conditionally independent points, which is difficult e.g. for time series, spatial or network data; Gelman, Hwang & Vehtari (2014) recommend WAIC2.
 }
 
 \examples{
@@ -41,7 +41,7 @@ out <- runMCMC(bayesianSetup, settings = list(iterations = 3000, message = FALSE
 DIC(out)$DIC
 }
 \references{
-Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. Journal of the Royal Statistical Society B, 64, 583-639. \doi{10.1111/1467-9868.00353}
+Spiegelhalter, D. J., Best, N. G., Carlin, B. P. & van der Linde, A. (2002). Bayesian measures of model complexity and fit. Journal of the Royal Statistical Society: Series B, 64, 583-639. \doi{10.1111/1467-9868.00353}
 
 Ando, T. (2007). Bayesian predictive information criterion for the evaluation of hierarchical Bayesian and empirical Bayes models. Biometrika, 94, 443-458. \doi{10.1093/biomet/asm017}
 

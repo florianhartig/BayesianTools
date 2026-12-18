@@ -19,7 +19,7 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 A list with ln.ML (log marginal likelihood) and method; for "Chib" also ln.lik.star, ln.pi.star and ln.pi.hat
 }
 \description{
-Estimates the marginal likelihood (the probability of the data under a model, averaged over the prior) from MCMC or SMC output, for Bayes factors and posterior model weights. Several estimators are available (see section "Model comparison methods").
+Estimates the log marginal likelihood of a model from MCMC or SMC output, with one of several methods (see section "Model comparison methods").
 }
 \details{
 The marginal likelihood is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}
@@ -41,16 +41,16 @@ Marginal likelihood calculations are prone to numerical problems; especially in 
 The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and all estimates require a proper, normalized prior. DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:\tabular{llll}{
    Option \tab Estimates \tab Extra evaluations \tab Main caveat \cr
    \code{\link[=marginalLikelihood]{marginalLikelihood()}} "Chib" \tab log ML \tab numSamples \tab can fail in high dimensions \cr
-   method = "Bridge" \tab log ML \tab numSamples (at most the sample size) \tab can be more exact; needs bridgesampling \cr
+   method = "Bridge" \tab log ML \tab numSamples \tab needs bridgesampling \cr
    method = "Prior" \tab log ML \tab numSamples \tab needs very many prior draws \cr
    method = "HM" \tab log ML \tab none \tab numerically unreliable \cr
-   info$logZ of \code{\link[=smcSampler]{smcSampler()}} \tab log ML \tab none \tab biased for few particles \cr
+   info$logZ of \code{\link[=smcSampler]{smcSampler()}} \tab log ML \tab none \tab biased low for few particles \cr
    \code{\link[=DIC]{DIC()}} \tab prediction \tab one \tab best for normal posteriors \cr
    \code{\link[=WAIC]{WAIC()}} \tab prediction \tab numSamples \tab needs independent data points \cr
 }
 
 
-"Chib" (Chib & Jeliazkov, 2001) is the default. "Prior" needs only a BayesianSetup whose prior has a sampler; it is unbiased for the ML, but not for its log. "HM", the harmonic mean, is implemented for comparison only. The SMC estimate is calculated during the run and has a Monte Carlo error. DIC estimates the effective number of parameters from the deviance at the posterior mean. WAIC approximates leave-one-out cross-validation; it needs a likelihood that returns point-wise values (sum = FALSE) and data that split into conditionally independent points, which is difficult e.g. for time series, spatial or network data; Gelman, Hwang & Vehtari (2014) recommend WAIC2.
+"Chib" (Chib & Jeliazkov, 2001) is the default. "Bridge" can be more exact; it uses at most as many posterior samples as there are. "Prior" needs only a BayesianSetup whose prior has a sampler; it is unbiased for the ML, but not for its log. "HM", the harmonic mean, is implemented for comparison only. The SMC estimate of the ML is calculated during the run and has a Monte Carlo error; its log, info$logZ, is biased downwards for few particles. DIC estimates the effective number of parameters from the deviance at the posterior mean. WAIC approximates leave-one-out cross-validation; it needs a likelihood that returns point-wise values (sum = FALSE) and data that split into conditionally independent points, which is difficult e.g. for time series, spatial or network data; Gelman, Hwang & Vehtari (2014) recommend WAIC2.
 }
 
 \examples{

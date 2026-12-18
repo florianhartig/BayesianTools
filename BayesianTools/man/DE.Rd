@@ -46,7 +46,7 @@ Samples the posterior with the differential-evolution MCMC of ter Braak (2006). 
 \details{
 \figure{samplerDE.png}{Four panels on a correlated 2-d posterior. DE: the proposal adds the scaled difference of two other members of the population to the current state. DEzs: the two members are drawn from the past states in the Z matrix. Snooker update: the difference of two past states is projected on the line through the current state and a third past state z, and the proposal moves along this line. DREAM: only a subset of the parameters, here parameter 1, is changed.}
 
-In each generation, every internal chain i proposes x_i + gamma * (x_a - x_b) + eps * N(0, 1), where x_a and x_b are the current states of two other, randomly chosen internal chains (figure, first panel); the other panels show the variants of \code{\link{DEzs}} and \code{\link{DREAM}}. The chains are updated one after the other, and each proposal is evaluated on its own, so a parallelized BayesianSetup speeds up only the evaluation of the start population; for parallel sampling, use \code{\link{DEzs}} or \code{\link{DREAMzs}}.
+In each generation, every internal chain i proposes x_i + gamma * (x_a - x_b) + eps * N(0, 1), where x_a and x_b are the current states of two other, randomly chosen internal chains (figure, first panel); the other panels show the variants of \code{\link{DEzs}} and \code{\link{DREAM}}. The chains are updated one after the other, so DE does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}).
 
 DE has no memory (see \code{\link{DEzs}}), which is why it needs a larger population than DEzs.
 }
@@ -62,7 +62,7 @@ The proposal settings of the four differential-evolution samplers with their def
    \code{pGamma1} \tab - \tab 0.1 \tab - \tab - \tab probability of gamma = 1 \cr
    \code{DEpairs} \tab - \tab - \tab 2 \tab 2 \tab differences summed \cr
    \code{pSnooker} \tab - \tab 0.1 \tab - \tab 0.1 \tab probability of snooker \cr
-   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab start of the archive Z (NULL: drawn from the prior) \cr
+   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab initial archive \cr
    \code{zUpdateFrequency} \tab - \tab 1 \tab - \tab - \tab generations per Z update \cr
    \code{ZupdateFrequency} \tab - \tab - \tab - \tab 10 \tab as zUpdateFrequency \cr
    \code{nCR} \tab - \tab - \tab 3 \tab 3 \tab crossover values \cr

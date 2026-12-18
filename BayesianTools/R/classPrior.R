@@ -304,7 +304,7 @@ getPriorLength <- function(...){
 #' 
 #' @author Florian Hartig
 #' @export
-#' @param sampler an object of class BayesianOutput or a matrix 
+#' @param sampler an object of class bayesianOutput or a matrix 
 #' @param method method to generate prior - default and currently only option is multivariate
 #' @param eps a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample
 #' @param lower vector with lower bounds of parameter for the new prior, independent of the input sample

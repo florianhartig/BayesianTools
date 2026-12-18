@@ -66,7 +66,7 @@ In each generation, every internal chain i selects the parameters to change with
 
 Parallel evaluation of the proposals works as in \code{\link{DEzs}}.
 
-Instead of a bayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAMzs; without a new adaptation phase). By default (pCRupdate = FALSE), the adaptation phase of DREAMzs only replaces outlier chains.
+Instead of a BayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAMzs; without a new adaptation phase). By default (pCRupdate = FALSE), the adaptation phase of DREAMzs only replaces outlier chains.
 }
 \section{Settings of DE, DEzs, DREAM and DREAMzs}{
 
@@ -80,7 +80,7 @@ The proposal settings of the four differential-evolution samplers with their def
    \code{pGamma1} \tab - \tab 0.1 \tab - \tab - \tab probability of gamma = 1 \cr
    \code{DEpairs} \tab - \tab - \tab 2 \tab 2 \tab differences summed \cr
    \code{pSnooker} \tab - \tab 0.1 \tab - \tab 0.1 \tab probability of snooker \cr
-   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab start of the archive Z (NULL: drawn from the prior) \cr
+   \code{Z} \tab - \tab NULL \tab - \tab NULL \tab initial archive \cr
    \code{zUpdateFrequency} \tab - \tab 1 \tab - \tab - \tab generations per Z update \cr
    \code{ZupdateFrequency} \tab - \tab - \tab - \tab 10 \tab as zUpdateFrequency \cr
    \code{nCR} \tab - \tab - \tab 3 \tab 3 \tab crossover values \cr

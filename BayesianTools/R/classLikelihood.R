@@ -4,9 +4,8 @@
 #' @author Florian Hartig
 #' @param likelihood log likelihood density
 #' @param names parameter names (optional)
-#' @param parallel parallelization, either i) no parallelization --> F, ii) native R parallelization --> T / "auto" will select n-1 of your available cores, or provide a number for how many cores to use (parallel = 1 creates a cluster with one worker, i.e. no speed-up), or iii) external parallelization --> "external". External means that the likelihood is already able to execute parallel runs in the form of a matrix. 
-#' @param catchDuplicates logical, determines whether unique parameter combinations should only be evaluated once. This applies whenever the likelihood is evaluated for a matrix of parameter vectors (rows), in serial or in parallel. With sum = FALSE (point-wise values), duplicates are evaluated, not copied. 
-#' @param parallelOptions a list with the elements "packages" (the R packages necessary to run the likelihood function), "variables" (the objects in the global environment needed to run the likelihood function) and "dlls" (for details see [createBayesianSetup]).
+#' @inheritParams createBayesianSetup
+#' @param parallelOptions list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (see \code{\link{createBayesianSetup}}). Elements that are not given keep their defaults (all attached packages, all objects of the global environment, no DLLs); this also holds for parallelOptions = NULL, the default here.
 #' 
 #' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
 #' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum) and parNames.

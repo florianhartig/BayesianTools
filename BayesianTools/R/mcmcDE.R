@@ -20,7 +20,7 @@
 #' @seealso \code{\link{DEzs}}, which samples from past states and needs fewer internal chains, \code{\link{DREAM}}, \code{\link{runMCMC}}
 #' @details \figure{samplerDE.png}{Four panels on a correlated 2-d posterior. DE: the proposal adds the scaled difference of two other members of the population to the current state. DEzs: the two members are drawn from the past states in the Z matrix. Snooker update: the difference of two past states is projected on the line through the current state and a third past state z, and the proposal moves along this line. DREAM: only a subset of the parameters, here parameter 1, is changed.}
 #'
-#' In each generation, every internal chain i proposes x_i + gamma * (x_a - x_b) + eps * N(0, 1), where x_a and x_b are the current states of two other, randomly chosen internal chains (figure, first panel); the other panels show the variants of \code{\link{DEzs}} and \code{\link{DREAM}}. The chains are updated one after the other, and each proposal is evaluated on its own, so a parallelized BayesianSetup speeds up only the evaluation of the start population; for parallel sampling, use \code{\link{DEzs}} or \code{\link{DREAMzs}}.
+#' In each generation, every internal chain i proposes x_i + gamma * (x_a - x_b) + eps * N(0, 1), where x_a and x_b are the current states of two other, randomly chosen internal chains (figure, first panel); the other panels show the variants of \code{\link{DEzs}} and \code{\link{DREAM}}. The chains are updated one after the other, so DE does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}).
 #'
 #' DE has no memory (see \code{\link{DEzs}}), which is why it needs a larger population than DEzs.
 #' @section Settings of DE, DEzs, DREAM and DREAMzs:
@@ -36,7 +36,7 @@
 #'   pGamma1 = "probability of gamma = 1",
 #'   DEpairs = "differences summed",
 #'   pSnooker = "probability of snooker",
-#'   Z = "start of the archive Z (NULL: drawn from the prior)",
+#'   Z = "initial archive",
 #'   zUpdateFrequency = "generations per Z update",
 #'   ZupdateFrequency = "as zUpdateFrequency",
 #'   nCR = "crossover values",
