@@ -13,13 +13,13 @@ DE(
 )
 }
 \arguments{
-\item{bayesianSetup}{a BayesianSetup with the posterior density function to be sampled from}
+\item{bayesianSetup}{a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DE run to continue it}
 
-\item{settings}{list with parameter settings}
+\item{settings}{list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DE")}
 
 \item{startValue}{(optional) either a matrix with the start population (one row per internal chain), a number defining the population size, i.e. the number of internal chains of this one DE run (sampled from the prior), or a function that samples a start population. Default: 3 times the number of parameters. At least 3 internal chains are needed. As DE proposes only from differences between the current states of the internal chains, the sampler cannot leave the space spanned by the start population (at most N - 1 dimensions for N chains, as eps = 0 by default). N must therefore be larger than the number of parameters, and a few times the number of parameters is recommended; e.g. startValue = 3 runs for 3 parameters, but never explores one dimension. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
 
-\item{iterations}{number of function evaluations.}
+\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.}
 
 \item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.}
 
@@ -31,27 +31,43 @@ DE(
 
 \item{discrete}{parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Start values must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.}
 
-\item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see Details.}
+\item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.}
+
+\item{consoleUpdates}{interval (in generations) at which the progress is printed to the console}
 
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }
+\value{
+A list with the elements Draws (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population) and generationsDone. \code{\link{runMCMC}} with sampler = "DE" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
+}
 \description{
-Differential-Evolution MCMC (ter Braak, 2006). Usually run through \code{\link{runMCMC}} with sampler = "DE", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
+Samples the posterior with the differential-evolution MCMC of ter Braak (2006). A population of internal chains is updated in turn: each chain proposes a jump along the difference of two other, randomly chosen chains of the population, scaled by a factor gamma, and accepts it with the Metropolis ratio. The proposals thus adapt to the scale and correlation of the posterior without tuning. Usually run through \code{\link{runMCMC}} with sampler = "DE", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 }
 \details{
+\figure{samplerDE.png}{Four panels on a correlated 2-d posterior. DE: the proposal adds the scaled difference of two other members of the population to the current state. DEzs: the two members are drawn from the past states in the Z matrix. Snooker update: the difference of two past states is projected on the line through the current state and a third past state z, and the proposal moves along this line. DREAM: only a subset of the parameters, here parameter 1, is changed.}
+
+In each generation, every internal chain i proposes x_i + gamma * (x_a - x_b) + eps * N(0, 1), where x_a and x_b are the current states of two other, randomly chosen internal chains (figure, first panel); the other panels show the variants of \code{\link{DEzs}} and \code{\link{DREAM}}. The chains are updated one after the other, and each proposal is evaluated on its own, so a parallelized BayesianSetup speeds up only the evaluation of the start population; for parallel sampling, use \code{\link{DEzs}} or \code{\link{DREAMzs}}.
+
 DE has no memory (see \code{\link{DEzs}}), which is why it needs a larger population than DEzs.
+}
+\section{Block updates}{
 
 For blockUpdate the first element in the list determines the type of blocking.
 Possible choices are
 \itemize{
-\item 'none' - (default), no blocking of parameters
-\item 'correlation' - blocking based on correlation of parameters. Using h or k (see below)
-\item 'random' - random blocking. Using k (see below)
-\item 'user' - user defined groups. Using groups (see below)
+\item "none" - (default), no blocking of parameters
+\item "correlation" - blocking based on correlation of parameters. Using h or k (see below)
+\item "random" - random blocking. Using k (see below)
+\item "user" - user defined groups. Using groups (see below)
 }
 
-Further, seven parameters can be specified. "k" defines the number of groups, "h" the strength of the correlation used to group the parameters and "groups" is used for user defined groups. "groups" is a vector containing the group number for each parameter. E.g. for three parameters with the first two in one group, "groups" would be c(1,1,2). Moreover, pSel and pGroup can be used to influence the choice of groups. In the sampling process a number of groups are drawn at random and updated. pSel is a vector containing relative probabilities for updating the respective number of groups. E.g. To update one group at a time pSel = 1. For updating one or two groups with the same probability pSel = c(1,1). By default all numbers have the same probability. The same principle is used for pGroup. Here the user can influence the probability of each group to be updated, in the order of the sorted group numbers. By default all groups have the same probability. If neither k nor h is given, "correlation" uses h = 0.5 (groups are formed such that all parameters within a group have an absolute correlation of at least 0.5) and "random" uses k = 2. Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are updated together) and "groupIntervall" the number of generations after which the groups are recomputed (relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number of iterations divided by the number of internal chains. The groups to be updated are drawn anew for every proposal. For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a randomly chosen internal chain; the first computation is postponed until at least 3 samples (after the burn-in) have been recorded. Choose groupStart well after the burn-in to base the groups on more samples.
+Further, seven parameters can be specified. "k" defines the number of groups, "h" the strength of the correlation used to group the parameters and "groups" is used for user defined groups. "groups" is a vector containing the group number for each parameter. E.g. for three parameters with the first two in one group, "groups" would be c(1,1,2). If neither k nor h is given, "correlation" uses h = 0.5 (groups are formed such that all parameters within a group have an absolute correlation of at least 0.5) and "random" uses k = 2.
+
+Moreover, pSel and pGroup can be used to influence the choice of groups. In the sampling process a number of groups is drawn at random and updated. pSel is a vector containing relative probabilities for updating the respective number of groups. E.g. To update one group at a time pSel = 1. For updating one or two groups with the same probability pSel = c(1,1). By default all numbers have the same probability. The same principle is used for pGroup. Here the user can influence the probability of each group to be updated, in the order of the sorted group numbers. By default all groups have the same probability.
+
+Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are updated together) and "groupIntervall" the number of generations after which the groups are recomputed (relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number of iterations divided by the number of internal chains. The groups to be updated are drawn anew for every proposal. For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a randomly chosen internal chain; the first computation is postponed until at least 3 samples (after the burn-in) have been recorded. Choose groupStart well after the burn-in to base the groups on more samples.
 }
+
 \examples{
 library(BayesianTools)
 
@@ -79,10 +95,10 @@ out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DE", settings = setting
 summary(out)
 }
 \references{
-Braak, Cajo JF Ter. "A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces." Statistics and Computing 16.3 (2006): 239-249.
+ter Braak, C. J. F. (2006). A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces. Statistics and Computing, 16, 239-249. \doi{10.1007/s11222-006-8769-1}
 }
 \seealso{
-\code{\link{runMCMC}}, \code{\link{DEzs}}
+\code{\link{DEzs}}, which samples from past states and needs fewer internal chains, \code{\link{DREAM}}, \code{\link{runMCMC}}
 }
 \author{
 Francesco Minunno and Stefan Paul

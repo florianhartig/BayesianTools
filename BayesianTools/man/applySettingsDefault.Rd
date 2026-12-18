@@ -7,35 +7,20 @@
 applySettingsDefault(settings = NULL, sampler = "DEzs", check = FALSE)
 }
 \arguments{
-\item{settings}{optional list with parameters that will be used instead of the defaults}
+\item{settings}{optional list with settings that are used instead of the defaults}
 
-\item{sampler}{one of the samplers in \code{\link{runMCMC}}}
+\item{sampler}{one of the samplers in \code{\link{runMCMC}} (see \code{\link{getPossibleSamplerTypes}})}
 
-\item{check}{logical determines whether parameters should be checked for consistency}
+\item{check}{logical, if TRUE, a message lists the settings that the sampler does not use}
+}
+\value{
+The settings list, with the default of every setting that was not given, and the element sampler. Stops with an error for an unknown sampler, or if burnin is not smaller than iterations.
 }
 \description{
-Provides the default settings for the different samplers in runMCMC
+Completes a settings list for \code{\link{runMCMC}} with the default values of the given sampler, and optionally reports settings that this sampler does not use. Called by runMCMC and the samplers; call it directly to see the defaults of a sampler.
 }
 \details{
-The following settings can be used for all MCMCs:
-
-startValue (no default) start values for the MCMC. For the DE family samplers, a matrix with one row per internal chain, a number giving the population size, or a function. If start values are not provided, they are sampled from the prior.
-
-iterations (10000) the MCMC iterations
-
-burnin (0) number of iterations that are not recorded, smaller than iterations; not applied again when a run is continued, unless given
-
-thin (1) thinning while sampling
-
-consoleUpdates (100) update frequency for console updates
-
-parallel (NULL) whether parallelization is to be used
-
-message (TRUE) if progress messages are to be printed
-
-nrChains (1) the number of independent MCMC chains to be run. Note that this is not controlling the internal number of chains in population MCMCs such as DE, so if you run nrChains = 3 with a DEzs startValue that is a 4xparameter matrix (= 4 internal chains), you will run independent DEzs runs with 4 internal chains each.
-
-For more details, see \code{\link{runMCMC}}
+The defaults common to all MCMCs (startValue, iterations, burnin, thin, consoleUpdates, parallel, message and nrChains) are described in \code{\link{runMCMC}}; the sampler-specific settings in the help of the samplers (\code{\link{Metropolis}}, \code{\link{DE}}, \code{\link{DEzs}}, \code{\link{DREAM}}, \code{\link{DREAMzs}}, \code{\link{Twalk}}, \code{\link{smcSampler}}). For "SMC", the defaults are those of the arguments of smcSampler.
 }
 \examples{
 ## Generate a test likelihood function

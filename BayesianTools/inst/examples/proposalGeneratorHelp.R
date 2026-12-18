@@ -1,3 +1,5 @@
+## Proposals are made from the state 0 for 4 parameters (one vector or a
+## matrix with 1000 identical rows), to show their distribution
 testMatrix = matrix(rep(c(0,0,0,0), 1000), ncol = 4)
 testVector = c(0,0,0,0)
 
@@ -44,13 +46,16 @@ x <- testGenerator$returnProposalMatrix(testMatrix)
 boxplot(x)
 
 
-##-Adding another function
+##-Adding another function: the fourth parameter is changed by a uniform
+## step instead of the normal proposal. The step must be symmetric around 0
+## (no Hastings correction is applied); with otherDistributionScaled = TRUE,
+## it is scaled like the normal proposal
 
-otherFunction <- function(x) sample.int(10,1)
+otherFunction <- function(x) runif(length(x), -1, 1)
 
 testGenerator <- createProposalGenerator(
-  covariance = c(1,1,1), 
-  otherDistribution = otherFunction, 
+  covariance = c(1,1,1),
+  otherDistribution = otherFunction,
   otherDistributionLocation = c(0,0,0,1),
   otherDistributionScaled = TRUE
 )
@@ -58,7 +63,6 @@ testGenerator <- createProposalGenerator(
 testGenerator$returnProposal(testVector)
 x <- testGenerator$returnProposalMatrix(testMatrix)
 boxplot(x)
-table(x[,4])
 
 
 

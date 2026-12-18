@@ -274,15 +274,10 @@ legend("topleft", c("likelihood",
        lty = 1, lwd = 2, col = c("black", colAccept, colReject), bty = "n", cex = 0.85)
 dev.off()
 
-# The DE family and Twalk figures (help pages not written yet, #339) go to a folder ignored by git and
-# R CMD build; move them to BayesianTools/man/figures in the PR that uses them.
-pendingDir <- "Development/Figures/pending"
-dir.create(pendingDir, showWarnings = FALSE)
-
-##### DE, DEzs, DREAM, DREAMzs (inserted in the help after #339) #####
+##### DE, DEzs, DREAM, DREAMzs #####
 
 colPair <- "#D55E00"
-png(file.path(pendingDir, "samplerDE.png"), width = 1150, height = 330, res = 110)
+png("BayesianTools/man/figures/samplerDE.png", width = 1150, height = 330, res = 110)
 par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
 pop <- matrix(rnorm(12), ncol = 2) %*% chol(Sigma)
 xi <- c(-1.3, -0.6)
@@ -330,9 +325,9 @@ step(xi, prop, colAccept); point(xi); point(prop, colAccept)
 legend("topleft", "crossover: only parameter 1 changes", bty = "n", cex = 0.8)
 dev.off()
 
-##### Twalk (inserted in the help after #339) #####
+##### Twalk #####
 
-png(file.path(pendingDir, "samplerTwalk.png"), width = 1150, height = 330, res = 110)
+png("BayesianTools/man/figures/samplerTwalk.png", width = 1150, height = 330, res = 110)
 par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
 x1 <- c(-1.2, -0.7); x2 <- c(0.6, 0.5)
 walkers <- function() {

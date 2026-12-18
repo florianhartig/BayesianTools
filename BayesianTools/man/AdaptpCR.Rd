@@ -23,6 +23,6 @@ AdaptpCR(CR, delta, lCR, settings, Npop, pCR)
 list with the new pCR and lCR
 }
 \description{
-Adapts pCR values
+Sets the crossover probabilities of DREAM proportional to the mean standardized squared jump distance that each crossover value has produced so far (Vrugt et al. 2009).
 }
 \keyword{internal}

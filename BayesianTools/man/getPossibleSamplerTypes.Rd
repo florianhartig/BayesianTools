@@ -6,8 +6,14 @@
 \usage{
 getPossibleSamplerTypes()
 }
+\value{
+A list with the elements BTname (the sampler names for the argument sampler of runMCMC), univariatePossible (logical: can sample a posterior with one parameter) and restartable (logical: a run can be continued by passing its output to runMCMC), each with one entry per sampler, and the unused empty lists possibleSettings and possibleSettingsName.
+}
 \description{
-Returns possible sampler types
+Lists the samplers that \code{\link{runMCMC}} accepts, and whether they can sample a single parameter and continue a previous run.
+}
+\seealso{
+\code{\link{applySettingsDefault}} for the settings of each sampler
 }
 \author{
 Florian Hartig

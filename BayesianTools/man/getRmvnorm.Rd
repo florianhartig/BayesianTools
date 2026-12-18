@@ -7,14 +7,14 @@
 getRmvnorm(n = 1, R)
 }
 \arguments{
-\item{n}{n}
+\item{n}{number of draws}
 
-\item{R}{R}
+\item{R}{square matrix, e.g. from \code{\link{factorMatrice}}}
 }
 \value{
-X
+A matrix with n rows and ncol(R) columns.
 }
 \description{
-Produce multivariate normal proposal
+Draws from a multivariate normal distribution with mean 0 and covariance t(R) \\%\emph{\\% R, as Z \\%}\\% R with standard normal Z.
 }
 \keyword{internal}

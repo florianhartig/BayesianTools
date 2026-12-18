@@ -17,7 +17,7 @@ createProposalGenerator(
 )
 }
 \arguments{
-\item{covariance}{covariance matrix. Can also be vector of the sqrt of diagonal elements --> standard deviation. With otherDistribution, only for the parameters not modified by otherDistribution.}
+\item{covariance}{covariance matrix of the normal proposal, or a vector of standard deviations (for a diagonal covariance matrix). With otherDistribution, only for the parameters not modified by otherDistribution.}
 
 \item{gibbsProbabilities}{optional, probabilities for the number of parameters to vary in a Metropolis within Gibbs style - for 4 parameters, c(1,1,0.5,0) means that at most 3 parameters will be varied, and it is twice as likely to vary one or two than to vary 3}
 
@@ -29,19 +29,31 @@ createProposalGenerator(
 
 \item{otherDistributionScaled}{logical, should the changes from otherDistribution also be multiplied with the scaling factor and the scale of the proposal (e.g. proposalScale in \code{\link{smcSampler}})? Default FALSE, which is needed for discrete steps.}
 
-\item{message}{print out parameter settings}
+\item{message}{logical, print the proposal generator after creating it}
 
-\item{method}{method for covariance decomposition}
+\item{method}{method for the decomposition of the covariance matrix used to draw the normal proposals: "chol" (default), "eigen" or "svd"; NULL draws with mvtnorm::rmvnorm}
 
-\item{scalingFactor}{scaling factor for the proposals}
+\item{scalingFactor}{scaling factor for the proposals: the normal draw is multiplied by scalingFactor / sqrt(n), n = number of parameters changed (with otherDistribution and otherDistributionScaled = FALSE: the number of other parameters).}
+}
+\value{
+An object of class proposalGenerator, a list with the arguments (covariance, gibbsProbabilities, gibbsWeights, otherDistribution, otherDistributionLocation, otherDistributionScaled, method, scalingFactor), the decomposed covariance matrix (covarianceDecomp), and the functions
+\itemize{
+\item returnProposal(x, scale = 1): a proposal for the parameter vector x; scale multiplies the step,
+\item returnProposalMatrix(x, scale = 1): one proposal for each row of the matrix x,
+\item returnDensity(x, y, scale = 1): log density of proposing x from y (not available with gibbsProbabilities or otherDistribution),
+\item samplingFunction(): a draw from the unscaled normal distribution.
+\item updateProposalGenerator: see \code{\link{updateProposalGenerator}}.
+}
 }
 \description{
-Factory that creates a proposal generator
+Creates a proposal generator for the Metropolis samplers (\code{\link{Metropolis}}, also "AM", "DR" and "DRAM" in \code{\link{runMCMC}}) and for \code{\link{smcSampler}} with mutate.method = "Metropolis". It proposes a new parameter vector by adding a draw from a multivariate normal distribution with the given covariance to the current one, multiplied by scalingFactor / sqrt(n), where n is the number of parameters changed. Optionally, only a random subset of the parameters is changed (Metropolis-within-Gibbs), and some parameters are changed by a user-defined distribution, e.g. in whole-number steps for discrete parameters.
 }
 \details{
 \strong{Discrete parameters:} parameters that can only take discrete values (e.g. 1, 2, 3, 4) can be sampled with otherDistribution, e.g. with steps of -1 or +1 (see examples). This is supported by the samplers "Metropolis" and "AM" in \code{\link{runMCMC}} (AM adapts only the covariance of the other parameters) and by \code{\link{smcSampler}} with mutate.method = "Metropolis". "DR" and "DRAM" stop with an error for such proposals. "DE", "DEzs", "DREAM", "DREAMzs", "Twalk" and smcSampler with mutate.method = "DE" do not use a proposal generator; all but Twalk sample discrete parameters with the setting discrete (see \code{\link{DEzs}}), Twalk does not support them. The start values (for SMC: the initial particles) must be valid discrete values; if they are drawn from the prior, its sampler must return such values (see \code{\link{createPrior}}). The prior must be -Inf outside the allowed values (e.g. via lower and upper), so that steps outside are rejected; steps must not be reflected at the bounds. With optimize = TRUE, the optimization of start values and covariance is skipped.
 }
 \examples{
+## Proposals are made from the state 0 for 4 parameters (one vector or a
+## matrix with 1000 identical rows), to show their distribution
 testMatrix = matrix(rep(c(0,0,0,0), 1000), ncol = 4)
 testVector = c(0,0,0,0)
 
@@ -88,13 +100,16 @@ x <- testGenerator$returnProposalMatrix(testMatrix)
 boxplot(x)
 
 
-##-Adding another function
+##-Adding another function: the fourth parameter is changed by a uniform
+## step instead of the normal proposal. The step must be symmetric around 0
+## (no Hastings correction is applied); with otherDistributionScaled = TRUE,
+## it is scaled like the normal proposal
 
-otherFunction <- function(x) sample.int(10,1)
+otherFunction <- function(x) runif(length(x), -1, 1)
 
 testGenerator <- createProposalGenerator(
-  covariance = c(1,1,1), 
-  otherDistribution = otherFunction, 
+  covariance = c(1,1,1),
+  otherDistribution = otherFunction,
   otherDistributionLocation = c(0,0,0,1),
   otherDistributionScaled = TRUE
 )
@@ -102,7 +117,6 @@ testGenerator <- createProposalGenerator(
 testGenerator$returnProposal(testVector)
 x <- testGenerator$returnProposalMatrix(testMatrix)
 boxplot(x)
-table(x[,4])
 
 
 
@@ -120,7 +134,7 @@ out <- runMCMC(setup, "Metropolis", settings = list(proposalGenerator = discrete
 table(getSample(out)[, 2]) # approximately in the proportions 1:2:3:4
 }
 \seealso{
-\code{\link{updateProposalGenerator}}
+\code{\link{updateProposalGenerator}} to change the covariance or other elements, \code{\link{Metropolis}}, \code{\link{runMCMC}}
 }
 \author{
 Florian Hartig

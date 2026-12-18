@@ -7,49 +7,52 @@
 runMCMC(bayesianSetup, sampler = "DEzs", settings = NULL)
 }
 \arguments{
-\item{bayesianSetup}{either a BayesianSetup (see \code{\link{createBayesianSetup}}), a function, or a BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. See details for how to restart a sampler.}
+\item{bayesianSetup}{either a BayesianSetup (see \code{\link{createBayesianSetup}}), or the output of a previous call of runMCMC (class bayesianOutput), which continues that run (see Details). A plain function is not accepted; wrap it with createBayesianSetup() first.}
 
-\item{sampler}{sampling algorithm to be run. Default is DEzs. Options are "Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk", "SMC". For details see the help of the individual functions. For "SMC", the settings are the arguments of \code{\link{smcSampler}} (e.g. initialParticles, ess.limit, resamplingSteps); iterations, burnin, thin and startValue do not apply, and nrChains runs independent SMCs.}
+\item{sampler}{sampling algorithm to be run. Default is DEzs. Options are "Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk", "SMC". For details see the help of the individual functions. For "SMC", the settings are the arguments of \code{\link{smcSampler}} (e.g. initialParticles, ess.limit, resamplingSteps); iterations, burnin, thin and startValue do not apply, and nrChains runs independent SMCs. When a run is continued, the sampler of that run is used and this argument is ignored.}
 
 \item{settings}{list with settings for each sampler (a value that is not a list gives an error). If a setting is not provided, defaults (see \code{\link{applySettingsDefault}}) will be used. When continuing a run, settings that are not provided or given as NULL keep the values of the previous run.}
 }
 \value{
-The function returns an object of class mcmcSampler (if one chain is run) or mcmcSamplerList. Both have the superclass bayesianOutput. The runtime and the sessionInfo of the run are stored in out$info$runtime and out$info$sessionInfo (for mcmcSamplerList: per chain). It is possible to extract the samples as a coda object or matrix with \code{\link{getSample}}. Other S3 classes that are implemented include \code{\link{summary.mcmcSampler}} or \code{\link{summary.mcmcSamplerList}}, \code{\link{print.mcmcSampler}} or \code{\link{print.mcmcSamplerList}}, \code{\link{plot.mcmcSampler}} or \code{\link{plot.mcmcSamplerList}}
-
-It is also possible to summarize the posterior as a new prior via \code{\link{createPriorDensity}}.
+For the MCMC samplers, an object of class mcmcSampler (nrChains = 1) or mcmcSamplerList (nrChains > 1, a list of mcmcSampler objects); for "SMC", an object of class smcSampler or smcSamplerList (see \code{\link{smcSampler}}). All have the superclass bayesianOutput. An mcmcSampler contains the BayesianSetup (setup), the settings with the defaults filled in (settings), the chain (chain; for population samplers an mcmc.list with one element per internal chain, with the log posterior, log likelihood and log prior in the columns LP, LL and LPr), the last state of the sampler for continuing the run, and info with the runtime and the sessionInfo of the run (for mcmcSamplerList: per chain). Extract the samples as a matrix or coda object with \code{\link{getSample}}; summaries and plots are given by \code{\link{summary.mcmcSampler}}, \code{\link{print.mcmcSampler}}, \code{\link{plot.mcmcSampler}} and the corresponding methods for the other classes. The posterior can be summarized as a new prior with \code{\link{createPriorDensity}}.
 }
 \description{
-Main wrapper function to start MCMCs, particle MCMCs and SMCs
+Samples the posterior of a BayesianSetup with one of the MCMC samplers of the package or with the SMC sampler, and returns the samples together with the setup and the settings. The same function continues a previous run: given the output of runMCMC instead of a BayesianSetup, it samples further from the last state.
 }
 \details{
-The runMCMC function can be started with either one of
-\enumerate{
-\item an object of class BayesianSetup with prior and likelihood function (created with \code{\link{createBayesianSetup}}). check if appropriate parallelization options are used - many samplers can make use of parallelization if this option is activated when the class is created.
-\item a log posterior or other target function,
-\item an object of class BayesianOutput created by runMCMC. The latter allows to continue a previous MCMC run. The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning. If the BayesianSetup evaluates the likelihood on a cluster (parallel = TRUE or a number of cores) and this cluster is no longer available, e.g. in a new R session or after \code{\link{stopParallel}}, a new cluster with the same number of cores and parallelOptions is created and stored in the returned object (the cores must be available, and the objects the likelihood needs must exist in the new session).
+\strong{Which sampler?} If in doubt, use the default "DEzs" (\code{\link{DEzs}}): it needs no tuning, adapts its proposals to correlated posteriors, and its snooker update helps with multimodal posteriors (ter Braak & Vrugt, 2008). Run it with nrChains = 3 or more, because convergence diagnostics such as \code{\link{gelmanDiagnostics}} compare independent runs. Other options:
+\itemize{
+\item "Metropolis", "AM", "DR", "DRAM" (\code{\link{Metropolis}}): a Metropolis sampler with a normal proposal, optionally with adaptation (AM) and delayed rejection (DR). Efficient for unimodal posteriors of moderate dimension; by default it starts from an optimization of the posterior. It accepts a user-defined proposal (\code{\link{createProposalGenerator}}), e.g. for discrete parameters or Metropolis-within-Gibbs updates.
+\item "DREAMzs" (\code{\link{DREAMzs}}): like DEzs, but updates a random subset of the parameters in each step (crossover). This subspace sampling was designed for posteriors with many parameters (Vrugt et al., 2009). "DE" and "DREAM" (\code{\link{DE}}, \code{\link{DREAM}}) are the versions without memory: they propose only from the current states of the internal chains and therefore need a larger population.
+\item "SMC" (\code{\link{smcSampler}}): moves a large population of particles from the prior to the posterior. Well suited for multimodal posteriors and for likelihoods that are evaluated in parallel, and estimates the marginal likelihood; for a unimodal posterior and a likelihood that cannot run in parallel, the MCMC samplers are often more efficient.
+\item "Twalk" (\code{\link{Twalk}}): the t-walk with two walkers; needs no tuning and adapts to the scale of the parameters, but evaluates one parameter vector at a time and does not support discrete parameters.
 }
 
-Settings for the sampler are provided as a list. You can see the default values by running \code{\link{applySettingsDefault}} with the respective sampler name. The following settings can be used for all MCMCs:
+\strong{Input.} runMCMC is started with either
+\enumerate{
+\item an object of class BayesianSetup with prior and likelihood function (created with \code{\link{createBayesianSetup}}). Check that it has the parallelization option you want: DEzs, DREAMzs and SMC can evaluate their proposals in parallel if it is activated when the BayesianSetup is created.
+\item an object of class bayesianOutput created by runMCMC. This continues the previous run with the same sampler (SMC runs cannot be continued). The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning. If the BayesianSetup evaluates the likelihood on a cluster (parallel = TRUE or a number of cores) and this cluster is no longer available, e.g. in a new R session or after \code{\link{stopParallel}}, a new cluster with the same number of cores and parallelOptions is created and stored in the returned object (the cores must be available, and the objects the likelihood needs must exist in the new session).
+}
+
+\strong{Settings.} Settings for the sampler are provided as a list. You can see the default values by running \code{\link{applySettingsDefault}} with the respective sampler name; settings that the sampler does not use are reported in a message. The following settings (default in brackets) can be used for all MCMCs:
 \itemize{
-\item startValue (no default) start values for the MCMC. For the DE family samplers, this is a matrix with one row per internal chain, a number giving the population size (number of internal chains, sampled from the prior), or a function that samples the population; see the help of the samplers for the required minimal population (DE: more chains than parameters; DREAM: at least DEpairs + 2). If start values are not provided, they are sampled from the prior. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A run in which no recorded sample has a finite posterior stops with an error.
-\item iterations (10000) the MCMC iterations
+\item startValue (NULL) start values for the MCMC. For the DE family samplers, this is a matrix with one row per internal chain, a number giving the population size (number of internal chains, sampled from the prior), or a function that samples the population; see the help of the samplers for the required minimal population (DE: more chains than parameters; DREAM: at least DEpairs + 2). If start values are not provided, they are sampled from the prior. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A run in which no recorded sample has a finite posterior stops with an error. To give different start values to the runs of nrChains > 1, provide a list with one element per run.
+\item iterations (10000) the number of MCMC iterations; for the DE and DREAM samplers, the number of posterior evaluations summed over all internal chains (see the help of the samplers)
 \item burnin (0) number of iterations that are not recorded; must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings
 \item thin (1) thinning while sampling
 \item consoleUpdates (100) update frequency for console updates
-\item parallel (NULL) whether parallelization is to be used
+\item parallel (NULL) whether parallelization is to be used; NULL takes the setting of the BayesianSetup
 \item message (TRUE) if progress messages are to be printed
 \item nrChains (1) the number of independent MCMC chains to be run (a positive whole number). Note that this is not controlling the internal number of chains in population MCMCs such as DE, so if you run nrChains = 3 with a DEzs startValue that is a 4xparameter matrix (= 4 internal chains), you will run independent DEzs runs with 4 internal chains each.
 }
 
-The MCMC samplers will have a number of additional settings, which are described in the Vignette (run vignette("BayesianTools", package="BayesianTools") and in the help of the samplers. See \code{\link{Metropolis}} for Metropolis based samplers, \code{\link{DE}} and \code{\link{DEzs}} for standard differential evolution samplers, \code{\link{DREAM}} and \code{\link{DREAMzs}} for DREAM sampler, \code{\link{Twalk}} for the Twalk sampler, and \code{\link{smcSampler}} for Sequential Monte Carlo sampling. Note that the samplers "AM", "DR", and "DRAM" are special cases of the "Metropolis" sampler and are shortcuts for predefined settings ("AM": adapt=TRUE; "DR": DRlevels=2; "DRAM": adapt=TRUE, DRlevels=2).
+The further settings of each sampler are described in its help (linked above) and in the vignette (run vignette("BayesianTools", package="BayesianTools")). Note that the samplers "AM", "DR", and "DRAM" are special cases of the "Metropolis" sampler and are shortcuts for predefined settings ("AM": adapt=TRUE; "DR": DRlevels=2; "DRAM": adapt=TRUE, DRlevels=2).
 
-Note that even if you specify parallel = T, this will only turn on internal parallelization of the samplers. The independent samplers controlled by nrChains are not evaluated in parallel, so if time is an issue it will be better to run the MCMCs individually and then combine them via \code{\link{createMcmcSamplerList}} into one joint object.
+Note that even if you specify parallel = TRUE, this will only turn on internal parallelization of the samplers. The independent samplers controlled by nrChains are not evaluated in parallel, so if time is an issue it will be better to run the MCMCs individually and then combine them via \code{\link{createMcmcSamplerList}} into one joint object.
 
-Note that DE and DREAM variants as well as T-walk start from a population (for SMC, use the setting initialParticles). For the DE family, startValue can be a matrix with one row per internal chain, a number of internal chains, or a function (see above); T-walk needs a matrix with two rows, one for each of its two walkers, or a function (see \code{\link{Twalk}}). Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to the larger of 4 and 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide the population as startValue and the z matrix as the setting Z.
+T-walk needs a matrix with two rows as startValue, one for each of its two walkers, or a function (see \code{\link{Twalk}}); for SMC, use the setting initialParticles. Default (NULL) sets the population size for DE to 3 x dimensions of parameters, for DREAM to the larger of 4 and 2 x dimensions of parameters and for DEzs and DREAMzs to three, sampled from the prior. Note also that the zs variants of DE and DREAM require two populations, the current population and the z matrix (a kind of memory) - if you want to set both, provide the population as startValue and the z matrix as the setting Z.
 
-Discrete parameters can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}, and with "DE", "DEzs", "DREAM", "DREAMzs" and "SMC" (mutate.method = "DE") using the setting discrete for parameters with whole-number values, see \code{\link{DEzs}}. "DR", "DRAM" and "Twalk" do not support them. For the samplers that do not support them, a discrete parameter can be given a continuous prior (e.g. uniform on 0.5 to 4.5 for the values 1 to 4) and be rounded in the likelihood; its samples then need to be rounded as well.
-
-setting startValue for sampling with nrChains > 1 : if you want to provide different start values for the different chains, provide them as a list
+\strong{Discrete parameters} can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}, and with "DE", "DEzs", "DREAM", "DREAMzs" and "SMC" (mutate.method = "DE") using the setting discrete for parameters with whole-number values, see \code{\link{DEzs}}. "DR", "DRAM" and "Twalk" do not support them. For the samplers that do not support them, a discrete parameter can be given a continuous prior (e.g. uniform on 0.5 to 4.5 for the values 1 to 4) and be rounded in the likelihood; its samples then need to be rounded as well.
 }
 \examples{
 ## Generate a test likelihood function
@@ -78,8 +81,13 @@ correlationPlot(out)
 ## The sample as a coda object, for the functions of the coda package
 codaObject <- getSample(out, coda = TRUE)
 }
+\references{
+ter Braak, C. J. F. & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
+
+Vrugt, J. A., ter Braak, C. J. F., Diks, C. G. H., Robinson, B. A., Hyman, J. M. & Higdon, D. (2009). Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling. International Journal of Nonlinear Sciences and Numerical Simulation, 10, 273-290. \doi{10.1515/IJNSNS.2009.10.3.273}
+}
 \seealso{
-\code{\link{createBayesianSetup}}
+\code{\link{createBayesianSetup}} to define the posterior, \code{\link{applySettingsDefault}} for the default settings, \code{\link{getSample}}, \code{\link{tracePlot}} and \code{\link{gelmanDiagnostics}} for the output, \code{\link{createMcmcSamplerList}} to combine runs, \code{\link{marginalLikelihood}}, \code{\link{DIC}} and \code{\link{WAIC}} for model comparison
 }
 \author{
 Florian Hartig

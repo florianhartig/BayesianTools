@@ -1,17 +1,24 @@
 
 #' Factory that creates a proposal generator
+#' @description Creates a proposal generator for the Metropolis samplers (\code{\link{Metropolis}}, also "AM", "DR" and "DRAM" in \code{\link{runMCMC}}) and for \code{\link{smcSampler}} with mutate.method = "Metropolis". It proposes a new parameter vector by adding a draw from a multivariate normal distribution with the given covariance to the current one, multiplied by scalingFactor / sqrt(n), where n is the number of parameters changed. Optionally, only a random subset of the parameters is changed (Metropolis-within-Gibbs), and some parameters are changed by a user-defined distribution, e.g. in whole-number steps for discrete parameters.
 #' @author Florian Hartig
-#' @param covariance covariance matrix. Can also be vector of the sqrt of diagonal elements --> standard deviation. With otherDistribution, only for the parameters not modified by otherDistribution.
+#' @param covariance covariance matrix of the normal proposal, or a vector of standard deviations (for a diagonal covariance matrix). With otherDistribution, only for the parameters not modified by otherDistribution.
 #' @param gibbsProbabilities optional, probabilities for the number of parameters to vary in a Metropolis within Gibbs style - for 4 parameters, c(1,1,0.5,0) means that at most 3 parameters will be varied, and it is twice as likely to vary one or two than to vary 3 
 #' @param gibbsWeights optional, probabilities for parameters to be varied in a Metropolis within Gibbs style - default is equal weight for all parameters - for 4 parameters, c(1,1,1,100) would mean that if 2 parameters were selected, parameter 4 would be 100 times more likely to be picked than the others. If 4 is selected, the remaining parameters have equal probability.
 #' @param otherDistribution optional, distribution for the parameters selected by otherDistributionLocation, which are not changed by the multivariate normal. The function gets the current values of these parameters and returns their change, not the new absolute values. The proposal must be symmetric (the probability of moving from x to x + d must equal that of moving from x + d back to x), because no Hastings correction is applied.
 #' @param otherDistributionLocation a vector with 0 and 1, denoting which parameters are modified by the otherDistribution
 #' @param otherDistributionScaled logical, should the changes from otherDistribution also be multiplied with the scaling factor and the scale of the proposal (e.g. proposalScale in \code{\link{smcSampler}})? Default FALSE, which is needed for discrete steps.
-#' @param message print out parameter settings
-#' @param method method for covariance decomposition
-#' @param scalingFactor scaling factor for the proposals
+#' @param message logical, print the proposal generator after creating it
+#' @param method method for the decomposition of the covariance matrix used to draw the normal proposals: "chol" (default), "eigen" or "svd"; NULL draws with mvtnorm::rmvnorm
+#' @param scalingFactor scaling factor for the proposals: the normal draw is multiplied by scalingFactor / sqrt(n), n = number of parameters changed (with otherDistribution and otherDistributionScaled = FALSE: the number of other parameters).
 #' @details \strong{Discrete parameters:} parameters that can only take discrete values (e.g. 1, 2, 3, 4) can be sampled with otherDistribution, e.g. with steps of -1 or +1 (see examples). This is supported by the samplers "Metropolis" and "AM" in \code{\link{runMCMC}} (AM adapts only the covariance of the other parameters) and by \code{\link{smcSampler}} with mutate.method = "Metropolis". "DR" and "DRAM" stop with an error for such proposals. "DE", "DEzs", "DREAM", "DREAMzs", "Twalk" and smcSampler with mutate.method = "DE" do not use a proposal generator; all but Twalk sample discrete parameters with the setting discrete (see \code{\link{DEzs}}), Twalk does not support them. The start values (for SMC: the initial particles) must be valid discrete values; if they are drawn from the prior, its sampler must return such values (see \code{\link{createPrior}}). The prior must be -Inf outside the allowed values (e.g. via lower and upper), so that steps outside are rejected; steps must not be reflected at the bounds. With optimize = TRUE, the optimization of start values and covariance is skipped.
-#' @seealso \code{\link{updateProposalGenerator}}
+#' @return An object of class proposalGenerator, a list with the arguments (covariance, gibbsProbabilities, gibbsWeights, otherDistribution, otherDistributionLocation, otherDistributionScaled, method, scalingFactor), the decomposed covariance matrix (covarianceDecomp), and the functions
+#' * returnProposal(x, scale = 1): a proposal for the parameter vector x; scale multiplies the step,
+#' * returnProposalMatrix(x, scale = 1): one proposal for each row of the matrix x,
+#' * returnDensity(x, y, scale = 1): log density of proposing x from y (not available with gibbsProbabilities or otherDistribution),
+#' * samplingFunction(): a draw from the unscaled normal distribution.
+#' * updateProposalGenerator: see \code{\link{updateProposalGenerator}}.
+#' @seealso \code{\link{updateProposalGenerator}} to change the covariance or other elements, \code{\link{Metropolis}}, \code{\link{runMCMC}}
 #' @export 
 #' @example /inst/examples/proposalGeneratorHelp.R
 #'
@@ -170,12 +177,14 @@ print.proposalGenerator <- function(x, ...){
 
 
 #' To update settings of an existing proposal generator
+#' @description Creates a new proposal generator from an existing one. Either its covariance is set to the covariance of an MCMC chain, as in the adaptation of the AM sampler, or elements that were changed directly in the object (e.g. proposal$covariance or proposal$gibbsProbabilities) take effect.
 #' @param proposal an object of class proposalGenerator
 #' @param chain a chain to create the covariance matrix from (optional). With otherDistribution, the columns of the parameters modified by otherDistribution are not used.
 #' @param message whether to print an updating message
-#' @param eps numeric tolerance for covariance
-#' @param manualScaleAdjustment optional adjustment for the covariance scale (multiplicative)
-#' @details The this function can be applied in 2 ways 1) update the covariance given an MCMC chain, and 2) update the proposal generator after parameters have been changed
+#' @param eps value added to the diagonal of the covariance of the chain (more than one parameter), which is then made positive definite with Matrix::nearPD
+#' @param manualScaleAdjustment multiplicative factor for the covariance of the chain
+#' @return A new object of class proposalGenerator (see \code{\link{createProposalGenerator}}). The covariance is not changed if the chain gives NA values.
+#' @seealso \code{\link{createProposalGenerator}} (with examples)
 #' @export
 updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1e-10, manualScaleAdjustment = 1){
   
@@ -215,9 +224,10 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
 
 
 #' Produce multivariate normal proposal
-#' @param n n
-#' @param R R
-#' @return X
+#' @description Draws from a multivariate normal distribution with mean 0 and covariance t(R) \%*\% R, as Z \%*\% R with standard normal Z.
+#' @param n number of draws
+#' @param R square matrix, e.g. from \code{\link{factorMatrice}}
+#' @return A matrix with n rows and ncol(R) columns.
 #' @keywords internal
 getRmvnorm <- function(n=1, R){
   X <- matrix(rnorm(n * ncol(R)), nrow=n )%*%  R
@@ -225,8 +235,10 @@ getRmvnorm <- function(n=1, R){
 }
 
 #' factorMatrice
-#' @param sigma sigma
-#' @param method either "eigen", "svd" or "chol"
+#' @description Decomposes a covariance matrix sigma into a matrix R with t(R) \%*\% R = sigma, used by \code{\link{getRmvnorm}} to draw normal proposals.
+#' @param sigma covariance matrix
+#' @param method either "eigen", "svd" or "chol" (pivoted Cholesky decomposition)
+#' @return The matrix R. "eigen" and "svd" warn if sigma is numerically not positive definite.
 #' @keywords internal
 factorMatrice <- function(sigma, method){
   if(method == "eigen") {

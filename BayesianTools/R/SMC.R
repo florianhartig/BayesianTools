@@ -54,9 +54,9 @@
 #' \code{diagnostics} (list with the results of \code{diagnostics}, one entry per iteration)}
 #' and \code{setup} (the bayesianSetup), \code{initialParticles} and \code{proposalGenerator} (for "Metropolis"). runMCMC adds \code{settings}, and \code{info$sessionInfo}.
 #'
-#' @references Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608.
+#' @references Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608. \doi{10.1016/j.ecolmodel.2021.109608}
 #'
-#' ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446.
+#' ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
 #'
 #' @seealso \code{\link{runMCMC}} to run the sampler with a settings list, \code{\link{getSampleDistance}}, \code{\link{createPriorDensity}} to use the posterior as prior of a further calibration, \code{\link{createSmcSamplerList}}
 #' @author Florian Hartig, Matthias Speich

@@ -14,27 +14,29 @@ DEzs(
 )
 }
 \arguments{
-\item{bayesianSetup}{a BayesianSetup with the posterior density function to be sampled from}
+\item{bayesianSetup}{a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DEzs run to continue it}
 
-\item{settings}{list with parameter settings}
+\item{settings}{list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DEzs")}
 
 \item{startValue}{(optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that samples a start population. Default: 3 internal chains. As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.}
 
-\item{Z}{starting Z population (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.}
+\item{Z}{starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.}
 
-\item{iterations}{number of iterations to run}
+\item{zUpdateFrequency}{number of generations after which the current population is added to Z (default 1, also during the burn-in)}
 
-\item{pSnooker}{probability of Snooker update}
+\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.}
+
+\item{pSnooker}{probability of a snooker update instead of a normal DE proposal}
 
 \item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.}
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 
-\item{f}{scaling factor for gamma}
+\item{f}{scaling factor of the jump rate gamma = f / sqrt(2 * d), where d is the number of parameters (ter Braak & Vrugt 2008)}
 
-\item{parallel}{whether parallel computing should be attempted: FALSE, TRUE, a number of cores or "external" (see details)}
+\item{parallel}{whether the proposals of a generation are evaluated in parallel: NULL (default, the setting of the BayesianSetup), FALSE, TRUE, a number of cores (treated as TRUE) or "external" (see Details)}
 
-\item{pGamma1}{probability determining the frequency with which the scaling is set to 1 (allows jumps between modes)}
+\item{pGamma1}{probability that gamma is set to 1 (allows jumps between modes)}
 
 \item{eps.mult}{multiplicative random term: gamma is multiplied in each dimension by a factor drawn from U(1 - eps.mult, 1 + eps.mult)}
 
@@ -42,47 +44,43 @@ DEzs(
 
 \item{discrete}{parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Snooker updates move only the continuous parameters. Start values (and Z) must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.}
 
-\item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see Details.}
+\item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.}
+
+\item{consoleUpdates}{interval (in generations) at which the progress is printed to the console}
 
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }
+\value{
+A list with the elements Draws (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), Z (the Z matrix) and generationsDone. \code{\link{runMCMC}} with sampler = "DEzs" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
+}
 \description{
-Differential-Evolution MCMC with sampling from past states and snooker update (ter Braak & Vrugt, 2008). Usually run through \code{\link{runMCMC}} with sampler = "DEzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
+Samples the posterior with the differential-evolution MCMC with sampling from past states and snooker update of ter Braak & Vrugt (2008), the default sampler of \code{\link{runMCMC}}. As in \code{\link{DE}}, each internal chain proposes a jump along the difference of two states, but these are drawn from a growing archive of past states (the Z matrix). The sampler therefore works with few internal chains (3 by default) and adapts its proposals to the scale and correlation of the posterior without tuning. With probability pSnooker, a snooker update is proposed instead, which helps with nonlinear and multimodal posteriors. Usually run through \code{\link{runMCMC}} with sampler = "DEzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 }
 \details{
-For parallel computing, the likelihood density in the bayesianSetup needs to be parallelized, i.e., it needs to be able to operate on a matrix of proposals
+\figure{samplerDE.png}{Four panels on a correlated 2-d posterior. DE: the proposal adds the scaled difference of two other members of the population to the current state. DEzs: the two members are drawn from the past states in the Z matrix. Snooker update: the difference of two past states is projected on the line through the current state and a third past state z, and the proposal moves along this line. DREAM: only a subset of the parameters, here parameter 1, is changed.}
+
+In each generation, every internal chain i proposes x_i + gamma * (z_a - z_b) + eps.add * N(0, 1), where z_a and z_b are two randomly chosen rows of Z (figure, second panel). With probability pSnooker, the snooker update is used instead (third panel): a third row z of Z defines the line through x_i and z, the difference z_a - z_b is projected on this line, and the proposal moves along the line by this projection times a factor drawn from U(1.2, 2.2); the acceptance probability contains the corresponding correction. After every zUpdateFrequency generations, the current population is appended to Z.
+
+Without parallel computing, the internal chains are updated one after the other, and each proposal is evaluated on its own. With parallel = TRUE (or a number of cores) or "external", all proposals of a generation are created first and evaluated as one matrix, so that the likelihood can be evaluated in parallel (see \code{\link{createBayesianSetup}}); with block updates, the block is then drawn once per generation for all internal chains. Snooker updates are restricted to the selected block.
+}
+\section{Block updates}{
 
 For blockUpdate the first element in the list determines the type of blocking.
 Possible choices are
-\describe{
-\item{"none"}{ (default), no blocking of parameters}
-\item{"correlation"}{ blocking based on correlation of parameters. Using h or k (see below)}
-\item{"random"}{ random blocking. Using k (see below)}
-\item{"user"}{ user defined groups. Using groups (see below)}
+\itemize{
+\item "none" - (default), no blocking of parameters
+\item "correlation" - blocking based on correlation of parameters. Using h or k (see below)
+\item "random" - random blocking. Using k (see below)
+\item "user" - user defined groups. Using groups (see below)
 }
-Further, seven parameters can be specified. "k" defines the number of groups, "h" the strength
-of the correlation used to group parameter and "groups" is used for user defined groups.
-If neither k nor h is given, "correlation" uses h = 0.5 (groups are formed such that all parameters
-within a group have an absolute correlation of at least 0.5) and "random" uses k = 2.
-"groups" is a vector containing the group number for each parameter. E.g. for three parameters
-with the first two in one group, "groups" would be c(1,1,2).
-Moreover, pSel and pGroup can be used to influence the choice of groups. In the sampling process
-a number of groups is drawn at random and updated. pSel is a vector containing relative probabilities
-for updating the respective number of groups. E.g. To update one group at a time pSel = 1.
-For updating one or two groups with the same probability pSel = c(1,1). By default all numbers
-have the same probability.
-The same principle is used in pGroup. Here, the user can influence the probability of each group
-to be updated, in the order of the sorted group numbers. By default all groups have the same probability.
-Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are
-updated together) and "groupIntervall" the number of generations after which the groups are recomputed
-(relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number
-of iterations divided by the number of internal chains (3 by default). The groups to be updated are drawn
-anew for every proposal (with parallel computing, once per generation for all internal chains).
-For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a
-randomly chosen internal chain; the first computation is postponed until at least 3 samples (after the
-burn-in) have been recorded. Choose groupStart well after the burn-in to base
-the groups on more samples. Snooker updates (pSnooker) are restricted to the selected block.
+
+Further, seven parameters can be specified. "k" defines the number of groups, "h" the strength of the correlation used to group the parameters and "groups" is used for user defined groups. "groups" is a vector containing the group number for each parameter. E.g. for three parameters with the first two in one group, "groups" would be c(1,1,2). If neither k nor h is given, "correlation" uses h = 0.5 (groups are formed such that all parameters within a group have an absolute correlation of at least 0.5) and "random" uses k = 2.
+
+Moreover, pSel and pGroup can be used to influence the choice of groups. In the sampling process a number of groups is drawn at random and updated. pSel is a vector containing relative probabilities for updating the respective number of groups. E.g. To update one group at a time pSel = 1. For updating one or two groups with the same probability pSel = c(1,1). By default all numbers have the same probability. The same principle is used for pGroup. Here the user can influence the probability of each group to be updated, in the order of the sorted group numbers. By default all groups have the same probability.
+
+Finally, "groupStart" defines the generation at which block updating starts (before, all parameters are updated together) and "groupIntervall" the number of generations after which the groups are recomputed (relevant for "correlation" and "random"; 0 computes them only once). A generation is one update of all internal chains, i.e. the number of iterations divided by the number of internal chains. The groups to be updated are drawn anew for every proposal. For "correlation", the groups are computed from the samples recorded so far (after the burn-in) of a randomly chosen internal chain; the first computation is postponed until at least 3 samples (after the burn-in) have been recorded. Choose groupStart well after the burn-in to base the groups on more samples.
 }
+
 \examples{
 library(BayesianTools)
 
@@ -120,10 +118,10 @@ out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = setti
 summary(out)
 }
 \references{
-ter  Braak C. J. F., and Vrugt J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing http://dx.doi.org/10.1007/s11222-008-9104-9
+ter Braak, C. J. F. & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
 }
 \seealso{
-\code{\link{runMCMC}}, \code{\link{DE}}
+\code{\link{DE}}, \code{\link{DREAMzs}}, \code{\link{runMCMC}}
 }
 \author{
 Francesco Minunno and Stefan Paul

@@ -19,13 +19,16 @@ updateProposalGenerator(
 
 \item{message}{whether to print an updating message}
 
-\item{eps}{numeric tolerance for covariance}
+\item{eps}{value added to the diagonal of the covariance of the chain (more than one parameter), which is then made positive definite with Matrix::nearPD}
 
-\item{manualScaleAdjustment}{optional adjustment for the covariance scale (multiplicative)}
+\item{manualScaleAdjustment}{multiplicative factor for the covariance of the chain}
+}
+\value{
+A new object of class proposalGenerator (see \code{\link{createProposalGenerator}}). The covariance is not changed if the chain gives NA values.
 }
 \description{
-To update settings of an existing proposal generator
+Creates a new proposal generator from an existing one. Either its covariance is set to the covariance of an MCMC chain, as in the adaptation of the AM sampler, or elements that were changed directly in the object (e.g. proposal$covariance or proposal$gibbsProbabilities) take effect.
 }
-\details{
-The this function can be applied in 2 ways 1) update the covariance given an MCMC chain, and 2) update the proposal generator after parameters have been changed
+\seealso{
+\code{\link{createProposalGenerator}} (with examples)
 }
