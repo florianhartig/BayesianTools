@@ -155,9 +155,9 @@ DE <- function(bayesianSetup,
 
   ####
   eps <- settings$eps
-  currentChain <- settings$currentChain
   iterations <- settings$iterations
   
+  if(settings$message) progress <- progressBar("DE", settings$currentChain, n.iter*Npop)
   for (iter in firstIter:n.iter) {
     
     if (iter%%10) F_cur = F2 else F_cur = F1
@@ -202,13 +202,7 @@ DE <- function(bayesianSetup,
       
     }
     
-    if(settings$message){  
-      if( (iter %% settings$consoleUpdates == 0) | (iter == n.iter)) cat("\r","Running DE-MCMC, chain ", currentChain, 
-                                                                         "iteration" ,iter*Npop,"of",n.iter*Npop,". Current logp ",
-                                                                         logfitness_X[,1],
-                                                                         "Please wait!","\r")
-      flush.console()
-    }
+    if(settings$message && (iter %% settings$consoleUpdates == 0 || iter == n.iter)) progress(iter*Npop, logfitness_X[,1])
 
   } # n.iter
   

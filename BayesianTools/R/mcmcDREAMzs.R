@@ -224,6 +224,7 @@ DREAMzs <- function(bayesianSetup,
   
   
   ##################### Start iterations ##############################
+  if(settings$message) progress <- progressBar("DREAMzs", settings$currentChain, n.iter*Npop)
   for(iter in firstIter:n.iter){
     
     xOld <- X
@@ -424,13 +425,7 @@ DREAMzs <- function(bayesianSetup,
     
     
     
-    if(settings$message){  
-      if( (iter %% settings$consoleUpdates == 0) | (iter == n.iter)) cat("\r","Running DREAM-MCMC, chain ", settings$currentChain, 
-                                                                         "iteration" ,iter*Npop,"of",n.iter*Npop,". Current logp ",
-                                                                         logfitness_X[,1],
-                                                                         "Please wait!","\r")
-      flush.console()
-    }
+    if(settings$message && (iter %% settings$consoleUpdates == 0 || iter == n.iter)) progress(iter*Npop, logfitness_X[,1])
     
     
   } # niter

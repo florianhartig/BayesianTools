@@ -113,7 +113,6 @@ DREAM <- function(bayesianSetup,   settings = list(
   # X = startValue
   if (!is.matrix(X)) stop("wrong starting values")
   
-  currentChain  = settings$currentChain
   
   FUN = setup$posterior$density
   if(!is.null(settings$gamma)) warning("setting gamma is not used by DREAM; use f to scale the jump rate")
@@ -180,6 +179,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   
   
   ##################### Start iterations ##############################
+  if(settings$message) progress <- progressBar("DREAM", settings$currentChain, n.iter*Npop)
   for(iter in firstIter:n.iter){
     
     xOld <- X
@@ -273,13 +273,7 @@ DREAM <- function(bayesianSetup,   settings = list(
       CR <- generateCRvalues(pCR, settings, Npop)  
     }
     
-    if(settings$message){  
-      if( (iter %% settings$consoleUpdates == 0) | (iter == n.iter)) cat("\r","Running DREAM-MCMC, chain ", currentChain, 
-                                                                         "iteration" ,iter*Npop,"of",n.iter*Npop,". Current logp ",
-                                                                         logfitness_X[,1],
-                                                                         "Please wait!","\r")
-      flush.console()
-    }
+    if(settings$message && (iter %% settings$consoleUpdates == 0 || iter == n.iter)) progress(iter*Npop, logfitness_X[,1])
     
     
   } # niter

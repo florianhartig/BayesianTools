@@ -12,6 +12,10 @@ Changed default: burn-in is discarded (#328)
 - summary() reports the samples per chain together with the rows and iterations used (the line "Iterations per chain" is now "Samples per chain").
 - gelmanDiagnostics() keeps the autoburnin of coda::gelman.diag(), which discards the first half of the rows only if the sample does not already start in the second half; after start = "autoburnin" it discards nothing more.
 
+Progress bar (#324)
+
+- The MCMC samplers show a progress bar with estimated remaining time; logs of non-interactive runs (e.g. Rscript) no longer contain carriage returns.
+
 Bugfixes
 
 - createBayesianSetup() ignored the parallel setting of a likelihood object from createLikelihood(): sampling ran serially, or stopped with an error if parallel = TRUE was requested (#285).
