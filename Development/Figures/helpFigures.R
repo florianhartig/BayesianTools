@@ -35,8 +35,8 @@ colReject <- "#D55E00"
 point <- function(x, col = "black", pch = 19, cex = 1.3) points(x[1], x[2], col = col, pch = pch, cex = cex)
 step <- function(from, to, col) arrows(from[1], from[2], to[1], to[2], length = 0.08, col = col, lwd = 1.6)
 
-png("BayesianTools/man/figures/samplerMetropolis.png", width = 1150, height = 330, res = 110)
-par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
+png("BayesianTools/man/figures/samplerMetropolis.png", width = 760, height = 720, res = 110)
+par(mfrow = c(2, 2), mar = c(0.5, 0.5, 2.5, 0.5))
 
 x <- c(-1.2, -0.4)
 
@@ -51,7 +51,7 @@ step(x, prop, colAccept)
 point(x); point(prop, colAccept)
 legend("topleft", c("posterior", "current state", "accepted proposal", "proposal distribution (1 and 2 sd)"),
        pch = c(NA, 19, 19, NA), lty = c(1, NA, NA, 1), col = c("grey60", "black", colAccept, colProposal),
-       bty = "n", cex = 0.8)
+       bty = "n", cex = 1)
 
 # 2) AM: proposal covariance adapted to the past samples
 posteriorContours()
@@ -64,7 +64,7 @@ ellipse(x, S1, 2, col = colProposal, lty = 2)
 prop <- c(-0.3, 0.4)
 step(x, prop, colAccept)
 point(x); point(prop, colAccept)
-legend("topleft", "past samples", pch = 16, col = "grey40", bty = "n", cex = 0.8)
+legend("topleft", "past samples", pch = 16, col = "grey40", bty = "n", cex = 1)
 
 # 3) DR: after a rejection, a second, smaller proposal
 posteriorContours()
@@ -78,7 +78,7 @@ point(x); point(prop1, colReject, pch = 4, cex = 1.5); point(prop2, colAccept)
 text(prop1[1], prop1[2], "1", pos = 3, cex = 0.9, col = colReject)
 text(prop2[1], prop2[2], "2", pos = 1, cex = 0.9, col = colAccept)
 legend("topleft", c("1st proposal, rejected", "2nd proposal, smaller"),
-       pch = c(4, 19), col = c(colReject, colAccept), bty = "n", cex = 0.8)
+       pch = c(4, 19), col = c(colReject, colAccept), bty = "n", cex = 1)
 
 # 4) Metropolis-within-Gibbs: only a subset of the parameters (here one) is changed
 posteriorContours()
@@ -87,7 +87,7 @@ segments(x[1] - 2 * sqrt(S0[1, 1]), x[2], x[1] + 2 * sqrt(S0[1, 1]), x[2], col =
 prop <- c(-0.5, x[2])
 step(x, prop, colAccept)
 point(x); point(prop, colAccept)
-legend("topleft", "only parameter 1 changes", lty = 1, col = colProposal, bty = "n", cex = 0.8)
+legend("topleft", "only parameter 1 changes", lty = 1, col = colProposal, bty = "n", cex = 1)
 
 dev.off()
 
@@ -149,37 +149,42 @@ dev.off()
 
 ##### Workflow (package page) #####
 
-box2 <- function(x, y, label, w = 1.7, h = 0.55, fill = "grey95", border = "grey50", font = 1) {
+box2 <- function(x, y, label, w = NULL, h = 0.55, fill = "grey95", border = "grey50", font = 1) {
+  if (is.null(w)) w <- strwidth(label, cex = 0.8, font = font) + 0.25 # box width follows the text
   rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, col = fill, border = border)
   text(x, y, label, cex = 0.8, font = font)
+  invisible(c(x - w / 2, x + w / 2))
 }
 arr <- function(x0, y0, x1, y1) arrows(x0, y0, x1, y1, length = 0.07, col = "grey40")
 
-png("BayesianTools/man/figures/workflow.png", width = 1100, height = 360, res = 110)
+png("BayesianTools/man/figures/workflow.png", width = 1100, height = 380, res = 135)
 par(mar = c(0, 0, 0, 0))
 plot(NA, xlim = c(0, 12.2), ylim = c(0, 4), axes = FALSE, xlab = "", ylab = "")
 fillMain <- "#DCEBF5"
-box2(1.25, 3.2, "prior\ncreatePrior(), lower / upper", w = 2.1)
-box2(1.25, 1.8, "likelihood\ncreateLikelihood()", w = 2.1)
-box2(3.45, 2.5, "createBayesianSetup()", w = 2, fill = fillMain, font = 2)
-box2(5.45, 2.5, "runMCMC()\nsampler, settings", fill = fillMain, font = 2)
-box2(7.65, 2.5, "check convergence\ntracePlot(),\ngelmanDiagnostics()", w = 2, h = 0.75, fill = fillMain)
-out <- list(c(3.4, "output\nsummary(), plot(), getSample()"),
-            c(2.5, "model comparison\nmarginalLikelihood(), DIC(), WAIC()"),
-            c(1.6, "predictions\ngetPredictiveIntervals()"))
-for (o in out) {
-  y <- as.numeric(o[1])
-  box2(10.6, y, o[2], w = 3, h = 0.75)
-  arr(8.65, 2.5, 9.1, y)
+wi <- max(strwidth(c("createPrior(),", "createLikelihood()"), cex = 0.8)) + 0.25
+xp <- box2(0.15 + wi / 2, 3.2, "prior\ncreatePrior(),\nlower / upper", w = wi, h = 0.85)
+box2(0.15 + wi / 2, 1.8, "likelihood\ncreateLikelihood()", w = wi, h = 0.65)
+xs <- box2(xp[2] + 0.25 + strwidth("createBayesianSetup()", cex = 0.8, font = 2) / 2 + 0.125, 2.5, "createBayesianSetup()", fill = fillMain, font = 2)
+xr <- box2(xs[2] + 0.3 + 0.75, 2.5, "runMCMC()\nsampler,\nsettings", w = 1.5, h = 0.85, fill = fillMain, font = 2)
+xc <- box2(xr[2] + 0.3 + 0.95, 2.5, "check\nconvergence\ntracePlot(),\ngelmanDiagnostics()", h = 1.05, fill = fillMain)
+cc <- mean(xc)
+labs <- c("output\nsummary(), plot(),\ngetSample()", "model comparison\nmarginalLikelihood(),\nDIC(), WAIC()", "predictions\ngetPredictiveIntervals()")
+wo <- max(strwidth(labs, cex = 0.8)) + 0.25
+xo <- 12.2 - wo / 2 - 0.05
+for (i in 1:3) {
+  y <- c(3.45, 2.5, 1.55)[i]
+  box2(xo, y, labs[i], w = wo, h = 0.85)
+  arr(xc[2], 2.5, xo - wo / 2, y)
 }
-arr(2.3, 3.0, 2.45, 2.75); arr(2.3, 2.0, 2.45, 2.25); arr(4.45, 2.5, 4.6, 2.5); arr(6.3, 2.5, 6.65, 2.5)
+arr(xp[2], 3.0, xs[1], 2.75); arr(xp[2], 1.95, xs[1], 2.25); arr(xs[2], 2.5, xr[1], 2.5); arr(xr[2], 2.5, xc[1], 2.5)
 # posterior as new prior
-box2(7.65, 0.6, "posterior as new prior\ncreatePriorDensity()", w = 2.4, h = 0.65)
-arr(7.65, 2.125, 7.65, 0.95)
-segments(c(6.45, 0.05), c(0.6, 0.6), c(0.05, 0.05), c(0.6, 3.2), col = "grey40"); arr(0.05, 3.2, 0.2, 3.2)
+xn <- box2(cc, 0.55, "posterior as new prior\ncreatePriorDensity()", h = 0.65)
+arr(cc, 1.975, cc, 0.875)
+segments(c(xn[1], 0.02), c(0.55, 0.55), c(0.02, 0.02), c(0.55, 3.2), col = "grey40"); arr(0.02, 3.2, xp[1], 3.2)
 # not converged: continue the run
-text(6.55, 3.35, "not converged: continue with runMCMC(output)", cex = 0.75, col = "grey30")
-segments(c(7.65, 7.65), c(2.875, 3.15), c(7.65, 5.45), c(3.15, 3.15), col = "grey40"); arr(5.45, 3.15, 5.45, 2.8)
+rc <- mean(xr)
+text((rc + cc) / 2, 3.72, "not converged: continue with runMCMC(output)", cex = 0.75, col = "grey30")
+segments(c(cc, cc), c(3.025, 3.55), c(cc, rc), c(3.55, 3.55), col = "grey40"); arr(rc, 3.55, rc, 2.925)
 dev.off()
 
 ##### getSample: burn-in and thinning #####
@@ -277,8 +282,8 @@ dev.off()
 ##### DE, DEzs, DREAM, DREAMzs #####
 
 colPair <- "#D55E00"
-png("BayesianTools/man/figures/samplerDE.png", width = 1150, height = 330, res = 110)
-par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
+png("BayesianTools/man/figures/samplerDE.png", width = 760, height = 720, res = 110)
+par(mfrow = c(2, 2), mar = c(0.5, 0.5, 2.5, 0.5))
 pop <- matrix(rnorm(12), ncol = 2) %*% chol(Sigma)
 xi <- c(-1.3, -0.6)
 a <- c(0.9, 1.3); b <- c(0.1, 0.2)
@@ -293,7 +298,7 @@ points(pop, pch = 19, cex = 0.7, col = "grey40")
 pair(a, b); prop <- xi + gam * (a - b)
 step(xi, prop, colAccept); point(xi); point(prop, colAccept)
 legend("topleft", c("population (internal chains)", "two other members", "proposal"),
-       pch = 19, col = c("grey40", colPair, colAccept), bty = "n", cex = 0.8)
+       pch = 19, col = c("grey40", colPair, colAccept), bty = "n", cex = 1)
 # 2) DEzs
 posteriorContours(); title("DEzs: members from past states (Z)", font.main = 1)
 Z <- matrix(rnorm(160), ncol = 2) %*% chol(Sigma)
@@ -301,7 +306,7 @@ points(Z, pch = 16, cex = 0.4, col = "grey60")
 a <- c(1.4, 1.0); b <- c(0.5, 0.9)
 pair(a, b); prop <- xi + gam * (a - b)
 step(xi, prop, colAccept); point(xi); point(prop, colAccept)
-legend("topleft", "past states (Z matrix)", pch = 16, col = "grey60", bty = "n", cex = 0.8)
+legend("topleft", "past states (Z matrix)", pch = 16, col = "grey60", bty = "n", cex = 1)
 # 3) snooker update
 posteriorContours(); title("Snooker update (DEzs, DREAMzs)", font.main = 1)
 points(Z, pch = 16, cex = 0.4, col = "grey60")
@@ -315,20 +320,20 @@ points(rbind(proj(z1), proj(z2)), pch = 1, col = colPair)
 point(z, "grey20", pch = 17)
 prop <- xi + 1.7 * sum((z1 - z2) * dz) * dz
 step(xi, prop, colAccept); point(xi); point(prop, colAccept)
-legend("topleft", c("z (from Z): line x - z", "pair from Z", "pair projected on the line"), pch = c(17, 19, 1), col = c("grey20", colPair, colPair), bty = "n", cex = 0.8)
+legend("topleft", c("z (from Z): line x - z", "pair from Z", "pair projected on the line"), pch = c(17, 19, 1), col = c("grey20", colPair, colPair), bty = "n", cex = 1)
 # 4) DREAM: subset of the parameters (crossover)
 posteriorContours(); title("DREAM: subset of parameters", font.main = 1)
 points(pop, pch = 19, cex = 0.7, col = "grey40")
 a <- c(0.9, 1.3); b <- c(0.1, 0.2)
 pair(a, b); d <- gam * (a - b); prop <- c(xi[1] + d[1], xi[2])
 step(xi, prop, colAccept); point(xi); point(prop, colAccept)
-legend("topleft", "crossover: only parameter 1 changes", bty = "n", cex = 0.8)
+legend("topleft", "crossover: only parameter 1 changes", bty = "n", cex = 1)
 dev.off()
 
 ##### Twalk #####
 
-png("BayesianTools/man/figures/samplerTwalk.png", width = 1150, height = 330, res = 110)
-par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2.5, 0.5))
+png("BayesianTools/man/figures/samplerTwalk.png", width = 760, height = 720, res = 110)
+par(mfrow = c(2, 2), mar = c(0.5, 0.5, 2.5, 0.5))
 x1 <- c(-1.2, -0.7); x2 <- c(0.6, 0.5)
 walkers <- function() {
   segments(x1[1], x1[2], x2[1], x2[2], col = "grey70", lty = 3)
@@ -339,7 +344,7 @@ posteriorContours(); title("walk", font.main = 1); walkers()
 prop <- x1 + (x1 - x2) * 0.3
 step(x1, prop, colAccept); point(prop, colAccept)
 legend("topleft", c("walker that moves", "other walker", "proposal"), pch = c(19, 1, 19),
-       col = c("black", "grey40", colAccept), bty = "n", cex = 0.8)
+       col = c("black", "grey40", colAccept), bty = "n", cex = 1)
 # traverse: jump to the other side of the other walker
 posteriorContours(); title("traverse", font.main = 1); walkers()
 prop <- x2 + 0.8 * (x2 - x1)

@@ -1,6 +1,7 @@
 url: https://florianhartig.github.io/BayesianTools/
 template:
   bootstrap: 5
+  math-rendering: katex
 
 # the package is in the subfolder BayesianTools/ of the repository
 repo:
