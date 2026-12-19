@@ -27,7 +27,7 @@ burnin (0) number of iterations that are not recorded, smaller than iterations; 
 
 thin (1) thinning while sampling
 
-consoleUpdates (100) update frequency for console updates
+consoleUpdates (100) update frequency of the progress bar
 
 parallel (NULL) whether parallelization is to be used
 

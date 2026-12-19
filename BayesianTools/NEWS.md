@@ -12,6 +12,10 @@ Changed default: burn-in is discarded (#328)
 - summary() reports the samples per chain together with the rows and iterations used (the line "Iterations per chain" is now "Samples per chain").
 - gelmanDiagnostics() keeps the autoburnin of coda::gelman.diag(), which discards the first half of the rows only if the sample does not already start in the second half; after start = "autoburnin" it discards nothing more.
 
+Progress bar (#324)
+
+- The MCMC samplers show a progress bar with estimated remaining time, smcSampler() one over the temperature (0 to 1); logs of non-interactive runs (e.g. Rscript) no longer contain carriage returns.
+
 Bugfixes
 
 - WAIC() and plotDiagnostic(plotWAIC = TRUE) gave wrong values for a BayesianSetup with parallel = TRUE or a number of cores (also after fixParameters()) and for a likelihood with a single observation; without a cluster, WAIC() stopped if the likelihood gave an error for a posterior sample (#344).

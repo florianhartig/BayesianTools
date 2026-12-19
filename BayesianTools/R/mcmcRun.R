@@ -15,7 +15,7 @@
 #' * iterations (10000) the MCMC iterations
 #' * burnin (0) number of iterations that are not recorded; must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings
 #' * thin (1) thinning while sampling 
-#' * consoleUpdates (100) update frequency for console updates 
+#' * consoleUpdates (100) update frequency of the progress bar, in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 % from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers)
 #' * parallel (NULL) whether parallelization is to be used
 #' * message (TRUE) if progress messages are to be printed
 #' * nrChains (1) the number of independent MCMC chains to be run (a positive whole number). Note that this is not controlling the internal number of chains in population MCMCs such as DE, so if you run nrChains = 3 with a DEzs startValue that is a 4xparameter matrix (= 4 internal chains), you will run independent DEzs runs with 4 internal chains each. 
@@ -131,7 +131,9 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     out<- list()
     
     # Run several samplers
+    on.exit(progressChain$chain <- NULL, add = TRUE)
     for(i in 1:settings$nrChains){
+      progressChain$chain <- c(i, settings$nrChains) # "chain i/n" in the progress bar (#324)
       
       settingsTemp <- settings
       settingsTemp$nrChains <- 1 # avoid infinite loop
@@ -317,7 +319,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
 #' 
 #' thin (1) thinning while sampling
 #' 
-#' consoleUpdates (100) update frequency for console updates
+#' consoleUpdates (100) update frequency of the progress bar
 #' 
 #' parallel (NULL) whether parallelization is to be used
 #' 
@@ -455,7 +457,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
     # defaults are taken from smcSampler, so that both stay identical
     # defaults must be literals; the deprecated arguments are not added
     defaultSettings = c(lapply(formals(smcSampler)[setdiff(names(formals(smcSampler)), c("bayesianSetup", "iterations", "resampling"))], eval),
-                        list(message = TRUE, currentChain = 1))
+                        list(currentChain = 1))
   }
   
 
@@ -528,7 +530,7 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
   
   if (settings$optimize == T){
     if(is.null(settings$message) || settings$message == TRUE){
-    cat("BT runMCMC: trying to find optimal start and covariance values", "\b")
+    message("BT runMCMC: trying to find optimal start and covariance values")
     }
     
     target <- function(x){

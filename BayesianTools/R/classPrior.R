@@ -114,7 +114,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       if (all(failed)) stop("density failed: ", conditionMessage(v[[1]]), call. = FALSE)
       if (!all(vapply(v[!failed], function(z) length(z) == 1 && (is.numeric(z) || is.na(z)), NA))) stop("density must return a single number", call. = FALSE)
       target <- function(x){ y <- lower; y[free] <- x; catchingPrior(y) }
-      x <- tryCatch(suppressWarnings(smcSampler(createBayesianSetup(target, prior = createUniformPrior(lower[free], upper[free])), initialParticles = 1000, ess.limit = 0.9, lastMutateSteps = max(20, 4 * sum(free)))$particles),
+      x <- tryCatch(suppressWarnings(smcSampler(createBayesianSetup(target, prior = createUniformPrior(lower[free], upper[free])), initialParticles = 1000, ess.limit = 0.9, lastMutateSteps = max(20, 4 * sum(free)), message = FALSE)$particles),
         error = function(e) if (grepl("time limit", conditionMessage(e))) stop(e) else
           stop("Sampling from the prior density between lower and upper failed (", conditionMessage(e), "); check the density or provide a sampler to createPrior()", call. = FALSE))
       full <- matrix(lower, nrow(x), length(lower), byrow = TRUE)

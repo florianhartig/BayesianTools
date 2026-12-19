@@ -35,7 +35,7 @@ Settings for the sampler are provided as a list. You can see the default values 
 \item iterations (10000) the MCMC iterations
 \item burnin (0) number of iterations that are not recorded; must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings
 \item thin (1) thinning while sampling
-\item consoleUpdates (100) update frequency for console updates
+\item consoleUpdates (100) update frequency of the progress bar, in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 \% from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers)
 \item parallel (NULL) whether parallelization is to be used
 \item message (TRUE) if progress messages are to be printed
 \item nrChains (1) the number of independent MCMC chains to be run (a positive whole number). Note that this is not controlling the internal number of chains in population MCMCs such as DE, so if you run nrChains = 3 with a DEzs startValue that is a 4xparameter matrix (= 4 internal chains), you will run independent DEzs runs with 4 internal chains each.

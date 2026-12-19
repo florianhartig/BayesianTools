@@ -141,6 +141,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   proposalEval = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = 3)
   proposal = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = mcmcSampler$setup$numPars)
   
+  if(mcmcSampler$settings$message) progress <- progressBar(mcmcSampler$settings$sampler, iterations)
   for (k in seq_len(iterations)){
   
     i <- done + k # counts the iterations of all calls, as in one long run (#306)
@@ -198,12 +199,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
     
     # Console update
     
-    if(mcmcSampler$settings$message){
-    if( i %% mcmcSampler$settings$consoleUpdates == 0 ) cat("\r","Running Metropolis-MCMC, chain ", 
-                                                            mcmcSampler$settings$currentChain, "iteration" ,k,"of",iterations,
-                                                            ". Current logp: ", mcmcSampler$currentLP," Please wait!","\r")
-    flush.console()
-  }
+    if(mcmcSampler$settings$message && (k %% mcmcSampler$settings$consoleUpdates == 0 || k == iterations)) progress(k, mcmcSampler$currentLP)
   }
   
   mcmcSampler$iterationsDone <- done + iterations

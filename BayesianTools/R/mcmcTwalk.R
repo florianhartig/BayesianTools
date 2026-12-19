@@ -62,7 +62,6 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   # Check for consistency of move probabilities
   if((Pwalk + Ptrav + Pblow) > 1) stop("Move probabilities larger one")
   
-  consoleUpdates <- settings$consoleUpdates
   
   
   FUN <- setup$posterior$density
@@ -108,6 +107,7 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   counter <- 0
   
   
+  if(settings$message) progress <- progressBar("Twalk", iterations*2)
   for (i in 1:iterations) {
     
     move <- TwalkMove(Npar = Npar, FUN = FUN, x = x, 
@@ -130,13 +130,7 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
       chain2[counter,] <- c(x2, Eval2)
     }
     
-    if(settings$message){
-    if( (i %% consoleUpdates == 0) | (i == iterations)) {
-      cat("\r","Running Twalk-MCMC, chain ", settings$currentChain ,  "iteration" ,(i*2),"of",(iterations*2),
-          ". Current logp ", Eval[1], Eval2[1]  ,". Please wait!","\r")
-    flush.console()
-    }
-  }
+    if(settings$message && (i %% settings$consoleUpdates == 0 || i == iterations)) progress(i*2, c(Eval[1], Eval2[1]))
   }
   colnames(chain) <- c(setup$names,"LP", "LL", "LPr")
   colnames(chain2) <- c(setup$names,"LP", "LL", "LPr")
