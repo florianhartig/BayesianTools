@@ -224,7 +224,7 @@ DREAMzs <- function(bayesianSetup,
   
   
   ##################### Start iterations ##############################
-  if(settings$message) progress <- progressBar("DREAMzs", settings$currentChain, n.iter*Npop)
+  if(settings$message) progress <- progressBar("DREAMzs", n.iter*Npop)
   for(iter in firstIter:n.iter){
     
     xOld <- X

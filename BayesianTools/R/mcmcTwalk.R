@@ -107,7 +107,7 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   counter <- 0
   
   
-  if(settings$message) progress <- progressBar("Twalk", settings$currentChain, iterations*2)
+  if(settings$message) progress <- progressBar("Twalk", iterations*2)
   for (i in 1:iterations) {
     
     move <- TwalkMove(Npar = Npar, FUN = FUN, x = x, 

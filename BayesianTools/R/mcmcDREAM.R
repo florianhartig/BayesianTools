@@ -179,7 +179,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   
   
   ##################### Start iterations ##############################
-  if(settings$message) progress <- progressBar("DREAM", settings$currentChain, n.iter*Npop)
+  if(settings$message) progress <- progressBar("DREAM", n.iter*Npop)
   for(iter in firstIter:n.iter){
     
     xOld <- X

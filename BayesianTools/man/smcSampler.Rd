@@ -50,7 +50,7 @@ smcSampler(
 
 \item{diagnostics}{optional function of the particles (matrix) that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles) getSampleDistance(referenceSample, particles)}. The results are stored in \code{info$diagnostics}.}
 
-\item{message}{logical, determines whether the progress (tempering exponent and iteration) is printed.}
+\item{message}{logical, determines whether the progress is printed: the temperature (tempering exponent, 0 to 1) and the number of the tempering step.}
 
 \item{iterations}{deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.}
 

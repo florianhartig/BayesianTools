@@ -141,7 +141,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   proposalEval = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = 3)
   proposal = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = mcmcSampler$setup$numPars)
   
-  if(mcmcSampler$settings$message) progress <- progressBar("Metropolis", mcmcSampler$settings$currentChain, iterations)
+  if(mcmcSampler$settings$message) progress <- progressBar(mcmcSampler$settings$sampler, iterations)
   for (k in seq_len(iterations)){
   
     i <- done + k # counts the iterations of all calls, as in one long run (#306)

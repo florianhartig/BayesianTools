@@ -157,7 +157,7 @@ DE <- function(bayesianSetup,
   eps <- settings$eps
   iterations <- settings$iterations
   
-  if(settings$message) progress <- progressBar("DE", settings$currentChain, n.iter*Npop)
+  if(settings$message) progress <- progressBar("DE", n.iter*Npop)
   for (iter in firstIter:n.iter) {
     
     if (iter%%10) F_cur = F2 else F_cur = F1
