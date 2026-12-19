@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcRun.R
 \name{runMCMC}
 \alias{runMCMC}
-\title{Main wrapper function to start MCMCs, particle MCMCs and SMCs}
+\title{Run an MCMC or SMC sampler on a BayesianSetup}
 \usage{
 runMCMC(bayesianSetup, sampler = "DEzs", settings = NULL)
 }
@@ -65,7 +65,7 @@ The further settings of each sampler and their defaults are described in its hel
 \item startValue: for the DE family samplers, a matrix with one row per internal chain, a number giving the population size (sampled from the prior), or a function that samples the population. Without startValue, the population has 3 times as many internal chains as parameters for DE, the larger of 4 and twice the number of parameters for DREAM, and 3 internal chains for DEzs and DREAMzs; the zs variants also sample their Z matrix (setting Z). Twalk needs a matrix with two rows, one per walker, or a function (see \code{\link{Twalk}}); for SMC, use the setting initialParticles. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A run in which no recorded sample has a finite posterior stops with an error. To give different start values to the runs of nrChains > 1, provide a list with one element per run.
 \item iterations: for the DE and DREAM samplers, the number of posterior evaluations summed over all internal chains; for Twalk, summed over both walkers (see the help of the samplers).
 \item burnin: must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings.
-\item consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 \% from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
+\item consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). The progress bar counts in the unit of the setting iterations: for the DE and DREAM samplers, generations x internal chains (the total is iterations rounded up to whole generations), for Twalk, steps x 2 (the total is iterations rounded down to an even number). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 \% from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
 \item nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each.
 }
 
@@ -81,11 +81,11 @@ bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper
 ## Run the sampler: DEzs, with 3 independent runs (nrChains), so that
 ## convergence can be checked. For the settings of a sampler, see its help
 ## or run applySettingsDefault(sampler = "DEzs")
-settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+settings <- list(iterations = 2000, nrChains = 3, message = FALSE)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
 ## Check convergence: trace plots and Gelman-Rubin diagnostics
-## (psrf values close to 1, e.g. < 1.05, see ?gelmanDiagnostics)
+## (psrf values close to 1, see ?gelmanDiagnostics)
 tracePlot(out)
 gelmanDiagnostics(out, plot = TRUE)
 
@@ -105,7 +105,21 @@ Vrugt, J. A., ter Braak, C. J. F., Diks, C. G. H., Robinson, B. A., Hyman, J. M.
 }
 \seealso{
 \code{\link{createBayesianSetup}} to define the posterior, \code{\link{applySettingsDefault}} for the default settings, \code{\link{getSample}}, \code{\link{tracePlot}} and \code{\link{gelmanDiagnostics}} for the output, \code{\link{createMcmcSamplerList}} to combine runs, \code{\link{marginalLikelihood}}, \code{\link{DIC}} and \code{\link{WAIC}} for model comparison
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Florian Hartig
 }
+\concept{samplers}

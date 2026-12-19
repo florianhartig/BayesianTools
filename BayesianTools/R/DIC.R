@@ -31,7 +31,7 @@
 ##############################################################################
 
 
-#' Deviance information criterion
+#' Calculate the deviance information criterion (DIC)
 #' @description Calculates the deviance information criterion (DIC; Spiegelhalter et al., 2002) and the effective number of parameters from MCMC or SMC output, to compare models by their expected predictive accuracy.
 #' @author Florian Hartig
 #' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList) 
@@ -43,7 +43,8 @@
 #' Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 #' @return A list with DIC (deviance information criterion), IC (Bayesian predictive information criterion; Ando, 2007), pD (effective number of parameters, Dbar - Dhat), pV (effective number of parameters, var(D)/2), Dbar (posterior mean of the deviance) and Dhat (deviance at the posterior mean).
 #' @inheritSection marginalLikelihood Model comparison methods
-#' @seealso \code{\link{WAIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}
+#' @seealso \code{\link{MAP}}
+#' @family model comparison
 #' @examples
 #' ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 #' bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))

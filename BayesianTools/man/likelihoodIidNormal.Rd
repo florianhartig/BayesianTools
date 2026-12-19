@@ -2,7 +2,7 @@
 % Please edit documentation in R/classLikelihood.R
 \name{likelihoodIidNormal}
 \alias{likelihoodIidNormal}
-\title{Normal / Gaussian Likelihood function}
+\title{Log likelihood for independent normal errors}
 \usage{
 likelihoodIidNormal(predicted, observed, sd)
 }
@@ -25,8 +25,17 @@ observed <- predicted + rnorm(10, sd = 0.5)
 likelihoodIidNormal(predicted, observed, sd = 0.5)
 }
 \seealso{
-\code{\link{createBayesianSetup}}, \code{\link{likelihoodAR1}}
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=stopParallel]{stopParallel()}}
 }
 \author{
 Florian Hartig
 }
+\concept{BayesianSetup}

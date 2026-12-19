@@ -16,7 +16,7 @@
 \alias{getSample.mcmcSamplerList}
 \alias{getSample.smcSamplerList}
 \alias{getSample.smcSampler}
-\title{Extracts samples from a bayesianOutput}
+\title{Extract the posterior sample from sampler output}
 \usage{
 getSample(
   sampler,
@@ -203,7 +203,7 @@ getSample(
 \arguments{
 \item{sampler}{an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, matrix, data.frame, double, integer, numeric or list}
 
-\item{parametersOnly}{for a BT output, if F, likelihood, posterior and prior values are also provided in the output}
+\item{parametersOnly}{for output of BayesianTools; if FALSE, the columns with the log posterior, log likelihood and log prior are added}
 
 \item{coda}{if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.}
 
@@ -222,7 +222,7 @@ getSample(
 \item{...}{further arguments}
 }
 \value{
-a matrix (samples as rows, parameters as columns), a vector for vector input, or with coda = TRUE an mcmc / mcmc.list object; with reportDiagnostics = TRUE a list, see there
+a matrix (samples as rows, parameters as columns), a vector for vector input, or with coda = TRUE an mcmc / mcmc.list object. With reportDiagnostics = TRUE, a list with this sample (element chain) and the start, end and thin values used.
 }
 \description{
 Extracts the posterior sample from the output of an MCMC or SMC sampler, or from a matrix, data frame, vector or coda object, as a matrix (samples as rows, parameters as columns) or as a coda object. Burn-in, thinning and the selection of parameters can be set; the summary, plot and diagnostic functions of the package use it to get their samples.
@@ -254,7 +254,7 @@ settings = list(nrChains = 2, iterations = 1000)
 out <- runMCMC(bayesianSetup = setup, sampler = "DEzs", settings = settings)
 
 # population MCMCs divide the iterations by the number of internal chains,
-# so the end of the 3 chains is 1000/3 = 334
+# so the 3 internal chains of DEzs end at row 1000/3 = 334
 sample <- getSample(out, start = 100, end = 334, thin = 10) 
 
 # the default start = "autoburnin" discards the first half of each chain, because
@@ -277,8 +277,23 @@ out_2 <- runMCMC(setup, sampler = "Metropolis", settings = settings_2)
 sample_2 <- getSample(out_2, numSamples = 100)
 
 }
+\seealso{
+\code{\link{mergeChains}} to combine the samples of several sampler outputs into one matrix
+
+Other sampler output:
+\code{\link[=MAP]{MAP()}},
+\code{\link[=convertCoda]{convertCoda()}},
+\code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}},
+\code{\link[=createSmcSamplerList]{createSmcSamplerList()}},
+\code{\link[=getVolume]{getVolume()}},
+\code{\link[=mergeChains]{mergeChains()}},
+\code{\link[=plot.mcmcSampler]{plot.mcmcSampler()}},
+\code{\link[=print.mcmcSampler]{print.mcmcSampler()}},
+\code{\link[=summary.mcmcSampler]{summary.mcmcSampler()}}
+}
 \author{
 Florian Hartig
 
 Tankred Ott
 }
+\concept{sampler output}

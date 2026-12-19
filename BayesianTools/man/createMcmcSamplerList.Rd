@@ -2,7 +2,7 @@
 % Please edit documentation in R/classMcmcSamplerList.R
 \name{createMcmcSamplerList}
 \alias{createMcmcSamplerList}
-\title{Convenience function to create an object of class mcmcSamplerList from a list of mcmc samplers}
+\title{Combine several MCMC runs into an mcmcSamplerList}
 \usage{
 createMcmcSamplerList(mcmcList)
 }
@@ -24,6 +24,21 @@ out2 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
 outList <- createMcmcSamplerList(list(out1, out2))
 summary(outList)
 }
+\seealso{
+\code{\link{runMCMC}}, which creates an mcmcSamplerList directly with the setting nrChains; \code{\link{mergeChains}} to pool the samples into one matrix
+
+Other sampler output:
+\code{\link[=MAP]{MAP()}},
+\code{\link[=convertCoda]{convertCoda()}},
+\code{\link[=createSmcSamplerList]{createSmcSamplerList()}},
+\code{\link[=getSample]{getSample()}},
+\code{\link[=getVolume]{getVolume()}},
+\code{\link[=mergeChains]{mergeChains()}},
+\code{\link[=plot.mcmcSampler]{plot.mcmcSampler()}},
+\code{\link[=print.mcmcSampler]{print.mcmcSampler()}},
+\code{\link[=summary.mcmcSampler]{summary.mcmcSampler()}}
+}
 \author{
 Florian Hartig
 }
+\concept{sampler output}

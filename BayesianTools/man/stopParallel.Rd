@@ -2,7 +2,7 @@
 % Please edit documentation in R/classBayesianSetup.R
 \name{stopParallel}
 \alias{stopParallel}
-\title{Function to close cluster in BayesianSetup}
+\title{Stop the parallel cluster of a BayesianSetup}
 \usage{
 stopParallel(bayesianSetup)
 }
@@ -13,7 +13,7 @@ stopParallel(bayesianSetup)
 No return value, called for its side effect.
 }
 \description{
-Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors, e.g. for a BayesianSetup without cluster, are ignored. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a bayesianOutput) of this setup does it create a new cluster with the same settings.
+Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors are ignored. For a BayesianSetup without own cluster, parallel::stopCluster() is called without a cluster: this gives an (ignored) error, or stops the default cluster if one was registered with parallel::setDefaultCluster(). After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a bayesianOutput) of this setup does it create a new cluster with the same settings.
 }
 \examples{
 \donttest{
@@ -25,8 +25,17 @@ stopParallel(setup)
 }
 }
 \seealso{
-\code{\link{createBayesianSetup}}
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}}
 }
 \author{
 Stefan Paul
 }
+\concept{BayesianSetup}

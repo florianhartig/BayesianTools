@@ -1,4 +1,4 @@
-#' Generates matrix of CR values based on pCR
+#' Draw the crossover values of the chains in DREAM and DREAMzs
 #' @description Draws the crossover value of each chain for the next updateInterval generations of DREAM and DREAMzs, from the values 1/nCR, ..., 1 with probabilities pCR.
 #' @param pCR vector of crossover probabilities. Needs to be of length nCR.
 #' @param settings list of settings (uses nCR and updateInterval)
@@ -13,7 +13,7 @@ generateCRvalues <- function(pCR,settings, Npop){
 }
 
 
-#' Adapts pCR values
+#' Adapt the crossover probabilities in DREAM and DREAMzs
 #' @description Sets the crossover probabilities of DREAM proportional to the mean standardized squared jump distance that each crossover value has produced so far (Vrugt et al. 2009).
 #' @param CR matrix of crossover values used since the last update (chains x generations)
 #' @param delta vector with the summed standardized squared jump distances per crossover value

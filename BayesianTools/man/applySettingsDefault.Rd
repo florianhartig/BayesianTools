@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcRun.R
 \name{applySettingsDefault}
 \alias{applySettingsDefault}
-\title{Provides the default settings for the different samplers in runMCMC}
+\title{Complete a settings list with the defaults of a sampler}
 \usage{
 applySettingsDefault(settings = NULL, sampler = "DEzs", check = FALSE)
 }
@@ -23,32 +23,33 @@ Completes a settings list for \code{\link{runMCMC}} with the default values of t
 The defaults common to all MCMCs (startValue, iterations, burnin, thin, consoleUpdates, parallel, message and nrChains) are described in \code{\link{runMCMC}}; the sampler-specific settings in the help of the samplers (\code{\link{Metropolis}}, \code{\link{DE}}, \code{\link{DEzs}}, \code{\link{DREAM}}, \code{\link{DREAMzs}}, \code{\link{Twalk}}, \code{\link{smcSampler}}). For "SMC", the defaults are those of the arguments of smcSampler.
 }
 \examples{
-## Generate a test likelihood function
-ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+## The default settings of a sampler
+str(applySettingsDefault(sampler = "DEzs"))
 
-## Create a BayesianSetup object from the likelihood and the parameter ranges
-bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
+## Given settings are kept, missing ones get their default; with check = TRUE,
+## a message lists the settings that the sampler does not use
+settings <- applySettingsDefault(settings = list(iterations = 5000, pSnooker = 0.2),
+                                 sampler = "Metropolis", check = TRUE)
+settings$iterations
+settings$adapt
+}
+\seealso{
+\code{\link{runMCMC}}, which uses the settings; \code{\link{getPossibleSamplerTypes}} for the names of the samplers
 
-## Run the sampler: DEzs, with 3 independent runs (nrChains), so that
-## convergence can be checked. For the settings of a sampler, see its help
-## or run applySettingsDefault(sampler = "DEzs")
-settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
-
-## Check convergence: trace plots and Gelman-Rubin diagnostics
-## (psrf values close to 1, e.g. < 1.05, see ?gelmanDiagnostics)
-tracePlot(out)
-gelmanDiagnostics(out, plot = TRUE)
-
-## out is of class mcmcSamplerList (superclass bayesianOutput);
-## summaries and plots of the posterior
-summary(out)
-marginalPlot(out)
-correlationPlot(out)
-
-## The sample as a coda object, for the functions of the coda package
-codaObject <- getSample(out, coda = TRUE)
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Florian Hartig
 }
+\concept{samplers}

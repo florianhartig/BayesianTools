@@ -2,7 +2,7 @@
 % Please edit documentation in R/VSEM.R
 \name{VSEMgetDefaults}
 \alias{VSEMgetDefaults}
-\title{returns the default values for the VSEM}
+\title{Default values and prior limits of the VSEM parameters}
 \usage{
 VSEMgetDefaults()
 }
@@ -12,6 +12,16 @@ a data.frame with 11 rows, named by parameter in the order expected by \code{\li
 \description{
 Returns default ("best") values and lower and upper limits for the 8 parameters and 3 initial states of the \code{\link{VSEM}} model, e.g. to define a uniform prior.
 }
-\seealso{
-\code{\link{VSEM}}
+\examples{
+refPars <- VSEMgetDefaults()
+refPars
+# uniform prior for the parameters KEXT, LAR and LUE
+prior <- createUniformPrior(lower = refPars$lower[1:3], upper = refPars$upper[1:3])
 }
+\seealso{
+Other VSEM:
+\code{\link[=VSEM]{VSEM()}},
+\code{\link[=VSEMcreateLikelihood]{VSEMcreateLikelihood()}},
+\code{\link[=VSEMcreatePAR]{VSEMcreatePAR()}}
+}
+\concept{VSEM}

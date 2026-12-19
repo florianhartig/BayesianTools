@@ -2,7 +2,7 @@
 % Please edit documentation in R/proposalGenerator.R
 \name{factorMatrice}
 \alias{factorMatrice}
-\title{factorMatrice}
+\title{Decompose a covariance matrix for drawing normal proposals}
 \usage{
 factorMatrice(sigma, method)
 }

@@ -2,28 +2,31 @@
 % Please edit documentation in R/plotSensitivityOAT.R
 \name{plotSensitivity}
 \alias{plotSensitivity}
-\title{One-factor-at-a-time sensitivity plot}
+\title{Plot a one-factor-at-a-time sensitivity analysis of the posterior}
 \usage{
 plotSensitivity(bayesianSetup, selection = NULL, equalScale = TRUE)
 }
 \arguments{
 \item{bayesianSetup}{An object of class BayesianSetup}
 
-\item{selection}{indices of selected parameters}
+\item{selection}{indices of selected parameters (default: all)}
 
-\item{equalScale}{logical, if TRUE - y axis of all plots will have the same scale}
+\item{equalScale}{logical; if TRUE, the y axes of all panels have the same scale}
+}
+\value{
+A list with one data frame per selected parameter (named by the parameter names), with columns par (parameter values) and resp (log posterior), and an element reference with the best values of the selected parameters.
 }
 \description{
-Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (between lower and upper) while the others are kept at their "best" values, and the response is plotted and returned.
+Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (20 evenly spaced values between lower and upper) while the others are kept at their best values (argument best of the prior), and the log posterior is plotted (a vertical line marks the best value) and returned.
 }
 \details{
-Per default, the scale of the y axis is the same for all plots. Often, this creates problems, as one parameter is far more sensitive than another. In this case, we will see a plot like the following:
+By default, the y axes of all panels have the same scale. If one parameter is far more sensitive than the others, its range then hides the response to the others:
 
-\figure{plotSensitivity-ScaleDontMatch.png}{Log posterior along each parameter, same y scale for all panels: one sensitive parameter hides the others}
+\figure{plotSensitivity-ScaleDontMatch.png}{Log posterior along each parameter with the same y scale for all panels; the response of a very sensitive parameter hides the response to the other parameters.}
 
-This issue can be resolved by setting equalScale = FALSE. In this case, the y axis will have different scales, resulting in the following plot:
+With equalScale = FALSE, each panel has its own y scale:
 
-\figure{plotSensitivity-ScaleFalse.png}{Log posterior along each parameter, separate y scale per panel}
+\figure{plotSensitivity-ScaleFalse.png}{Log posterior along each parameter with a separate y scale per panel; the response to each parameter is visible.}
 }
 \note{
 This function can also be used for sensitivity analysis of an arbitrary output - just create a BayesianSetup with this output.
@@ -41,6 +44,15 @@ plotSensitivity(bayesianSetup, selection = c(2,1))
 # scale each parameter independently
 plotSensitivity(bayesianSetup, equalScale = FALSE)
 }
+\seealso{
+\code{\link{createBayesianSetup}}
+
+Other plots:
+\code{\link[=correlationPlot]{correlationPlot()}},
+\code{\link[=getPanels]{getPanels()}},
+\code{\link[=marginalPlot]{marginalPlot()}}
+}
 \author{
 Florian Hartig
 }
+\concept{plots}

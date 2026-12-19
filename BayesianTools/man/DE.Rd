@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcDE.R
 \name{DE}
 \alias{DE}
-\title{Differential-Evolution MCMC}
+\title{Differential-evolution MCMC sampler}
 \usage{
 DE(
   bayesianSetup,
@@ -33,7 +33,7 @@ DE(
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress bar is updated}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains}
 
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }
@@ -125,7 +125,21 @@ ter Braak, C. J. F. (2006). A Markov Chain Monte Carlo version of the genetic al
 }
 \seealso{
 \code{\link{DEzs}}, which samples from past states and needs fewer internal chains, \code{\link{DREAM}}, \code{\link{runMCMC}}
+
+Other samplers:
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Francesco Minunno and Stefan Paul
 }
+\concept{samplers}

@@ -1,4 +1,4 @@
-#' Creates a user-defined prior class
+#' Create a prior from a log density, a sampler and bounds
 #' 
 #' @description Creates a prior object from a log density function, an optional sampler and optional lower and upper bounds. The object evaluates the log prior density for a parameter vector or a matrix of parameter vectors (-Inf outside the bounds), draws from the prior, and stores bounds and best values for start values and plots. For common distributions, the specialized functions listed in Details are easier to use. 
 #' 
@@ -30,11 +30,8 @@
 #'
 #' @note lower and upper truncate a user-provided density, but do not re-normalize it (so, if a pdf that integrated to one is truncated, the integral will in general be smaller than one). For MCMC sampling, this doesn't make a difference, but if absolute values of the prior density are a concern, one should provide a truncated density function for the prior; this is the case for the marginal likelihood methods "Chib" and "Bridge" (see the details of \code{\link{marginalLikelihood}}). Without density, the uniform prior on finite lower and upper is normalised. If the density returns NA or NaN, or gives an error, the prior is set to -Inf with a warning; +Inf gives an error. 
 #' @export
-#' @seealso \code{\link{createPriorDensity}} \cr
-#'          \code{\link{createBetaPrior}} \cr
-#'          \code{\link{createUniformPrior}} \cr
-#'          \code{\link{createTruncatedNormalPrior}}\cr
-#'          \code{\link{createBayesianSetup}}\cr
+#' @family priors
+#' @seealso \code{\link{createBayesianSetup}} to combine the prior with a likelihood \cr
 #'          \code{\link{print.prior}}\cr
 #' @example /inst/examples/createPrior.R
 createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NULL, best = NULL){
@@ -182,7 +179,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
 }
 
 
-#' Convenience function to create a simple uniform prior distribution
+#' Create a uniform prior between lower and upper bounds
 #' @description Creates a prior object with independent uniform distributions between lower and upper for all parameters, including a sampler. The bounds must be finite, and lower must be smaller than upper.
 #' @author Florian Hartig
 #' @param lower vector of lower prior range for all parameters
@@ -191,7 +188,8 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
 #' @return An object of class prior, see \code{\link{createPrior}}.
 #' @details Arguments of length 1 are recycled to the number of parameters.
 #' @note for details see \code{\link{createPrior}}
-#' @seealso \code{\link{createPriorDensity}}, \code{\link{createPrior}}, \code{\link{createBetaPrior}}, \code{\link{createTruncatedNormalPrior}}, \code{\link{createBayesianSetup}} 
+#' @family priors
+#' @seealso \code{\link{createBayesianSetup}} to combine the prior with a likelihood
 #' @example /inst/examples/createPrior.R
 #' @export
 createUniformPrior<- function(lower, upper, best = NULL){
@@ -208,7 +206,7 @@ createUniformPrior<- function(lower, upper, best = NULL){
 }
 
 
-#' Convenience function to create a truncated normal prior
+#' Create a truncated normal prior
 #' @description Creates a prior object with independent normal distributions for all parameters, truncated to lower and upper and normalised between them, including a sampler (density and draws from package msm).
 #' @author Florian Hartig
 #' @param mean mean of the normal distribution before truncation, for each parameter. This is the mode of the prior if it lies between lower and upper, but in general not the mean of the truncated distribution.
@@ -220,11 +218,8 @@ createUniformPrior<- function(lower, upper, best = NULL){
 #' 
 #' \figure{priorTruncatedNormal.png}{Density of a normal distribution with mean = 0 and sd = 1 (dashed) and of the truncated normal prior with the same mean and sd and lower = -1, upper = 2 (solid). The prior is zero outside the limits and scaled up between them, so that it integrates to one.}
 #' @note for details see \code{\link{createPrior}}
-#' @seealso \code{\link{createPriorDensity}} \cr
-#'          \code{\link{createPrior}} \cr
-#'          \code{\link{createBetaPrior}} \cr
-#'          \code{\link{createUniformPrior}} \cr
-#'          \code{\link{createBayesianSetup}} \cr
+#' @family priors
+#' @seealso \code{\link{createBayesianSetup}} to combine the prior with a likelihood
 #' @export
 #' @example /inst/examples/createPrior.R
 createTruncatedNormalPrior<- function(mean, sd, lower, upper){
@@ -246,7 +241,7 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
 }
 
 
-#' Convenience function to create a beta prior
+#' Create a beta prior rescaled to lower and upper bounds
 #' @author Florian Hartig
 #' @param a shape1 of the beta distribution 
 #' @param b shape2 of the beta distribution 
@@ -258,11 +253,8 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
 #' @details The beta distribution with shape parameters a and b is calculated relative to the interval between lower and upper (default 0 and 1), and the density is normalised on this interval. Arguments of length 1 are recycled to the number of parameters.
 #' 
 #' \figure{priorBeta.png}{Density of the beta prior between lower = 0 and upper = 1 for a = 1, b = 1 (uniform), a = 2, b = 5 (most mass near the lower limit) and a = 10, b = 3 (most mass near the upper limit).}
-#' @seealso \code{\link{createPriorDensity}} \cr
-#'          \code{\link{createPrior}} \cr
-#'          \code{\link{createTruncatedNormalPrior}} \cr
-#'          \code{\link{createUniformPrior}} \cr
-#'          \code{\link{createBayesianSetup}} \cr
+#' @family priors
+#' @seealso \code{\link{createBayesianSetup}} to combine the prior with a likelihood
 #' @example /inst/examples/createPrior.R
 #' @export
 createBetaPrior<- function(a, b, lower=0, upper=1){
@@ -298,14 +290,14 @@ getPriorLength <- function(...){
 }
 
 
-#' Fits a density function to a multivariate sample
+#' Create a prior from a posterior sample by fitting a multivariate normal
 #' 
 #' @description Fits a multivariate normal distribution (mean and covariance of the sample, truncated to lower and upper) to a sample, typically a posterior sample from \code{\link{runMCMC}}, and returns it as a prior object with density and sampler (package tmvtnorm). This turns the posterior of one analysis into the prior of a new one.
 #' 
 #' @author Florian Hartig
 #' @export
 #' @param sampler an object of class bayesianOutput or a matrix 
-#' @param method method to generate prior - default and currently only option is multivariate
+#' @param method method to generate the prior; "multivariate" (default) is the only option. Other values return NULL without an error.
 #' @param eps a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample
 #' @param lower vector with lower bounds of parameter for the new prior, independent of the input sample
 #' @param upper vector with upper bounds of parameter for the new prior, independent of the input sample
@@ -325,11 +317,8 @@ getPriorLength <- function(...){
 #' 
 #' @return An object of class prior (see \code{\link{createPrior}}) with a truncated multivariate normal density and sampler. Without lower and upper, the bounds are -Inf and Inf. If best is not given, the best values are (lower + upper) / 2, or the means of the sample (within the bounds) where a bound is infinite.
 #' 
-#' @seealso \code{\link{createPrior}} \cr
-#'          \code{\link{createBetaPrior}} \cr
-#'          \code{\link{createTruncatedNormalPrior}} \cr
-#'          \code{\link{createUniformPrior}} \cr
-#'          \code{\link{createBayesianSetup}} \cr
+#' @family priors
+#' @seealso \code{\link{createBayesianSetup}}, which accepts the output of \code{\link{runMCMC}} as prior and calls this function
 #' @example /inst/examples/createPrior.R
 createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lower = NULL, upper = NULL, best = NULL, scaling = 1, ...){
   
@@ -369,15 +358,9 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
 
 
 
-#' Print object of prior class
-#' @description Prints a table with the lower and upper limits and the best value of each parameter of a prior.
-#' @param x object of a prior
-#' @param ... additional parameters
-#' @return The printed table (a data.frame), invisibly.
-#' @author Maximilian Pichler
+#' @rdname print.mcmcSampler
+#' @order 6
 #' @export
-#' @seealso [createPrior]
-#' 
 print.prior <- function(x, ...){
   cat('Prior: \n\n')
   

@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcConfidence.R
 \name{getPredictiveIntervals}
 \alias{getPredictiveIntervals}
-\title{Calculates Bayesian credible (confidence) and predictive intervals based on parameter sample}
+\title{Calculate credible and prediction intervals of model predictions from a parameter sample}
 \usage{
 getPredictiveIntervals(
   parMatrix,
@@ -53,9 +53,17 @@ predObs <- getPredictiveIntervals(parMatrix, model, numSamples = 200, error = er
 str(predObs)
 }
 \seealso{
-\code{\link{getPredictiveDistribution}} \cr
-\code{\link{getCredibleIntervals}} \cr
+\code{\link{plotTimeSeriesResults}} plots these intervals for a time series
+
+Other predictions:
+\code{\link[=GOF]{GOF()}},
+\code{\link[=getCredibleIntervals]{getCredibleIntervals()}},
+\code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}},
+\code{\link[=plotTimeSeries]{plotTimeSeries()}},
+\code{\link[=plotTimeSeriesResiduals]{plotTimeSeriesResiduals()}},
+\code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}
 }
 \author{
 Florian Hartig
 }
+\concept{predictions}

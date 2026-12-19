@@ -2,7 +2,7 @@
 % Please edit documentation in R/classPrior.R
 \name{createUniformPrior}
 \alias{createUniformPrior}
-\title{Convenience function to create a simple uniform prior distribution}
+\title{Create a uniform prior between lower and upper bounds}
 \usage{
 createUniformPrior(lower, upper, best = NULL)
 }
@@ -80,8 +80,15 @@ newPrior = createPriorDensity(out, method = "multivariate",
                               upper = c(10,20), best = NULL, scaling = 0.5)
 }
 \seealso{
-\code{\link{createPriorDensity}}, \code{\link{createPrior}}, \code{\link{createBetaPrior}}, \code{\link{createTruncatedNormalPrior}}, \code{\link{createBayesianSetup}}
+\code{\link{createBayesianSetup}} to combine the prior with a likelihood
+
+Other priors:
+\code{\link[=createBetaPrior]{createBetaPrior()}},
+\code{\link[=createPrior]{createPrior()}},
+\code{\link[=createPriorDensity]{createPriorDensity()}},
+\code{\link[=createTruncatedNormalPrior]{createTruncatedNormalPrior()}}
 }
 \author{
 Florian Hartig
 }
+\concept{priors}

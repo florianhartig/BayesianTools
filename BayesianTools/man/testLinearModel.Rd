@@ -2,7 +2,7 @@
 % Please edit documentation in R/testFunctions.R
 \name{testLinearModel}
 \alias{testLinearModel}
-\title{Fake model, returns a ax + b linear response to 2-param vector}
+\title{Linear test model with two parameters}
 \usage{
 testLinearModel(x, env = NULL)
 }
@@ -24,9 +24,10 @@ y = testLinearModel(x)
 plot(y)
 }
 \seealso{
-\code{\link{generateTestDensityMultiNormal}} \cr
-\code{\link{testDensityBanana}}
+Other test densities:
+\code{\link{testDensities}}
 }
 \author{
 Florian Hartig
 }
+\concept{test densities}

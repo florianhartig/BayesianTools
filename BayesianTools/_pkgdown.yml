@@ -36,80 +36,44 @@ footer:
     legal: "[Legal notice / Privacy](https://florianhartig.github.io/impressum/)"
 
 reference:
-- title: All functions
-  desc: ~
+# sections follow the @family tags of the help pages (has_concept)
+- title: Overview
   contents:
-  - '`applySettingsDefault`'
-  - '`BayesianTools`'
-  - '`bridgesample`'
-  - '`calibrationTest`'
-  - '`checkBayesianSetup`'
-  - '`convertCoda`'
-  - '`correlationPlot`'
-  - '`createBayesianSetup`'
-  - '`createBetaPrior`'
-  - '`createLikelihood`'
-  - '`createMcmcSamplerList`'
-  - '`createPosterior`'
-  - '`createPrior`'
-  - '`createPriorDensity`'
-  - '`createProposalGenerator`'
-  - '`createSmcSamplerList`'
-  - '`createTruncatedNormalPrior`'
-  - '`createUniformPrior`'
-  - '`DE`'
-  - '`DEzs`'
-  - '`DIC`'
-  - '`DREAM`'
-  - '`DREAMzs`'
-  - '`fixParameters`'
-  - '`gelmanDiagnostics`'
-  - '`generateParallelExecuter`'
-  - '`generateTestDensityMultiNormal`'
-  - '`getCredibleIntervals`'
-  - '`getPanels`'
-  - '`getPossibleSamplerTypes`'
-  - '`getPredictiveDistribution`'
-  - '`getPredictiveIntervals`'
-  - '`getSample`'
-  - '`getSampleDistance`'
-  - '`getVolume`'
-  - '`GOF`'
-  - '`likelihoodAR1`'
-  - '`likelihoodIidNormal`'
-  - '`MAP`'
-  - '`marginalLikelihood`'
-  - '`marginalPlot`'
-  - '`mergeChains`'
-  - '`Metropolis`'
-  - '`plotDiagnostic`'
-  - '`plot.mcmcSampler`'
-  - '`plot.smcSamplerList`'
-  - '`print.BayesianSetup`'
-  - '`print.mcmcSampler`'
-  - '`print.prior`'
-  - '`print.smcSamplerList`'
-  - '`summary.mcmcSampler`'
-  - '`summary.smcSamplerList`'
-  - '`plotSensitivity`'
-  - '`plotTimeSeries`'
-  - '`plotTimeSeriesResiduals`'
-  - '`plotTimeSeriesResults`'
-  - '`runMCMC`'
-  - '`sampleMetropolis`'
-  - '`smcSampler`'
-  - '`stopParallel`'
-  - '`testDensityBanana`'
-  - '`testDensityInfinity`'
-  - '`testDensityMultiNormal`'
-  - '`testDensityNormal`'
-  - '`testLinearModel`'
-  - '`tracePlot`'
-  - '`Twalk`'
-  - '`updateProposalGenerator`'
-  - '`VSEM`'
-  - '`vsemC`'
-  - '`VSEMcreateLikelihood`'
-  - '`VSEMcreatePAR`'
-  - '`VSEMgetDefaults`'
-  - '`WAIC`'
+  - BayesianTools
+- title: Model setup
+  desc: Combine likelihood, prior and model into a BayesianSetup
+  contents:
+  - has_concept("BayesianSetup")
+- title: Priors
+  contents:
+  - has_concept("priors")
+- title: Samplers
+  desc: Run MCMC and SMC samplers and change their settings
+  contents:
+  - has_concept("samplers")
+- title: Sampler output
+  desc: Extract, combine, summarize and plot samples
+  contents:
+  - has_concept("sampler output")
+- title: Convergence and diagnostics
+  contents:
+  - has_concept("diagnostics")
+- title: Plots of the posterior
+  contents:
+  - has_concept("plots")
+- title: Model comparison
+  desc: Marginal likelihood, Bayes factors and information criteria
+  contents:
+  - has_concept("model comparison")
+  - bridgesample
+- title: Predictions
+  contents:
+  - has_concept("predictions")
+- title: Test densities
+  desc: Test densities and models for trying out samplers
+  contents:
+  - has_concept("test densities")
+- title: VSEM example model
+  desc: A very simple ecosystem model used in the examples
+  contents:
+  - has_concept("VSEM")

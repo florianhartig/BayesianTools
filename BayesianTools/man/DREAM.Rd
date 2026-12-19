@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcDREAM.R
 \name{DREAM}
 \alias{DREAM}
-\title{DREAM}
+\title{DREAM sampler: differential-evolution MCMC with adaptive randomized subspace sampling}
 \usage{
 DREAM(
   bayesianSetup,
@@ -41,9 +41,9 @@ DREAM(
 
 \item{DEpairs}{number of pairs of chains whose differences are summed to generate the jump}
 
-\item{startValue}{either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters chains). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
+\item{startValue}{either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress bar is updated}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100; 10 if DREAM() is called without a settings argument (see Usage).}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }
@@ -139,7 +139,21 @@ Vrugt, J. A. (2016). Markov chain Monte Carlo simulation using the DREAM softwar
 }
 \seealso{
 \code{\link{DREAMzs}}, which samples from past states and needs fewer internal chains, \code{\link{DE}}, \code{\link{runMCMC}}
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Stefan Paul
 }
+\concept{samplers}

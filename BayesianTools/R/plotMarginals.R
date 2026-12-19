@@ -1,13 +1,16 @@
-#' Plot MCMC marginals
+#' Plot the marginal distributions of parameter samples
 #' @description Plots the marginal posterior distribution of each parameter as a density or violin plot, for sampler output by default together with the prior, to show how much the data changed the information on each parameter. Accepts sampler output or a matrix of samples.
 #' @param x bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns
-#' @param prior if x is a bayesianOutput, TRUE/FALSE determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, then F with a message). If x is matrix or data.frame, a prior can be drawn if a matrix of prior draws with draws as rows and parameters as columns can be provided here. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.
+#' @param prior if x is a bayesianOutput, TRUE/FALSE determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, then F with a message). If x is a matrix or data.frame, a matrix of prior draws (draws as rows, parameters as columns) can be given here to draw the prior. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.
 #' @param xrange vector c(min, max) used for all parameters, or matrix of plot ranges for the x-axis with parameters as columns and two rows (min, max).
 #' @param type character, determines the plot type. Either 'd' for density plot, or 'v' for violin plot
 #' @param singlePanel logical, determines whether the parameter should be plotted in a single panel or each in its own panel
 #' @param settings optional, list of additional settings for \code{\link{marginalPlotDensity}}, and \code{\link{marginalPlotViolin}}, respectively
 #' @param nPriorDraws number of draws from the prior, if x is bayesianOutput
 #' @param ... additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @return No return value, called for side effects.
+#' @seealso \code{\link{correlationPlot}} for the pairwise correlations of the parameters
+#' @family plots
 #' @example /inst/examples/marginalPlotHelp.R
 #' @author Tankred Ott, Florian Hartig
 #' @export

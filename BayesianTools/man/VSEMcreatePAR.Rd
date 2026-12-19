@@ -15,9 +15,17 @@ a numeric vector with one PAR value per element of days
 \description{
 Creates a random daily time series of photosynthetically active radiation (PAR, MJ /m2 /day) with a seasonal cycle, as input for \code{\link{VSEM}}: PAR = 10 * |sin(pi * days / 365) + e|, with independent normal noise e of standard deviation 0.25. The values are random, use set.seed() for reproducible series.
 }
+\examples{
+PAR <- VSEMcreatePAR(1:365)
+plot(PAR, xlab = "Day")
+}
 \seealso{
-\code{\link{VSEM}}
+Other VSEM:
+\code{\link[=VSEM]{VSEM()}},
+\code{\link[=VSEMcreateLikelihood]{VSEMcreateLikelihood()}},
+\code{\link[=VSEMgetDefaults]{VSEMgetDefaults()}}
 }
 \author{
 David Cameron, R implementation by Florian Hartig
 }
+\concept{VSEM}

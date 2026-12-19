@@ -1,4 +1,4 @@
-#' Calculates the Maximum APosteriori value (MAP)
+#' Maximum a posteriori (MAP) estimate from sampler output
 #' @description Returns the parameter values with the highest posterior density found in the output of an MCMC or SMC sampler (the maximum a posteriori estimate, MAP), together with their log posterior, log likelihood and log prior.
 #' @author Florian Hartig
 #' @param bayesianOutput an object of class bayesianOutput, i.e. an mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList
@@ -6,6 +6,7 @@
 #' @param ... optional values passed on to \code{\link{getSample}}, e.g. end and whichParameters
 #' @details Currently, this function simply returns the parameter combination with the highest posterior in the chain. A more refined option would be to take the MCMC sample and do additional calculations, e.g. use an optimizer, a kernel density estimator, or some other tool to search / interpolate around the best value in the chain.
 #' @return A list with parametersMAP (parameter values of the sample with the highest posterior) and valuesMAP (its log posterior, log likelihood and log prior).
+#' @family sampler output
 #' @seealso \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{marginalLikelihood}}
 #' @examples
 #' ll <- generateTestDensityMultiNormal(sigma = "no correlation")

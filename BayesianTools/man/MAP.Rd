@@ -2,7 +2,7 @@
 % Please edit documentation in R/MAP.R
 \name{MAP}
 \alias{MAP}
-\title{Calculates the Maximum APosteriori value (MAP)}
+\title{Maximum a posteriori (MAP) estimate from sampler output}
 \usage{
 MAP(bayesianOutput, start = 1, ...)
 }
@@ -30,7 +30,19 @@ MAP(out)
 }
 \seealso{
 \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{marginalLikelihood}}
+
+Other sampler output:
+\code{\link[=convertCoda]{convertCoda()}},
+\code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}},
+\code{\link[=createSmcSamplerList]{createSmcSamplerList()}},
+\code{\link[=getSample]{getSample()}},
+\code{\link[=getVolume]{getVolume()}},
+\code{\link[=mergeChains]{mergeChains()}},
+\code{\link[=plot.mcmcSampler]{plot.mcmcSampler()}},
+\code{\link[=print.mcmcSampler]{print.mcmcSampler()}},
+\code{\link[=summary.mcmcSampler]{summary.mcmcSampler()}}
 }
 \author{
 Florian Hartig
 }
+\concept{sampler output}

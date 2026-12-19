@@ -1,6 +1,6 @@
 #TODO: long-term - consider combinining DE and DE.ZS
 
-#' Differential-Evolution MCMC zs
+#' Differential-evolution MCMC with sampling from past states and snooker update
 #' @description Samples the posterior with the differential-evolution MCMC with sampling from past states and snooker update of ter Braak & Vrugt (2008), the default sampler of \code{\link{runMCMC}}. As in \code{\link{DE}}, each internal chain proposes a jump along the difference of two states, but these are drawn from a growing archive of past states (the Z matrix). The sampler therefore works with few internal chains (3 by default) and adapts its proposals to the scale and correlation of the posterior without tuning. With probability pSnooker, a snooker update is proposed instead, which helps with nonlinear and multimodal posteriors. Usually run through \code{\link{runMCMC}} with sampler = "DEzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DEzs run to continue it
@@ -19,11 +19,12 @@
 #' @param eps.add additive random term: standard deviation of a normal term added to each dimension of the proposal
 #' @param discrete parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Snooker updates move only the continuous parameters. Start values (and Z) must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.
-#' @param consoleUpdates interval (in generations) at which the progress bar is updated
+#' @param consoleUpdates interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @return A list with the elements Draws (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), Z (the Z matrix) and generationsDone. \code{\link{runMCMC}} with sampler = "DEzs" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
 #' @references ter Braak, C. J. F. & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
 #' @export
+#' @family samplers
 #' @example /inst/examples/DEzsHelp.R
 #' @seealso \code{\link{DE}}, \code{\link{DREAMzs}}, \code{\link{runMCMC}}
 #' @details In each generation, every internal chain i proposes x_i + gamma * (z_a - z_b) + eps.add * N(0, 1), where z_a and z_b are two randomly chosen rows of Z (see the second panel of the figure in \code{\link{DE}}). With probability pSnooker, the snooker update is used instead (third panel): a third row z of Z defines the line through x_i and z, the difference z_a - z_b is projected on this line, and the proposal moves along the line by this projection times a factor drawn from U(1.2, 2.2); the acceptance probability contains the corresponding correction. After every zUpdateFrequency generations, the current population is appended to Z.

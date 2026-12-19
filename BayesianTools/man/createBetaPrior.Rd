@@ -2,7 +2,7 @@
 % Please edit documentation in R/classPrior.R
 \name{createBetaPrior}
 \alias{createBetaPrior}
-\title{Convenience function to create a beta prior}
+\title{Create a beta prior rescaled to lower and upper bounds}
 \usage{
 createBetaPrior(a, b, lower = 0, upper = 1)
 }
@@ -84,12 +84,15 @@ newPrior = createPriorDensity(out, method = "multivariate",
                               upper = c(10,20), best = NULL, scaling = 0.5)
 }
 \seealso{
-\code{\link{createPriorDensity}} \cr
-\code{\link{createPrior}} \cr
-\code{\link{createTruncatedNormalPrior}} \cr
-\code{\link{createUniformPrior}} \cr
-\code{\link{createBayesianSetup}} \cr
+\code{\link{createBayesianSetup}} to combine the prior with a likelihood
+
+Other priors:
+\code{\link[=createPrior]{createPrior()}},
+\code{\link[=createPriorDensity]{createPriorDensity()}},
+\code{\link[=createTruncatedNormalPrior]{createTruncatedNormalPrior()}},
+\code{\link[=createUniformPrior]{createUniformPrior()}}
 }
 \author{
 Florian Hartig
 }
+\concept{priors}

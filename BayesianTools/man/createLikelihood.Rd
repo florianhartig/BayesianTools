@@ -2,7 +2,7 @@
 % Please edit documentation in R/classLikelihood.R
 \name{createLikelihood}
 \alias{createLikelihood}
-\title{Creates a standardized likelihood class}
+\title{Create a likelihood object from a log likelihood function}
 \usage{
 createLikelihood(
   likelihood,
@@ -27,7 +27,7 @@ createLikelihood(
 \item{parallelOptions}{list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (see \code{\link{createBayesianSetup}}). Elements that are not given keep their defaults (all attached packages, all objects of the global environment, no DLLs); this also holds for parallelOptions = NULL, the default here.}
 }
 \value{
-An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum) and parNames.
+An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum), parNames and parallel (the parallel setting; TRUE for a cluster).
 }
 \description{
 Creates a likelihood object from a log likelihood function. The object evaluates the function for a parameter vector or a matrix of parameter vectors, catches errors and NA, NaN or +Inf values (see Details), and can evaluate a matrix in parallel; createBayesianSetup() combines it with a prior.
@@ -55,11 +55,9 @@ likelihood(x = c(1,1))
 
 likelihoodClass <- createLikelihood(likelihood)
 
-# This class parallelizes the simple density function and to add
-# some convenience functions, for example 
-# to catch exceptions that are raised by the call to likelihood
-# for example, we can now provide a matrix which will result in
-# several likelihood values
+# The likelihood object catches errors raised by the likelihood function
+# and evaluates a matrix with one parameter vector per row (optionally in
+# parallel, see argument parallel), returning one likelihood value per row
 
 likelihoodClass$density(matrix(c(1,2,1,1), nrow = 2))
 
@@ -79,9 +77,17 @@ plot(out)
 
 }
 \seealso{
-\code{\link{likelihoodIidNormal}} \cr
-\code{\link{likelihoodAR1}} \cr
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}},
+\code{\link[=stopParallel]{stopParallel()}}
 }
 \author{
 Florian Hartig
 }
+\concept{BayesianSetup}

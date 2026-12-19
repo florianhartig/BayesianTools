@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcDREAM_helperFunctions.R
 \name{AdaptpCR}
 \alias{AdaptpCR}
-\title{Adapts pCR values}
+\title{Adapt the crossover probabilities in DREAM and DREAMzs}
 \usage{
 AdaptpCR(CR, delta, lCR, settings, Npop, pCR)
 }

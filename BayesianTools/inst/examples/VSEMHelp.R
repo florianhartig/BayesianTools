@@ -55,7 +55,7 @@ out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = setti
 plot(out)
 summary(out)
 marginalPlot(out)
-gelmanDiagnostics(out) # should be below 1.05 for all parameters to demonstrate convergence 
+gelmanDiagnostics(out) # psrf values close to 1 suggest convergence, see ?gelmanDiagnostics
 
 # Posterior predictive simulations
 

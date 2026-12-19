@@ -1,5 +1,5 @@
 #' @author Maximilian Pichler
-#' @title Diagnostic Plot
+#' @title Plot DIC, WAIC, PSRF and cumulative quantiles against the number of iterations
 #' @description Plots DIC, WAIC (WAIC1), mPSRF and PSRF (with upper C.I.) against the number of iterations used, and cumulative quantiles of the parameters. DIC and WAIC are plotted separately for each sampler of an mcmcSamplerList, the cumulative quantiles for each chain, including internal chains.
 #' @param out object of class "bayesianOutput" from an MCMC sampler (SMC output is refused)
 #' @param start first row of each chain used for calculating DIC, WAIC, mPSRF, PSRF and the cumulative quantiles, default = 50; the values are calculated for the rows from start to an increasing end row
@@ -12,6 +12,8 @@
 #' @param graphicParameters list of graphic parameters passed to \code{\link[graphics]{matplot}}
 #' @param ... parameters to give to getSample
 #' @details The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
+#' @return No return value, called for side effects.
+#' @family diagnostics
 #' @example /inst/examples/plotDiagnosticHelp.R
 #' @export
 plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plotWAIC = F, plotPSRF = T, plotDIC = T, plotTrace = T, graphicParameters = NULL, ...){

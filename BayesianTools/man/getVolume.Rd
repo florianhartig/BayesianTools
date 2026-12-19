@@ -2,31 +2,27 @@
 % Please edit documentation in R/getVolume.R
 \name{getVolume}
 \alias{getVolume}
-\title{Calculate posterior volume}
+\title{Estimate the volume of a posterior sample}
 \usage{
 getVolume(sampler, prior = F, method = "MVN", ...)
 }
 \arguments{
-\item{sampler}{an object of superclass bayesianOutput or any other class that has implemented the getSample function (e.g. a matrix); prior = TRUE needs sampler output (bayesianOutput)}
+\item{sampler}{sampler output (bayesianOutput) or any other object for which \code{\link{getSample}} is implemented, e.g. a matrix with samples as rows and parameters as columns; prior = TRUE needs sampler output}
 
-\item{prior}{logical, should prior volume be calculated?}
+\item{prior}{logical; if TRUE, the volume of 5000 draws from the prior is also calculated}
 
 \item{method}{method for volume estimation. Currently, the only option is "MVN"}
 
 \item{...}{additional parameters to pass on to the \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
-the posterior volume; if prior = TRUE, a list with priorVol (from 5000 prior draws) and postVol
+a single number, the determinant of the covariance matrix of the sample (generalized variance), see details; if prior = TRUE, a list with priorVol and postVol
 }
 \description{
 Estimates the volume of a posterior sample, i.e. how widely it spreads in parameter space, by the determinant of its covariance matrix (generalized variance), and optionally the same for a sample from the prior. Comparing the two shows how much the data reduce parameter uncertainty.
 }
 \details{
-One potential application is the overall reduction of parametric uncertainty between different data types, or between prior and posterior.
-
-Implemented methods for volume estimation:
-
-Option "MVN" - in this option, the volume is calculated as the determinant of the covariance matrix of the prior / posterior sample.
+The volume can be used to compare the parameter uncertainty between prior and posterior, or between calibrations with different data. With method "MVN", the square root of the returned determinant is proportional to the volume of the probability ellipsoids of a multivariate normal approximation of the sample.
 }
 \examples{
 bayesianSetup = createBayesianSetup(
@@ -48,6 +44,21 @@ out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis",
 getVolume(out, prior = TRUE)
 
 }
+\seealso{
+\code{\link{marginalPlot}} to compare prior and posterior of each parameter
+
+Other sampler output:
+\code{\link[=MAP]{MAP()}},
+\code{\link[=convertCoda]{convertCoda()}},
+\code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}},
+\code{\link[=createSmcSamplerList]{createSmcSamplerList()}},
+\code{\link[=getSample]{getSample()}},
+\code{\link[=mergeChains]{mergeChains()}},
+\code{\link[=plot.mcmcSampler]{plot.mcmcSampler()}},
+\code{\link[=print.mcmcSampler]{print.mcmcSampler()}},
+\code{\link[=summary.mcmcSampler]{summary.mcmcSampler()}}
+}
 \author{
 Florian Hartig
 }
+\concept{sampler output}

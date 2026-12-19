@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcMetropolis.R
 \name{Metropolis}
 \alias{Metropolis}
-\title{Creates a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering}
+\title{Create a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering}
 \usage{
 Metropolis(
   bayesianSetup,
@@ -49,7 +49,7 @@ Metropolis(
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }
 \value{
-An object of class mcmcSampler (superclass bayesianOutput) with the start value as the only row of the chain; \code{\link{runMCMC}} then samples it.
+An object of class mcmcSampler (superclass bayesianOutput) that has not sampled yet: a list with the BayesianSetup (setup), the settings with the defaults filled in, the chain (a matrix with the start value as the only row, and the columns LP, LL and LPr for the log posterior, log likelihood and log prior), the current state (current, currentLP, currentEval), the proposal generator (proposalGenerator), and the counters iterationsDone, funEvals and acceptanceRate. \code{\link{runMCMC}} samples it with \code{\link{sampleMetropolis}}.
 }
 \description{
 A Metropolis-Hastings MCMC sampler (Metropolis et al., 1953; Hastings, 1970) with optional adaptation of the proposal covariance (AM; Haario et al., 2001), delayed rejection (DR; Green & Mira, 2001), both combined (DRAM; Haario et al., 2006), Metropolis-within-Gibbs updates and tempering.
@@ -92,8 +92,22 @@ Hastings, W. K. (1970). Monte Carlo sampling methods using Markov chains and the
 Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H. & Teller, E. (1953). Equation of state calculations by fast computing machines. The Journal of Chemical Physics, 21, 1087-1092. \doi{10.1063/1.1699114}
 }
 \seealso{
-\code{\link{runMCMC}}
+\code{\link{runMCMC}} to run the sampler, \code{\link{createProposalGenerator}} for user-defined proposals
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Florian Hartig
 }
+\concept{samplers}

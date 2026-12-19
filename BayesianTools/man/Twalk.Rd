@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcTwalk.R
 \name{Twalk}
 \alias{Twalk}
-\title{T-walk MCMC}
+\title{T-walk MCMC sampler with two interacting walkers}
 \usage{
 Twalk(
   bayesianSetup,
@@ -14,7 +14,7 @@ Twalk(
 \arguments{
 \item{bayesianSetup}{a BayesianSetup with the posterior density function to be sampled from, or the output of a previous Twalk run to continue it}
 
-\item{settings}{list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "Twalk")}
+\item{settings}{list with the settings described below. Through \code{\link{runMCMC}}, settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "Twalk"); when Twalk() is called directly, the list must contain all settings of the default (see Usage), otherwise the sampler stops with an error.}
 
 \item{iterations}{number of samples, summed over both walkers: the sampler runs iterations / 2 steps; in each, one randomly chosen walker proposes a move (one posterior evaluation), and both walkers are recorded}
 
@@ -36,7 +36,7 @@ Twalk(
 
 \item{startValue}{matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix when called with argument 2 and without argument, e.g. function(n = 2) bayesianSetup$prior$sampler(n). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.}
 
-\item{consoleUpdates}{interval (in steps per walker) at which the progress bar is updated}
+\item{consoleUpdates}{interval (in steps per walker) at which the progress bar is updated; the bar counts iterations, i.e. 2 per step}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }
@@ -63,12 +63,44 @@ Each move changes only a random subset of the parameters (see pn1). The standard
 
 Twalk does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}) and does not support discrete parameters (see \code{\link{runMCMC}}).
 }
+\examples{
+ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+bayesianSetup <- createBayesianSetup(likelihood = ll, 
+                                     lower = rep(-10, 3), 
+                                     upper = rep(10, 3))
+
+# Twalk runs two walkers; iterations are summed over both, i.e. 
+# 1000 steps of each walker here
+settings = list(iterations = 2000)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Twalk", settings = settings)
+summary(out)
+
+# Start values: a matrix with one row per walker (dim 2 * nPar)
+settings = list(startValue = matrix(rnorm(6), nrow = 2, ncol = 3), 
+                iterations = 2000)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Twalk", settings = settings)
+summary(out)
+}
 \references{
 Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
 }
 \seealso{
 \code{\link{runMCMC}}, \code{\link{DEzs}} for a sampler that evaluates proposals in parallel
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Stefan Paul
 }
+\concept{samplers}

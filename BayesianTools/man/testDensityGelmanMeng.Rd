@@ -2,7 +2,7 @@
 % Please edit documentation in R/testFunctions.R
 \name{testDensityGelmanMeng}
 \alias{testDensityGelmanMeng}
-\title{GelmanMeng test function}
+\title{Bivariate test density of Gelman and Meng (1991)}
 \usage{
 testDensityGelmanMeng(x, A = 1, B = 0, C1 = 3, C2 = 3, log = TRUE)
 }

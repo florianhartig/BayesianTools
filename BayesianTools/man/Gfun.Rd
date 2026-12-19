@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcTwalk_helperFunctions.R
 \name{Gfun}
 \alias{Gfun}
-\title{Helper function for blow and hop moves}
+\title{Negative log proposal density of the t-walk blow and hop moves}
 \usage{
 Gfun(case, npSel, pSel, h, x, x2)
 }
@@ -20,7 +20,7 @@ Gfun(case, npSel, pSel, h, x, x2)
 \item{x2}{parameter vector of chain 2}
 }
 \description{
-Helper function for blow and hop moves
+Negative log proposal density of the t-walk blow and hop moves
 }
 \references{
 Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}

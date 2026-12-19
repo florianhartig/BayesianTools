@@ -1,12 +1,12 @@
 # NOTE: The functions in this class are just templates that are to be implemented for all subclasses of BayesianOutput. They are not functional. 
 
 
-#' Extracts samples from a bayesianOutput
+#' Extract the posterior sample from sampler output
 #' 
 #' @description Extracts the posterior sample from the output of an MCMC or SMC sampler, or from a matrix, data frame, vector or coda object, as a matrix (samples as rows, parameters as columns) or as a coda object. Burn-in, thinning and the selection of parameters can be set; the summary, plot and diagnostic functions of the package use it to get their samples.
 #' 
 #' @param sampler an object, typically of class mcmcSampler, mcmcSamplerList (created by \code{\link{runMCMC}}), smcSampler, smcSamplerList, mcmc, mcmc.list, matrix, data.frame, double, integer, numeric or list
-#' @param parametersOnly for a BT output, if F, likelihood, posterior and prior values are also provided in the output
+#' @param parametersOnly for output of BayesianTools; if FALSE, the columns with the log posterior, log likelihood and log prior are added
 #' @param coda if TRUE, the output is a coda object: a coda::mcmc.list with one element per chain if the sampler has several chains (e.g. DE samplers or an mcmcSamplerList), otherwise a coda::mcmc object. For SMC samplers, the particles are returned in this format, but time-series diagnostics are not meaningful for them.
 #' @param start first row of each chain to use (for SMC samplers: first particle), or "autoburnin" (default). Counted in rows of each chain (also for coda input), must be at least 1; non-integer values are rounded down. "autoburnin" discards the first half of each chain as burn-in if the object was created by \code{\link{runMCMC}} without burn-in (setting burnin = 0, the default), and uses start = 1 otherwise; see section "Burn-in and iteration labels". start = 1 uses all rows, as the default up to version 0.2.0 did
 #' @param end for MCMC samplers, last row of each chain. For SMC samplers, end particle. Counted in rows; must not be smaller than start; non-integer values are rounded down
@@ -31,9 +31,12 @@
 #' 
 #' With coda = TRUE, the time attributes of the coda objects (see \code{\link[coda]{time.mcmc}}) give the iterations of the recorded samples for output of \code{\link{runMCMC}}, accounting for burn-in and thinning during sampling: iterations for the Metropolis samplers (iteration 0 is the start value), generations for the DE and DREAM samplers (generation 1 is the start population), and iterations per walker for Twalk. If the recorded iterations are not equally spaced (e.g. DE samplers with thin > 1 and burnin = 0, whose start population is recorded, or a continued run with a new burn-in or thin), and for objects created before version 0.2.1, the time attributes count rows instead, with a message once per session. For coda input, they refer to the time attributes of the input. start, end and thin always count rows.
 #' 
-#' @return a matrix (samples as rows, parameters as columns), a vector for vector input, or with coda = TRUE an mcmc / mcmc.list object; with reportDiagnostics = TRUE a list, see there
+#' @return a matrix (samples as rows, parameters as columns), a vector for vector input, or with coda = TRUE an mcmc / mcmc.list object. With reportDiagnostics = TRUE, a list with this sample (element chain) and the start, end and thin values used.
 #' 
 #' @example /inst/examples/getSampleHelp.R
+#' 
+#' @family sampler output
+#' @seealso \code{\link{mergeChains}} to combine the samples of several sampler outputs into one matrix
 #' 
 #' @author Florian Hartig
 #' @export
@@ -258,17 +261,28 @@ selectSample <- function(x, coda = FALSE, start = "autoburnin", end = NULL, thin
 }
 
 
-#' Merge Chains
+#' Merge the samples of several sampler outputs into one matrix
 #'
 #' @description Extracts the samples from a list of sampler outputs (or other objects that getSample() accepts) and stacks them into one matrix with samples as rows and parameters as columns.
 #'
 #' @param l a list with objects that can be accessed with \code{\link{getSample}}
 #' @param ... arguments to be passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #'
-#' @return a matrix
+#' @return a matrix with the samples of all objects as rows (in the order of l) and the parameters as columns
 #'
 #' @author Florian Hartig
 #'
+#' @examples
+#' ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+#' bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+#' settings <- list(iterations = 1000, message = FALSE)
+#' out1 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
+#' out2 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
+#' sample <- mergeChains(list(out1, out2))
+#' dim(sample)
+#'
+#' @family sampler output
+#' @seealso \code{\link{createMcmcSamplerList}} to keep the runs as separate chains, e.g. for convergence checks
 #' @export
 mergeChains <- function(l, ...){
 

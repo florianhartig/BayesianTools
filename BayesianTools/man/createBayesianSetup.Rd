@@ -2,7 +2,7 @@
 % Please edit documentation in R/classBayesianSetup.R
 \name{createBayesianSetup}
 \alias{createBayesianSetup}
-\title{Creates a standardized collection of prior, likelihood and posterior functions, including error checks etc.}
+\title{Create a BayesianSetup from a likelihood and a prior}
 \usage{
 createBayesianSetup(
   likelihood,
@@ -160,12 +160,21 @@ stopParallel(BSVSEM)
 }
 \seealso{
 \code{\link{runMCMC}} to sample from the setup \cr
-\code{\link{checkBayesianSetup}} \cr
-\code{\link{createLikelihood}} \cr
-\code{\link{createPrior}} \cr
+\code{\link{createPrior}} and the related functions to specify the prior \cr
 \code{\link{fixParameters}} to fix some of the parameters \cr
 \code{\link{stopParallel}} to close the cluster \cr
+
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}},
+\code{\link[=stopParallel]{stopParallel()}}
 }
 \author{
 Florian Hartig, Tankred Ott
 }
+\concept{BayesianSetup}

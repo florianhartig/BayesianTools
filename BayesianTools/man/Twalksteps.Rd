@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcTwalk_helperFunctions.R
 \name{Twalksteps}
 \alias{Twalksteps}
-\title{Main function that is executing and evaluating the moves}
+\title{Propose and evaluate a t-walk move of a given type}
 \usage{
 Twalksteps(case, Npar, FUN, x, Eval, x2, Eval2, at, aw, pn1)
 }
@@ -15,11 +15,11 @@ Twalksteps(case, Npar, FUN, x, Eval, x2, Eval2, at, aw, pn1)
 
 \item{x}{parameter vector of chain 1}
 
-\item{Eval}{last evaluation of x}
+\item{Eval}{posterior values of x (log posterior, log likelihood, log prior)}
 
 \item{x2}{parameter vector of chain 2}
 
-\item{Eval2}{last evaluation of x2}
+\item{Eval2}{posterior values of x2 (log posterior, log likelihood, log prior)}
 
 \item{at}{"traverse" move proposal parameter.}
 
@@ -28,7 +28,7 @@ Twalksteps(case, Npar, FUN, x, Eval, x2, Eval2, at, aw, pn1)
 \item{pn1}{Probability determining the number of parameters that are changed.}
 }
 \description{
-Main function that is executing and evaluating the moves
+Propose and evaluate a t-walk move of a given type
 }
 \references{
 Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}

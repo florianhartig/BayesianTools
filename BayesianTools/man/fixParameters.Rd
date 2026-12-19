@@ -113,5 +113,16 @@ Plummer, M. (2015) Cuts in Bayesian graphical models. Statistics
 and Computing 25, 37-43. \doi{10.1007/s11222-014-9503-z}
 }
 \seealso{
-\code{\link{createBayesianSetup}}, \code{\link{runMCMC}}
+\code{\link{runMCMC}}
+
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}},
+\code{\link[=stopParallel]{stopParallel()}}
 }
+\concept{BayesianSetup}

@@ -1,4 +1,4 @@
-#' Differential-Evolution MCMC
+#' Differential-evolution MCMC sampler
 #' @description Samples the posterior with the differential-evolution MCMC of ter Braak (2006). A population of internal chains is updated in turn: each chain proposes a jump along the difference of two other, randomly chosen chains of the population, scaled by a factor gamma, and accepts it with the Metropolis ratio. The proposals thus adapt to the scale and correlation of the posterior without tuning. Usually run through \code{\link{runMCMC}} with sampler = "DE", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DE run to continue it
@@ -11,11 +11,12 @@
 #' @param eps standard deviation of a normal term added to each parameter of the proposal
 #' @param discrete parameters that only take whole-number values, given by index, by name or as a logical vector (default NULL: none). In these parameters, the jump of a proposal is rounded to a whole number at random (up or down, with probabilities that keep its expected value), and with probability 0.1 a step of -1 or +1 is added; the proposal stays symmetric, so the posterior is sampled correctly. Start values must be whole numbers in these parameters, and the prior should be zero between them. Other discrete grids can be mapped to whole numbers in the likelihood. Without this setting, runMCMC warns if start values are drawn from the prior and these draws are all whole numbers in a parameter.
 #' @param blockUpdate list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.
-#' @param consoleUpdates interval (in generations) at which the progress bar is updated
+#' @param consoleUpdates interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains
 #' @param message logical, specifies whether to print the progress of the sampler.
 #' @return A list with the elements Draws (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population) and generationsDone. \code{\link{runMCMC}} with sampler = "DE" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
 #' @references ter Braak, C. J. F. (2006). A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces. Statistics and Computing, 16, 239-249. \doi{10.1007/s11222-006-8769-1}
 #' @export
+#' @family samplers
 #' @example /inst/examples/DEHelp.R
 #' @seealso \code{\link{DEzs}}, which samples from past states and needs fewer internal chains, \code{\link{DREAM}}, \code{\link{runMCMC}}
 #' @details \figure{samplerDE.png}{Four panels on a correlated 2-d posterior. DE: the proposal adds the scaled difference of two other members of the population to the current state. DEzs: the two members are drawn from the past states in the Z matrix. Snooker update: the difference of two past states is projected on the line through the current state and a third past state z, and the proposal moves along this line. DREAM: only a subset of the parameters, here parameter 1, is changed.}

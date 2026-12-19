@@ -1,5 +1,5 @@
 
-#' Creates a standardized collection of prior, likelihood and posterior functions, including error checks etc.
+#' Create a BayesianSetup from a likelihood and a prior
 #' @description Combines a prior and a likelihood into a BayesianSetup, the object that \code{\link{runMCMC}} and the other functions of the package sample from or evaluate. The setup contains the prior, the likelihood and the posterior (log prior plus log likelihood) as objects with density functions for a parameter vector or a matrix of parameter vectors, together with the parameter names, the plotting ranges and the parallelization setting. The prior can be given as a prior object, a density function or as lower and upper bounds; a likelihood function is turned into a likelihood object with error catching and optional parallel evaluation.
 #' @author Florian Hartig, Tankred Ott
 #' @param likelihood either a log likelihood function, or an object of class likelihood created by \code{\link{createLikelihood}}. A function is turned into a likelihood object using the arguments parallel, parallelOptions and catchDuplicates. For a likelihood object, parallelOptions and catchDuplicates are ignored (see Details for parallel).
@@ -50,10 +50,9 @@
 #' For more details on parallelization, see the section on likelihoods in the main vignette and the section on parallelization in the vignette on interfacing models.
 #' 
 #' @export
+#' @family BayesianSetup
 #' @seealso \code{\link{runMCMC}} to sample from the setup \cr
-#'          \code{\link{checkBayesianSetup}} \cr
-#'          \code{\link{createLikelihood}} \cr
-#'          \code{\link{createPrior}} \cr
+#'          \code{\link{createPrior}} and the related functions to specify the prior \cr
 #'          \code{\link{fixParameters}} to fix some of the parameters \cr
 #'          \code{\link{stopParallel}} to close the cluster \cr
 #'        
@@ -178,14 +177,19 @@ createBayesianSetup <- function(likelihood,
 #TODO: FH I wonder if we should keep this function option alive - seems better to me to explicitly do 
 # this with the createBayesianSetup 
 
-#' Checks if an object is of class 'BayesianSetup'
+#' Check a BayesianSetup against the parallel setting of a sampler
 #' @author Florian Hartig
 #' @description Internal check used by the samplers: returns a BayesianSetup unchanged, and gives an error if parallel = TRUE is requested but the BayesianSetup was created with parallel = FALSE, or if the input is not a BayesianSetup (create it with \code{\link{createBayesianSetup}}).
 #' @param bayesianSetup an object of class BayesianSetup
 #' @param parallel the parallelization requested in the sampler settings; NULL or FALSE skips the check. Only parallel = TRUE is checked against the BayesianSetup.
 #' @return the BayesianSetup, unchanged
 #' @note In the samplers, parallel is NULL by default, so that the check is skipped and the sampler then takes the parallel setting from the BayesianSetup.
-#' @seealso \code{\link{createBayesianSetup}}
+#' @family BayesianSetup
+#' @examples
+#' setup <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = -5, upper = 5)
+#' identical(checkBayesianSetup(setup), setup)
+#' # error: parallel = TRUE requested, but the setup was created with parallel = FALSE
+#' try(checkBayesianSetup(setup, parallel = TRUE))
 #' @export
 checkBayesianSetup <- function(bayesianSetup, parallel = F){
   
@@ -196,12 +200,12 @@ checkBayesianSetup <- function(bayesianSetup, parallel = F){
 }
 
 
-#' Function to close cluster in BayesianSetup
+#' Stop the parallel cluster of a BayesianSetup
 #' @author Stefan Paul
-#' @description Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors, e.g. for a BayesianSetup without cluster, are ignored. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a bayesianOutput) of this setup does it create a new cluster with the same settings.
+#' @description Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors are ignored. For a BayesianSetup without own cluster, parallel::stopCluster() is called without a cluster: this gives an (ignored) error, or stops the default cluster if one was registered with parallel::setDefaultCluster(). After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a bayesianOutput) of this setup does it create a new cluster with the same settings.
 #' @param  bayesianSetup object of class BayesianSetup
 #' @return No return value, called for its side effect.
-#' @seealso \code{\link{createBayesianSetup}}
+#' @family BayesianSetup
 #' @examples
 #' \donttest{
 #' ll <- function(x) sum(dnorm(x, log = TRUE))
@@ -225,20 +229,9 @@ stopParallel <- function(bayesianSetup){
 }
 
 
-#' Print an object of BayesianSetup
-#'
-#' @description Prints a table with the lower and upper prior limits and the lower and upper plotting limits of each parameter of a BayesianSetup.
-#'
-#' 
-#' @param x an object of class BayesianSetup 
-#' @param ... not implemented
-#' @return The printed table (a data.frame), invisibly.
-#' 
-#' @author Maximilian Pichler
-#' 
+#' @rdname print.mcmcSampler
+#' @order 5
 #' @export
-#' @seealso \code{\link{checkBayesianSetup}} \cr
-#'          \code{\link{createBayesianSetup}} \cr
 print.BayesianSetup <- function(x, ...){
   cat('BayesianSetup: \n\n')
   

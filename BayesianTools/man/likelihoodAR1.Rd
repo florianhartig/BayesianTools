@@ -2,7 +2,7 @@
 % Please edit documentation in R/classLikelihood.R
 \name{likelihoodAR1}
 \alias{likelihoodAR1}
-\title{AR1 type likelihood function}
+\title{Log likelihood for first-order autoregressive (AR1) errors}
 \usage{
 likelihoodAR1(predicted, observed, sd, a)
 }
@@ -29,6 +29,20 @@ predicted <- 1:10
 observed <- predicted + rnorm(10, sd = 0.5)
 likelihoodAR1(predicted, observed, sd = 0.5, a = 0.3)
 }
+\seealso{
+\code{\link{likelihoodIidNormal}} for independent errors, which gives the same value as a = 0
+
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}},
+\code{\link[=stopParallel]{stopParallel()}}
+}
 \author{
 Florian Hartig
 }
+\concept{BayesianSetup}

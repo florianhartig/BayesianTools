@@ -1,4 +1,4 @@
-#' Main wrapper function to start MCMCs, particle MCMCs and SMCs
+#' Run an MCMC or SMC sampler on a BayesianSetup
 #' @description Samples the posterior of a BayesianSetup with one of the MCMC samplers of the package or with the SMC sampler, and returns the samples together with the setup and the settings. The same function continues a previous run: given the output of runMCMC instead of a BayesianSetup, it samples further from the last state.
 #' @author Florian Hartig
 #' @param bayesianSetup either a BayesianSetup (see \code{\link{createBayesianSetup}}), or the output of a previous call of runMCMC (class bayesianOutput), which continues that run (see Details). A plain function is not accepted; wrap it with createBayesianSetup() first.
@@ -49,7 +49,7 @@
 #' * startValue: for the DE family samplers, a matrix with one row per internal chain, a number giving the population size (sampled from the prior), or a function that samples the population. Without startValue, the population has 3 times as many internal chains as parameters for DE, the larger of 4 and twice the number of parameters for DREAM, and 3 internal chains for DEzs and DREAMzs; the zs variants also sample their Z matrix (setting Z). Twalk needs a matrix with two rows, one per walker, or a function (see \code{\link{Twalk}}); for SMC, use the setting initialParticles. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A run in which no recorded sample has a finite posterior stops with an error. To give different start values to the runs of nrChains > 1, provide a list with one element per run.
 #' * iterations: for the DE and DREAM samplers, the number of posterior evaluations summed over all internal chains; for Twalk, summed over both walkers (see the help of the samplers).
 #' * burnin: must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings.
-#' * consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 % from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
+#' * consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). The progress bar counts in the unit of the setting iterations: for the DE and DREAM samplers, generations x internal chains (the total is iterations rounded up to whole generations), for Twalk, steps x 2 (the total is iterations rounded down to an even number). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 % from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
 #' * nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each.
 #'
 #' \strong{Discrete parameters} can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}, and with "DE", "DEzs", "DREAM", "DREAMzs" and "SMC" (mutate.method = "DE") using the setting discrete for parameters with whole-number values, see \code{\link{DEzs}}. "DR", "DRAM" and "Twalk" do not support them. For the samplers that do not support them, a discrete parameter can be given a continuous prior (e.g. uniform on 0.5 to 4.5 for the values 1 to 4) and be rounded in the likelihood; its samples then need to be rounded as well.
@@ -60,7 +60,8 @@
 #' Vrugt, J. A., ter Braak, C. J. F., Diks, C. G. H., Robinson, B. A., Hyman, J. M. & Higdon, D. (2009). Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling. International Journal of Nonlinear Sciences and Numerical Simulation, 10, 273-290. \doi{10.1515/IJNSNS.2009.10.3.273}
 #' @example /inst/examples/mcmcRun.R
 #' @seealso \code{\link{createBayesianSetup}} to define the posterior, \code{\link{applySettingsDefault}} for the default settings, \code{\link{getSample}}, \code{\link{tracePlot}} and \code{\link{gelmanDiagnostics}} for the output, \code{\link{createMcmcSamplerList}} to combine runs, \code{\link{marginalLikelihood}}, \code{\link{DIC}} and \code{\link{WAIC}} for model comparison
-#' @export 
+#' @family samplers
+#' @export
 runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
   
   ptm <- proc.time()  
@@ -324,7 +325,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
 #bayesianSetup = bayesianSetup, initialParticles = settings$initialParticles, iterations = settings$iterations, resampling = settings$resampling, resamplingSteps = settings$resamplingSteps, proposal = settings$proposal, adaptive = settings$adaptive, parallel = settings$parallel
 
 
-#' Provides the default settings for the different samplers in runMCMC
+#' Complete a settings list with the defaults of a sampler
 #' @description Completes a settings list for \code{\link{runMCMC}} with the default values of the given sampler, and optionally reports settings that this sampler does not use. Called by runMCMC and the samplers; call it directly to see the defaults of a sampler.
 #' @author Florian Hartig
 #' @param settings optional list with settings that are used instead of the defaults
@@ -332,7 +333,9 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
 #' @param check logical, if TRUE, a message lists the settings that the sampler does not use
 #' @details The defaults common to all MCMCs (startValue, iterations, burnin, thin, consoleUpdates, parallel, message and nrChains) are described in \code{\link{runMCMC}}; the sampler-specific settings in the help of the samplers (\code{\link{Metropolis}}, \code{\link{DE}}, \code{\link{DEzs}}, \code{\link{DREAM}}, \code{\link{DREAMzs}}, \code{\link{Twalk}}, \code{\link{smcSampler}}). For "SMC", the defaults are those of the arguments of smcSampler.
 #' @return The settings list, with the default of every setting that was not given, and the element sampler. Stops with an error for an unknown sampler, or if burnin is not smaller than iterations.
-#' @example inst/examples/mcmcRun.R
+#' @example inst/examples/applySettingsDefaultHelp.R
+#' @seealso \code{\link{runMCMC}}, which uses the settings; \code{\link{getPossibleSamplerTypes}} for the names of the samplers
+#' @family samplers
 #' @export
 applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   
@@ -503,7 +506,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 }
 
 
-#' Help function to find start values and proposalGenerator settings
+#' Start value and proposal generator of the Metropolis sampler
 #' @description Creates the default proposal generator of \code{\link{Metropolis}} (a normal proposal with standard deviation 1/50 of the prior range per parameter, or 1 for parameters without two finite bounds, before the scaling factor of \code{\link{createProposalGenerator}}) and the start value (the centre of the prior range, if not given). With settings$optimize = TRUE (ignored for a proposal with otherDistribution), it sets the start value to the optimum of the posterior and the proposal covariance to the inverse of the negative Hessian there.
 #' @author Florian Hartig
 #' @param proposalGenerator proposal generator; if NULL, a new one is created
@@ -576,10 +579,16 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
   return(out)
 }
 
-#' Returns possible sampler types
+#' List the samplers of runMCMC and their properties
 #' @description Lists the samplers that \code{\link{runMCMC}} accepts, and whether they can sample a single parameter and continue a previous run.
 #' @return A list with the elements BTname (the sampler names for the argument sampler of runMCMC), univariatePossible (logical: can sample a posterior with one parameter) and restartable (logical: a run can be continued by passing its output to runMCMC), each with one entry per sampler, and the unused empty lists possibleSettings and possibleSettingsName.
 #' @seealso \code{\link{applySettingsDefault}} for the settings of each sampler
+#' @examples
+#' samplers <- getPossibleSamplerTypes()
+#' samplers$BTname
+#' # samplers whose runs cannot be continued
+#' samplers$BTname[!samplers$restartable]
+#' @family samplers
 #' @export
 #' @author Florian Hartig
 getPossibleSamplerTypes <- function(){

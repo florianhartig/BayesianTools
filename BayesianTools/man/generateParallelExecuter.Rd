@@ -2,7 +2,7 @@
 % Please edit documentation in R/BayesianSetupGenerateParallel.R
 \name{generateParallelExecuter}
 \alias{generateParallelExecuter}
-\title{Factory to generate a parallel executor of an existing function}
+\title{Evaluate a function for a matrix of parameter vectors, optionally in parallel}
 \usage{
 generateParallelExecuter(
   fun,
@@ -47,8 +47,17 @@ parDen(x)
 
 }
 \seealso{
-\code{\link{createLikelihood}}, \code{\link{createBayesianSetup}}
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}},
+\code{\link[=stopParallel]{stopParallel()}}
 }
 \author{
 Florian Hartig
 }
+\concept{BayesianSetup}

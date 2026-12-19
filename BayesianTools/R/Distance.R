@@ -23,6 +23,7 @@
 #' Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608. \doi{10.1016/j.ecolmodel.2021.109608}
 #'
 #' @example /inst/examples/getSampleDistanceHelp.R
+#' @family diagnostics
 #' @author Florian Hartig
 #' @export
 getSampleDistance <- function(sample1, sample2, type = c("D", "KL", "BH", "BHs")){

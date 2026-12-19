@@ -2,7 +2,7 @@
 % Please edit documentation in R/VSEM.R
 \name{VSEM}
 \alias{VSEM}
-\title{Very simple ecosystem model}
+\title{Simulate the very simple ecosystem model (VSEM)}
 \usage{
 VSEM(
   pars = c(KEXT = 0.5, LAR = 1.5, LUE = 0.002, GAMMA = 0.4, tauV = 1440, tauS = 27370,
@@ -144,7 +144,7 @@ out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = setti
 plot(out)
 summary(out)
 marginalPlot(out)
-gelmanDiagnostics(out) # should be below 1.05 for all parameters to demonstrate convergence 
+gelmanDiagnostics(out) # psrf values close to 1 suggest convergence, see ?gelmanDiagnostics
 
 # Posterior predictive simulations
 
@@ -224,8 +224,12 @@ plotTimeSeriesResults(sampler = out,
 par(oldpar)
 }
 \seealso{
-\code{\link{VSEMgetDefaults}}, \code{\link{VSEMcreatePAR}}, \code{\link{VSEMcreateLikelihood}}
+Other VSEM:
+\code{\link[=VSEMcreateLikelihood]{VSEMcreateLikelihood()}},
+\code{\link[=VSEMcreatePAR]{VSEMcreatePAR()}},
+\code{\link[=VSEMgetDefaults]{VSEMgetDefaults()}}
 }
 \author{
 David Cameron, R and C implementation by Florian Hartig
 }
+\concept{VSEM}

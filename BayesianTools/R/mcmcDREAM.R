@@ -1,6 +1,6 @@
 ### DREAM algorithm
 
-#' DREAM
+#' DREAM sampler: differential-evolution MCMC with adaptive randomized subspace sampling
 #' @description Samples the posterior with DREAM, the differential evolution adaptive Metropolis of Vrugt et al. (2009). As in \code{\link{DE}}, each internal chain proposes a jump along differences between other internal chains (here the sum over DEpairs pairs), but changes only a random subset of the parameters (crossover, randomized subspace sampling). During an adaptation phase at the start, the crossover probabilities are tuned and outlier chains are replaced. Usually run through \code{\link{runMCMC}} with sampler = "DREAM", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DREAM run to continue it
@@ -17,8 +17,8 @@
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param adaptation number of iterations, or if < 1 fraction of the iterations, at the start of the run during which the crossover probabilities are adapted and outlier chains are replaced (see the section on the adaptation phase)
 #' @param DEpairs number of pairs of chains whose differences are summed to generate the jump
-#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters chains). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
-#' @param consoleUpdates interval (in generations) at which the progress bar is updated
+#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
+#' @param consoleUpdates interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100; 10 if DREAM() is called without a settings argument (see Usage).
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @return A list with the elements chains (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), pCR (the crossover probabilities) and generationsDone. \code{\link{runMCMC}} with sampler = "DREAM" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
 #' @references Vrugt, J. A., ter Braak, C. J. F., Diks, C. G. H., Robinson, B. A., Hyman, J. M. & Higdon, D. (2009). Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling. International Journal of Nonlinear Sciences and Numerical Simulation, 10, 273-290. \doi{10.1515/IJNSNS.2009.10.3.273}
@@ -45,6 +45,7 @@
 #' monitored and left to the user, e.g. with \code{\link{gelmanDiagnostics}}.
 #' Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here.
 #' @example /inst/examples/DREAMHelp.R
+#' @family samplers
 #' @seealso \code{\link{DREAMzs}}, which samples from past states and needs fewer internal chains, \code{\link{DE}}, \code{\link{runMCMC}}
 #' @export
 DREAM <- function(bayesianSetup,   settings = list(

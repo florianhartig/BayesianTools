@@ -1,17 +1,17 @@
 # TODO - implement WAIC as AIC, can look at https://github.com/jrnold/mcmcStats/blob/master/R/waic.R, check against http://finzi.psych.upenn.edu/library/blmeco/html/WAIC.html, https://cran.r-project.org/web/packages/loo/index.html, http://stats.stackexchange.com/questions/173128/watanabe-akaike-widely-applicable-information-criterion-waic-using-pymc
 
 
-#' Calculates the WAIC
+#' Calculate the widely applicable information criterion (WAIC)
 #' @description Calculates the widely applicable information criterion (WAIC; Watanabe, 2010) from MCMC or SMC output, to compare models by their expected predictive accuracy. Requires a likelihood that can return point-wise values.
 #' @author Florian Hartig
 #' @param bayesianOutput an object of class bayesianOutput, i.e. an mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList. Its likelihood must implement a log likelihood density function that can return point-wise log likelihood values ("sum" argument).
-#' @param numSamples the number of samples to calculate the WAIC
+#' @param numSamples number of parameter vectors drawn (with replacement) from the sample to calculate the WAIC
 #' @param ... optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @note The function requires that the likelihood passed on to BayesianSetup contains the option sum = TRUE/FALSE, with default TRUE. With sum = FALSE, the likelihood for each data point must be returned. For a matrix of parameter vectors (one per row), the density of the likelihood object then returns a matrix with one row per observation and one column per parameter vector; a likelihood for parallel = "external" must return this orientation (see \code{\link{createLikelihood}}). 
 #' @details
 #'
 #'
-#' The WAIC is constructed as
+#' The WAIC is calculated as
 #' \deqn{WAIC = -2 * (lppd - p_{WAIC})}
 #'
 #' The lppd (log pointwise predictive density) is defined in Gelman, Hwang & Vehtari (2014) as
@@ -35,7 +35,8 @@
 #' @return A list with WAIC1, WAIC2, lppd, pWAIC1 and pWAIC2.
 #' @example /inst/examples/WAICHelp.R
 #' @inheritSection marginalLikelihood Model comparison methods
-#' @seealso \code{\link{DIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}
+#' @seealso \code{\link{MAP}}
+#' @family model comparison
 #' @export
 WAIC <- function(bayesianOutput, numSamples = 1000, ...){
 

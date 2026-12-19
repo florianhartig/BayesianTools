@@ -2,7 +2,7 @@
 % Please edit documentation in R/RcppExports.R
 \name{vsemC}
 \alias{vsemC}
-\title{C++ version of the VSEM model}
+\title{Internal C++ implementation of the VSEM model}
 \usage{
 vsemC(par, PAR)
 }
@@ -16,5 +16,11 @@ numeric matrix without column names, one row per day; the columns are NEE, Cv, C
 }
 \description{
 Internal C++ implementation used by \code{\link{VSEM}}; call \code{VSEM()} instead.
+}
+\examples{
+vsemC(VSEMgetDefaults()$best, VSEMcreatePAR(1:5))
+}
+\seealso{
+\code{\link{VSEM}}
 }
 \keyword{internal}

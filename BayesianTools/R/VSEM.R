@@ -1,5 +1,5 @@
 
-#' Very simple ecosystem model
+#' Simulate the very simple ecosystem model (VSEM)
 #' @description Simulates the daily carbon dynamics of a toy forest ecosystem with three carbon pools (above-ground and below-ground vegetation, soil) driven by radiation, using a light-use efficiency model for photosynthesis. The model is used in the examples of BayesianTools as a simple stand-in for a process-based model to be calibrated.
 #' @param pars a vector with the 8 parameters and the 3 initial states, in this order: KEXT, LAR, LUE, GAMMA, tauV, tauS, tauR, Av, Cv, Cs, Cr (see Details; the default values are those of \code{\link{VSEMgetDefaults}}). Values are taken by position, names are ignored.
 #' @param PAR Forcing, photosynthetically active radiation (PAR) MJ /m2 /day, one value per day (e.g. from \code{\link{VSEMcreatePAR}})
@@ -67,7 +67,7 @@
 #' NPP   Net Primary Productivity kg C /m2 /day
 #' 
 #' NEE   Net Ecosystem Exchange kg C /m2 /day: heterotrophic plus autotrophic respiration minus GPP, i.e. Cs/tauS + GAMMA * GPP - GPP (negative values are an uptake by the ecosystem)
-#' @seealso \code{\link{VSEMgetDefaults}}, \code{\link{VSEMcreatePAR}}, \code{\link{VSEMcreateLikelihood}} 
+#' @family VSEM
 #' @example /inst/examples/VSEMHelp.R
 #' @export
 #' @author David Cameron, R and C implementation by Florian Hartig
@@ -123,11 +123,16 @@ VSEM <- function(pars =  c(KEXT = 0.5,
   }
 }
 
-#' returns the default values for the VSEM
+#' Default values and prior limits of the VSEM parameters
 #' @description Returns default ("best") values and lower and upper limits for the 8 parameters and 3 initial states of the \code{\link{VSEM}} model, e.g. to define a uniform prior.
 #' @export
 #' @return a data.frame with 11 rows, named by parameter in the order expected by \code{\link{VSEM}} (KEXT, LAR, LUE, GAMMA, tauV, tauS, tauR, Av, Cv, Cs, Cr), and the columns best, lower and upper.
-#' @seealso \code{\link{VSEM}}
+#' @family VSEM
+#' @examples
+#' refPars <- VSEMgetDefaults()
+#' refPars
+#' # uniform prior for the parameters KEXT, LAR and LUE
+#' prior <- createUniformPrior(lower = refPars$lower[1:3], upper = refPars$upper[1:3])
 VSEMgetDefaults <- function(){
   
   best = list(    KEXT  = 0.5,
@@ -154,7 +159,10 @@ VSEMgetDefaults <- function(){
 #' @author David Cameron, R implementation by Florian Hartig
 #' @param days days to calculate the PAR for 
 #' @return a numeric vector with one PAR value per element of days
-#' @seealso \code{\link{VSEM}}
+#' @family VSEM
+#' @examples
+#' PAR <- VSEMcreatePAR(1:365)
+#' plot(PAR, xlab = "Day")
 #' @export
 VSEMcreatePAR <- function(days = 1:(3*365)){
   PAR = (abs (sin(days/365 * pi)+ rnorm(length(days)) *0.25)) *10
@@ -162,7 +170,7 @@ VSEMcreatePAR <- function(days = 1:(3*365)){
 }
 
 
-#' Create an example dataset, and from that a likelihood or posterior for the VSEM model
+#' Simulate a VSEM dataset and create a likelihood or BayesianSetup for it
 #' @author Florian Hartig
 #' @description Simulates an example dataset with the \code{\link{VSEM}} model: model outputs for 1000 days of random radiation (from \code{\link{VSEMcreatePAR}}) with the default parameters plus normal observation errors. Returns a log likelihood function for this dataset, or a BayesianSetup with uniform priors. Intended for demonstrations and tests.
 #' @param likelihoodOnly logical, decides whether to create only a likelihood, or a full bayesianSetup with uniform priors.
@@ -170,7 +178,15 @@ VSEMcreatePAR <- function(days = 1:(3*365)){
 #' @param selection vector containing the indices of the selected parameters; the others are fixed at their default values (for other models, see \code{\link{fixParameters}})
 #' @return If likelihoodOnly = TRUE, a log likelihood function of the selected parameters (with an argument sum; sum = FALSE returns point-wise values). Otherwise a BayesianSetup with this likelihood and uniform priors between the limits of \code{\link{VSEMgetDefaults}} (see \code{\link{createBayesianSetup}}).
 #' @details The parameters are the 11 parameters and initial states of \code{\link{VSEM}} (see \code{\link{VSEMgetDefaults}}) and, as parameter 12, error-sd: the standard deviation of the observation error relative to the absolute model output (default 0.1, prior limits 0.001 and 0.5). The likelihood compares the first three outputs (NEE, Cv, Cs) with the simulated observations. The default selection c(1:6, 12) calibrates KEXT, LAR, LUE, GAMMA, tauV, tauS and error-sd. The data are random, so each call creates a different dataset; use set.seed() for reproducible results.
-#' @seealso \code{\link{VSEM}}
+#' @family VSEM
+#' @examples
+#' set.seed(1)
+#' bayesianSetup <- VSEMcreateLikelihood(plot = TRUE)
+#' bayesianSetup$likelihood$density(bayesianSetup$prior$best)
+#' 
+#' # log likelihood function only, here for all 12 parameters
+#' likelihood <- VSEMcreateLikelihood(likelihoodOnly = TRUE, selection = 1:12)
+#' likelihood(c(VSEMgetDefaults()$best, 0.1))
 #' @export
 VSEMcreateLikelihood <- function(likelihoodOnly = F, plot = F, selection =  c(1:6, 12)){
   

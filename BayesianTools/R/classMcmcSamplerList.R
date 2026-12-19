@@ -1,4 +1,4 @@
-#' Convenience function to create an object of class mcmcSamplerList from a list of mcmc samplers
+#' Combine several MCMC runs into an mcmcSamplerList
 #' @author Florian Hartig
 
 #' @param mcmcList a list of objects of class mcmcSampler 
@@ -13,6 +13,8 @@
 #' out2 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
 #' outList <- createMcmcSamplerList(list(out1, out2))
 #' summary(outList)
+#' @family sampler output
+#' @seealso \code{\link{runMCMC}}, which creates an mcmcSamplerList directly with the setting nrChains; \code{\link{mergeChains}} to pool the samples into one matrix
 #' @export
 #' 
 createMcmcSamplerList <- function(mcmcList){
@@ -24,18 +26,18 @@ createMcmcSamplerList <- function(mcmcList){
   return(mcmcList)
 }
 
-#' @author Stefan Paul
 #' @method summary mcmcSamplerList
-#' @describeIn summary.mcmcSampler summary for a list of MCMC samplers
+#' @rdname summary.mcmcSampler
+#' @order 2
 #' @export
 summary.mcmcSamplerList <- function(object, printCorrelation = "auto", ...){
   printSummary(summaryValues(object, ...), printCorrelation = isTRUE(printCorrelation) || identical(printCorrelation, "auto")) # fixes #279
 }
 
 
-#' @author Florian Hartig
 #' @method print mcmcSamplerList
-#' @describeIn print.mcmcSampler prints the available methods for a list of MCMC samplers
+#' @rdname print.mcmcSampler
+#' @order 2
 #' @export
 print.mcmcSamplerList <- function(x, ...){
   cat("mcmcSamplerList - you can use the following methods to summarize, plot or reduce this class:\n")
@@ -43,7 +45,8 @@ print.mcmcSamplerList <- function(x, ...){
 }
 
 #' @method plot mcmcSamplerList
-#' @describeIn plot.mcmcSampler trace plots for a list of MCMC samplers
+#' @rdname plot.mcmcSampler
+#' @order 2
 #' @export
 plot.mcmcSamplerList <- function(x, ...){
   tracePlot(x, ...)

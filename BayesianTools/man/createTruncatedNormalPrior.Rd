@@ -2,7 +2,7 @@
 % Please edit documentation in R/classPrior.R
 \name{createTruncatedNormalPrior}
 \alias{createTruncatedNormalPrior}
-\title{Convenience function to create a truncated normal prior}
+\title{Create a truncated normal prior}
 \usage{
 createTruncatedNormalPrior(mean, sd, lower, upper)
 }
@@ -84,12 +84,15 @@ newPrior = createPriorDensity(out, method = "multivariate",
                               upper = c(10,20), best = NULL, scaling = 0.5)
 }
 \seealso{
-\code{\link{createPriorDensity}} \cr
-\code{\link{createPrior}} \cr
-\code{\link{createBetaPrior}} \cr
-\code{\link{createUniformPrior}} \cr
-\code{\link{createBayesianSetup}} \cr
+\code{\link{createBayesianSetup}} to combine the prior with a likelihood
+
+Other priors:
+\code{\link[=createBetaPrior]{createBetaPrior()}},
+\code{\link[=createPrior]{createPrior()}},
+\code{\link[=createPriorDensity]{createPriorDensity()}},
+\code{\link[=createUniformPrior]{createUniformPrior()}}
 }
 \author{
 Florian Hartig
 }
+\concept{priors}

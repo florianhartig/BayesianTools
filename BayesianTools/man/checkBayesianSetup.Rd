@@ -2,7 +2,7 @@
 % Please edit documentation in R/classBayesianSetup.R
 \name{checkBayesianSetup}
 \alias{checkBayesianSetup}
-\title{Checks if an object is of class 'BayesianSetup'}
+\title{Check a BayesianSetup against the parallel setting of a sampler}
 \usage{
 checkBayesianSetup(bayesianSetup, parallel = F)
 }
@@ -20,9 +20,24 @@ Internal check used by the samplers: returns a BayesianSetup unchanged, and give
 \note{
 In the samplers, parallel is NULL by default, so that the check is skipped and the sampler then takes the parallel setting from the BayesianSetup.
 }
+\examples{
+setup <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = -5, upper = 5)
+identical(checkBayesianSetup(setup), setup)
+# error: parallel = TRUE requested, but the setup was created with parallel = FALSE
+try(checkBayesianSetup(setup, parallel = TRUE))
+}
 \seealso{
-\code{\link{createBayesianSetup}}
+Other BayesianSetup:
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=createPosterior]{createPosterior()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}},
+\code{\link[=stopParallel]{stopParallel()}}
 }
 \author{
 Florian Hartig
 }
+\concept{BayesianSetup}

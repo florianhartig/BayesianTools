@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotTimeSeries.R
 \name{plotTimeSeriesResiduals}
 \alias{plotTimeSeriesResiduals}
-\title{Plots residuals of a time series}
+\title{Bar plot of the residuals of a time series}
 \usage{
 plotTimeSeriesResiduals(residuals, x = NULL, main = "residuals")
 }
@@ -13,12 +13,25 @@ plotTimeSeriesResiduals(residuals, x = NULL, main = "residuals")
 
 \item{main}{title of the plot}
 }
+\value{
+Invisibly, the midpoints of the bars, as returned by \code{\link[graphics]{barplot}}.
+}
 \description{
 Plots the residuals of a time series as a bar plot, one bar per time step.
 }
 \examples{
 plotTimeSeriesResiduals(rnorm(20))
 }
+\seealso{
+Other predictions:
+\code{\link[=GOF]{GOF()}},
+\code{\link[=getCredibleIntervals]{getCredibleIntervals()}},
+\code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}},
+\code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}},
+\code{\link[=plotTimeSeries]{plotTimeSeries()}},
+\code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}
+}
 \author{
 Florian Hartig
 }
+\concept{predictions}

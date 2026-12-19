@@ -1,6 +1,7 @@
-#' Creates a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering
+#' Create a Metropolis-type MCMC with options for covariance adaptation, delayed rejection, Metropolis-within-Gibbs, and tempering
 #' @description A Metropolis-Hastings MCMC sampler (Metropolis et al., 1953; Hastings, 1970) with optional adaptation of the proposal covariance (AM; Haario et al., 2001), delayed rejection (DR; Green & Mira, 2001), both combined (DRAM; Haario et al., 2006), Metropolis-within-Gibbs updates and tempering.
-#' @seealso \code{\link{runMCMC}}
+#' @seealso \code{\link{runMCMC}} to run the sampler, \code{\link{createProposalGenerator}} for user-defined proposals
+#' @family samplers
 #' @author Florian Hartig
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
 #' @param settings a list of settings - possible options follow 
@@ -29,7 +30,7 @@
 #' @import coda
 #' @example /inst/examples/MetropolisHelp.R
 #' @export
-#' @return An object of class mcmcSampler (superclass bayesianOutput) with the start value as the only row of the chain; \code{\link{runMCMC}} then samples it.
+#' @return An object of class mcmcSampler (superclass bayesianOutput) that has not sampled yet: a list with the BayesianSetup (setup), the settings with the defaults filled in, the chain (a matrix with the start value as the only row, and the columns LP, LL and LPr for the log posterior, log likelihood and log prior), the current state (current, currentLP, currentEval), the proposal generator (proposalGenerator), and the counters iterationsDone, funEvals and acceptanceRate. \code{\link{runMCMC}} samples it with \code{\link{sampleMetropolis}}.
 #' @references Green, P. J. & Mira, A. (2001). Delayed rejection in reversible jump Metropolis-Hastings. Biometrika, 88, 1035-1053. \doi{10.1093/biomet/88.4.1035}
 #'
 #' Haario, H., Saksman, E. & Tamminen, J. (2001). An adaptive Metropolis algorithm. Bernoulli, 7, 223-242. \doi{10.2307/3318737}
@@ -120,12 +121,15 @@ Metropolis <- function(bayesianSetup,
 }
 
 
-#' Runs a Metropolis-type sampler for a number of iterations
+#' Run a sampler created by Metropolis() for further iterations
 #' @author Florian Hartig
-#' @param mcmcSampler an mcmcSampler 
+#' @param mcmcSampler an mcmcSampler created by \code{\link{Metropolis}}, or the output of a previous call of this function
 #' @param iterations number of iterations to run
-#' @return the mcmcSampler with the new samples added
+#' @return The mcmcSampler, with the recorded samples appended to its chain (a matrix) and the current state, the proposal generator (if adapted), iterationsDone, funEvals and acceptanceRate updated. Unlike the output of \code{\link{runMCMC}}, it contains no info element (runtime, burn-in).
 #' @description Runs an mcmcSampler created by \code{\link{Metropolis}} for the given number of iterations and appends the recorded samples to its chain. Called by \code{\link{runMCMC}}; see \code{\link{Metropolis}} for the algorithms and references.
+#' @details Usually not called directly: \code{\link{runMCMC}} calls it, and continues a run when given its output.
+#' @seealso \code{\link{runMCMC}}, which also continues a run, \code{\link{Metropolis}}
+#' @example inst/examples/sampleMetropolisHelp.R
 #' @export
 #' @keywords internal
 sampleMetropolis <- function(mcmcSampler, iterations){

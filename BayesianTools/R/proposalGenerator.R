@@ -1,5 +1,5 @@
 
-#' Factory that creates a proposal generator
+#' Define the proposal distribution of the Metropolis samplers
 #' @description Creates a proposal generator for the Metropolis samplers (\code{\link{Metropolis}}, also "AM", "DR" and "DRAM" in \code{\link{runMCMC}}) and for \code{\link{smcSampler}} with mutate.method = "Metropolis". It proposes a new parameter vector by adding a draw from a multivariate normal distribution with the given covariance to the current one, multiplied by scalingFactor / sqrt(n), where n is the number of parameters changed. Optionally, only a random subset of the parameters is changed (Metropolis-within-Gibbs), and some parameters are changed by a user-defined distribution, e.g. in whole-number steps for discrete parameters.
 #' @author Florian Hartig
 #' @param covariance covariance matrix of the normal proposal, or a vector of standard deviations (for a diagonal covariance matrix). With otherDistribution, only for the parameters not modified by otherDistribution.
@@ -18,8 +18,9 @@
 #' * returnDensity(x, y, scale = 1): log density of proposing x from y (not available with gibbsProbabilities or otherDistribution),
 #' * samplingFunction(): a draw from the unscaled normal distribution.
 #' * updateProposalGenerator: see \code{\link{updateProposalGenerator}}.
-#' @seealso \code{\link{updateProposalGenerator}} to change the covariance or other elements, \code{\link{Metropolis}}, \code{\link{runMCMC}}
-#' @export 
+#' @seealso \code{\link{updateProposalGenerator}} to change the covariance or other elements
+#' @family samplers
+#' @export
 #' @example /inst/examples/proposalGeneratorHelp.R
 #'
  
@@ -162,6 +163,8 @@ createProposalGenerator <- function(
   return(classFields)
 }
 
+#' @rdname print.mcmcSampler
+#' @order 7
 #' @method print proposalGenerator
 #' @export
 print.proposalGenerator <- function(x, ...){
@@ -176,7 +179,7 @@ print.proposalGenerator <- function(x, ...){
 }
 
 
-#' To update settings of an existing proposal generator
+#' Update a proposal generator, e.g. with the covariance of a chain
 #' @description Creates a new proposal generator from an existing one. Either its covariance is set to the covariance of an MCMC chain, as in the adaptation of the AM sampler, or elements that were changed directly in the object (e.g. proposal$covariance or proposal$gibbsProbabilities) take effect.
 #' @param proposal an object of class proposalGenerator
 #' @param chain a chain to create the covariance matrix from (optional). With otherDistribution, the columns of the parameters modified by otherDistribution are not used.
@@ -184,7 +187,9 @@ print.proposalGenerator <- function(x, ...){
 #' @param eps value added to the diagonal of the covariance of the chain (more than one parameter), which is then made positive definite with Matrix::nearPD
 #' @param manualScaleAdjustment multiplicative factor for the covariance of the chain
 #' @return A new object of class proposalGenerator (see \code{\link{createProposalGenerator}}). The covariance is not changed if the chain gives NA values.
-#' @seealso \code{\link{createProposalGenerator}} (with examples)
+#' @seealso \code{\link{createProposalGenerator}} (with further examples)
+#' @example inst/examples/updateProposalGeneratorHelp.R
+#' @family samplers
 #' @export
 updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1e-10, manualScaleAdjustment = 1){
   
@@ -223,7 +228,7 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
 
 
 
-#' Produce multivariate normal proposal
+#' Draw from a multivariate normal distribution with a decomposed covariance
 #' @description Draws from a multivariate normal distribution with mean 0 and covariance t(R) \%*\% R, as Z \%*\% R with standard normal Z.
 #' @param n number of draws
 #' @param R square matrix, e.g. from \code{\link{factorMatrice}}
@@ -234,7 +239,7 @@ getRmvnorm <- function(n=1, R){
   return(X)
 }
 
-#' factorMatrice
+#' Decompose a covariance matrix for drawing normal proposals
 #' @description Decomposes a covariance matrix sigma into a matrix R with t(R) \%*\% R = sigma, used by \code{\link{getRmvnorm}} to draw normal proposals.
 #' @param sigma covariance matrix
 #' @param method either "eigen", "svd" or "chol" (pivoted Cholesky decomposition)

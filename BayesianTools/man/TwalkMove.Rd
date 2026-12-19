@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcTwalk_helperFunctions.R
 \name{TwalkMove}
 \alias{TwalkMove}
-\title{Wrapper for step function}
+\title{Choose and evaluate one t-walk move}
 \usage{
 TwalkMove(
   Npar,
@@ -27,11 +27,11 @@ TwalkMove(
 
 \item{x}{parameter vector of chain 1}
 
-\item{Eval}{last evaluation of x}
+\item{Eval}{posterior values of x (log posterior, log likelihood, log prior)}
 
 \item{x2}{parameter vector of chain 2}
 
-\item{Eval2}{last evaluation of x2}
+\item{Eval2}{posterior values of x2 (log posterior, log likelihood, log prior)}
 
 \item{at}{"traverse" move proposal parameter.}
 
@@ -48,7 +48,7 @@ TwalkMove(
 \item{Phop}{Move probability of "hop" moves}
 }
 \description{
-Wrapper for step function
+Choose and evaluate one t-walk move
 }
 \references{
 Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}

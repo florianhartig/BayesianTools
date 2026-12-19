@@ -17,11 +17,9 @@ likelihood(x = c(1,1))
 
 likelihoodClass <- createLikelihood(likelihood)
 
-# This class parallelizes the simple density function and to add
-# some convenience functions, for example 
-# to catch exceptions that are raised by the call to likelihood
-# for example, we can now provide a matrix which will result in
-# several likelihood values
+# The likelihood object catches errors raised by the likelihood function
+# and evaluates a matrix with one parameter vector per row (optionally in
+# parallel, see argument parallel), returning one likelihood value per row
 
 likelihoodClass$density(matrix(c(1,2,1,1), nrow = 2))
 

@@ -1,4 +1,4 @@
-#' SMC sampler
+#' Sample the posterior with a Sequential Monte Carlo (SMC) sampler
 #'
 #' @description A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021).
 #'
@@ -60,6 +60,7 @@
 #' ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
 #'
 #' @seealso \code{\link{runMCMC}} to run the sampler with a settings list, \code{\link{getSampleDistance}}, \code{\link{createPriorDensity}} to use the posterior as prior of a further calibration, \code{\link{createSmcSamplerList}}
+#' @family samplers
 #' @author Florian Hartig, Matthias Speich
 #' @export
 #' @example /inst/examples/SMCHelp.R

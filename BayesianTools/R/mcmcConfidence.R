@@ -1,13 +1,15 @@
-#' Calculate confidence region from an MCMC or similar sample
+#' Calculate quantiles of each column of a sample matrix
 #' @description Calculates quantiles of each column of a sample matrix, e.g. posterior samples of parameters or of model predictions. With the default quantiles 0.025 and 0.975, these are the bounds of equal-tailed 95% credible intervals for each column.
 #' @author Florian Hartig
-#' @param sampleMatrix matrix of outcomes. Could be parameters or predictions
+#' @param sampleMatrix matrix with samples as rows, e.g. of parameters or predictions
 #' @param quantiles quantiles to be calculated
-#' @return a matrix with one row per quantile and one column per column of sampleMatrix
+#' @return a matrix with one row per quantile (row names are the quantiles) and one column per column of sampleMatrix
+#' @examples
+#' x <- matrix(rnorm(3000), ncol = 3)
+#' getCredibleIntervals(x)
+#' getCredibleIntervals(x, quantiles = c(0.05, 0.5, 0.95))
 #' @export
-#' @seealso \code{\link{getPredictiveDistribution}} \cr
-#'          \code{\link{getPredictiveIntervals}} \cr
-#' 
+#' @family predictions
 getCredibleIntervals <- function(sampleMatrix, quantiles = c(0.025, 0.975)){
 
   x = matrix (ncol = ncol(sampleMatrix), nrow = length(quantiles))
@@ -20,7 +22,7 @@ getCredibleIntervals <- function(sampleMatrix, quantiles = c(0.025, 0.975)){
 }
 
 
-#' Calculates predictive distribution based on the parameters
+#' Calculate model predictions for each vector of a parameter sample
 #' @description Runs a model for each parameter vector of a (thinned) parameter sample, e.g. from the posterior, and returns the predictions as a matrix with one row per parameter vector. The result is the distribution of model predictions implied by parameter uncertainty, without observation error.
 #' @author Florian Hartig
 #' @param parMatrix matrix of parameter values
@@ -28,9 +30,16 @@ getCredibleIntervals <- function(sampleMatrix, quantiles = c(0.025, 0.975)){
 #' @param numSamples maximum number of parameter vectors used, see Details
 #' @return a matrix of predictions with one row per parameter vector used and one column per model output
 #' @details If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
+#' @examples
+#' # linear model y = a * x + b, with a sample of the parameters (a, b)
+#' x <- 1:10
+#' model <- function(par) par[1] * x + par[2]
+#' parMatrix <- cbind(rnorm(500, 2, 0.1), rnorm(500, 1, 0.5))
+#' pred <- getPredictiveDistribution(parMatrix, model, numSamples = 100)
+#' dim(pred)
+#' getCredibleIntervals(pred)
 #' @export
-#' @seealso \code{\link{getPredictiveIntervals}} \cr
-#'          \code{\link{getCredibleIntervals}} \cr
+#' @family predictions
 getPredictiveDistribution<-function(parMatrix, model, numSamples = 1000){
   
   parMatrixSel = thinParMatrix(parMatrix, numSamples)
@@ -61,7 +70,7 @@ thinParMatrix <- function(parMatrix, numSamples){
 }
 
 
-#' Calculates Bayesian credible (confidence) and predictive intervals based on parameter sample
+#' Calculate credible and prediction intervals of model predictions from a parameter sample
 #' @description Calculates, from a parameter sample and a model, credible intervals of the model predictions (uncertainty of the mean prediction) and, if an error function is given, prediction intervals that also include observation error, simulated with that function.
 #' @author Florian Hartig
 #' @param parMatrix matrix of parameter values
@@ -91,8 +100,8 @@ thinParMatrix <- function(parMatrix, numSamples){
 #' predObs <- getPredictiveIntervals(parMatrix, model, numSamples = 200, error = error)
 #' str(predObs)
 #' @export
-#' @seealso \code{\link{getPredictiveDistribution}} \cr
-#'          \code{\link{getCredibleIntervals}} \cr
+#' @seealso \code{\link{plotTimeSeriesResults}} plots these intervals for a time series
+#' @family predictions
 getPredictiveIntervals<-function(parMatrix, model, numSamples = 1000, quantiles = c(0.025, 0.975), error = NULL){
   out = list()
   

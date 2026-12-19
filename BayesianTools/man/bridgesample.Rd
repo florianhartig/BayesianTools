@@ -2,12 +2,12 @@
 % Please edit documentation in R/marginalLikelihood.R
 \name{bridgesample}
 \alias{bridgesample}
-\title{Calculates the marginal likelihood of a chain via bridge sampling}
+\title{Estimate the log marginal likelihood from a posterior sample by bridge sampling}
 \usage{
 bridgesample(chain, nParams, lower = NULL, upper = NULL, posterior, ...)
 }
 \arguments{
-\item{chain}{a single mcmc chain with samples as rows and parameters and posterior density as columns.}
+\item{chain}{matrix of posterior samples with samples as rows and the parameters in the first nParams columns; further columns (e.g. the log posterior) are ignored}
 
 \item{nParams}{number of parameters}
 
@@ -23,10 +23,7 @@ bridgesample(chain, nParams, lower = NULL, upper = NULL, posterior, ...)
 the output of bridgesampling::bridge_sampler (class bridge); the log marginal likelihood is in $logml
 }
 \description{
-Calculates the marginal likelihood of a chain via bridge sampling
-}
-\details{
-This function uses "bridge_sampler" from the package "bridgesampling".
+Estimates the log marginal likelihood from a matrix of posterior samples by bridge sampling (Gronau et al., 2017), with \code{\link[bridgesampling]{bridge_sampler}} of the package bridgesampling (Gronau et al., 2020). \code{\link{marginalLikelihood}} with method = "Bridge" calls this function for sampler output.
 }
 \examples{
 means <- c(0, 1, 2)
@@ -50,7 +47,8 @@ out <- runMCMC(bayesianSetup = setup,
                settings = list(iterations = 1000),
                sampler = "DEzs")
 
-# sample from MCMC output, discarding the first 25\% of each chain as burn-in
+# posterior sample from the three chains (334 rows each), discarding the first
+# 84 rows (25\%) of each chain as burn-in
 sample <- getSample(out$chain, start = 85, numSamples = 500)
 
 # use bridge sampling to get marginal likelihood
@@ -61,10 +59,19 @@ bs_result <- bridgesample(chain = sample,
                           posterior = out$setup$posterior$density)
 bs_result
 }
+\references{
+Gronau, Q. F., Sarafoglou, A., Matzke, D., Ly, A., Boehm, U., Marsman, M., Leslie, D. S., Forster, J. J., Wagenmakers, E.-J. & Steingroever, H. (2017). A tutorial on bridge sampling. Journal of Mathematical Psychology, 81, 80-97. \doi{10.1016/j.jmp.2017.09.005}
+
+Gronau, Q. F., Singmann, H. & Wagenmakers, E.-J. (2020). bridgesampling: An R package for estimating normalizing constants. Journal of Statistical Software, 92(10). \doi{10.18637/jss.v092.i10}
+}
 \seealso{
-\code{\link{marginalLikelihood}}
+Other model comparison:
+\code{\link[=DIC]{DIC()}},
+\code{\link[=WAIC]{WAIC()}},
+\code{\link[=marginalLikelihood]{marginalLikelihood()}}
 }
 \author{
 Tankred Ott
 }
+\concept{model comparison}
 \keyword{internal}

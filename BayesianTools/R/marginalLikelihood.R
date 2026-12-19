@@ -3,7 +3,7 @@
 # https://gist.github.com/gaberoo/4619102
 
 
-#' Calculates the marginal likelihood from a set of MCMC samples
+#' Estimate the log marginal likelihood of a model
 #' @description Estimates the log marginal likelihood of a model from MCMC or SMC output, with one of several methods (see section "Model comparison methods").
 #' @author Florian Hartig
 #' @param sampler an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup
@@ -52,7 +52,8 @@
 #'
 #' Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 #' 
-#' @seealso \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})
+#' @seealso \code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})
+#' @family model comparison
 #' @export
 marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...){
   
@@ -153,19 +154,22 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
 }  
 
 
-#' Calculates the marginal likelihood of a chain via bridge sampling
+#' Estimate the log marginal likelihood from a posterior sample by bridge sampling
+#' @description Estimates the log marginal likelihood from a matrix of posterior samples by bridge sampling (Gronau et al., 2017), with \code{\link[bridgesampling]{bridge_sampler}} of the package bridgesampling (Gronau et al., 2020). \code{\link{marginalLikelihood}} with method = "Bridge" calls this function for sampler output.
 #' @export
 #' @author Tankred Ott
-#' @param chain a single mcmc chain with samples as rows and parameters and posterior density as columns.
+#' @param chain matrix of posterior samples with samples as rows and the parameters in the first nParams columns; further columns (e.g. the log posterior) are ignored
 #' @param nParams number of parameters
 #' @param lower optional - lower bounds of the prior
 #' @param upper optional - upper bounds of the prior
 #' @param posterior posterior density function
 #' @param ... arguments passed to \code{\link[bridgesampling]{bridge_sampler}}
 #' @return the output of bridgesampling::bridge_sampler (class bridge); the log marginal likelihood is in $logml
-#' @details This function uses "bridge_sampler" from the package "bridgesampling".
+#' @references Gronau, Q. F., Sarafoglou, A., Matzke, D., Ly, A., Boehm, U., Marsman, M., Leslie, D. S., Forster, J. J., Wagenmakers, E.-J. & Steingroever, H. (2017). A tutorial on bridge sampling. Journal of Mathematical Psychology, 81, 80-97. \doi{10.1016/j.jmp.2017.09.005}
+#'
+#' Gronau, Q. F., Singmann, H. & Wagenmakers, E.-J. (2020). bridgesampling: An R package for estimating normalizing constants. Journal of Statistical Software, 92(10). \doi{10.18637/jss.v092.i10}
 #' @example /inst/examples/bridgesampleHelp.R
-#' @seealso \code{\link{marginalLikelihood}}
+#' @family model comparison
 #' @keywords internal
 bridgesample <- function (chain, nParams, lower = NULL, upper = NULL, posterior, ...) {
   # TODO: implement this without bridgesampling package

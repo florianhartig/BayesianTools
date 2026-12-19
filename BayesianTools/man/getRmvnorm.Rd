@@ -2,7 +2,7 @@
 % Please edit documentation in R/proposalGenerator.R
 \name{getRmvnorm}
 \alias{getRmvnorm}
-\title{Produce multivariate normal proposal}
+\title{Draw from a multivariate normal distribution with a decomposed covariance}
 \usage{
 getRmvnorm(n = 1, R)
 }
