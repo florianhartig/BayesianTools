@@ -14,6 +14,7 @@
 #' @param sampling resampling algorithm: "systematic" (default, lowest resampling noise), "residual" or "multinomial".
 #' @param b for "DE" only: half-width of the uniform noise added to the differential evolution proposals, relative to the standard deviation of each parameter in the other half of the particles (absolute if that is 0).
 #' @param discrete for "DE" only: parameters with whole-number values, given by index, by name or as a logical vector; default NULL (none). As in \code{\link{DEzs}}, the jump of a proposal is rounded at random in these parameters, with an occasional extra step of -1 or +1, and the snooker update moves only the other parameters. The initial particles must be whole numbers in these parameters, and the prior should be zero between them. For "Metropolis", use a proposal with otherDistribution instead (see \code{\link{createProposalGenerator}}).
+#' @param message logical, determines whether the progress is printed: the temperature (tempering exponent, 0 to 1) and the number of the tempering step.
 #' @param diagnostics optional function of the particles (matrix) that is evaluated after the mutation steps of each iteration, e.g. \code{function(particles) getSampleDistance(referenceSample, particles)}. The results are stored in \code{info$diagnostics}.
 #' @param iterations deprecated and ignored. The number of iterations is determined adaptively via \code{ess.limit}; the number of MCMC steps per iteration is set by \code{resamplingSteps}.
 #' @param resampling deprecated and ignored. Use \code{resamplingSteps = 0} to turn the mutation steps off, and see details for importance resampling.
@@ -65,7 +66,7 @@
 smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, resamplingSteps = 10, lastMutateSteps = 5,
                        mutate.method = "DE", proposalScale = 1, adaptive = TRUE, proposal = NULL,
                        sampling = "systematic", b = 1e-04, discrete = NULL, diagnostics = NULL,
-                       iterations = NULL, resampling = NULL){
+                       message = TRUE, iterations = NULL, resampling = NULL){
 
   if(!is.null(iterations) || !is.null(resampling)) warning("smcSampler: iterations and resampling are deprecated and ignored; the number of iterations is determined by ess.limit. ",
     "For importance resampling (before: iterations = 1, resampling = FALSE) use ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0", call. = FALSE)
@@ -104,6 +105,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
   info <- list(exponents = numeric(0), ess = numeric(0), acceptance = numeric(0), survivingParticles = numeric(0),
                logZ = 0, diagnostics = list())
 
+  if(message) progress <- progressBar("SMC", 1)
   while(beta < 1){
 
     # 1) next exponent: effective sample size of the reweighted particles = ess.limit * N
@@ -143,10 +145,12 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     info$acceptance <- c(info$acceptance, mean(m$acceptance))
 
     if(!is.null(diagnostics)) info$diagnostics[[length(info$exponents)]] <- diagnostics(particles)
+    if(message && beta < 1) progress(beta, post[,1], length(info$exponents))
   }
 
   m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b, disc)
   info$lastAcceptance <- m$acceptance
+  if(message) progress(1, m$post[,1], length(info$exponents)) # final line after the last mutation steps
   info$runtime <- proc.time() - ptm # also for direct calls, not only via runMCMC (#152)
 
   out <- list(setup = setup, initialParticles = initialParticles, particles = m$particles, posteriorValues = m$post,

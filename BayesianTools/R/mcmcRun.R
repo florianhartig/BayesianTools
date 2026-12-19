@@ -38,7 +38,7 @@
 #'   iterations = "number of iterations",
 #'   burnin = "iterations that are not recorded",
 #'   thin = "interval at which samples are recorded",
-#'   consoleUpdates = "interval of progress messages",
+#'   consoleUpdates = "interval of the progress bar (see below)",
 #'   parallel = "NULL: the setting of the BayesianSetup (not Twalk)",
 #'   message = "print progress messages",
 #'   nrChains = "number of independent runs of the sampler"
@@ -49,6 +49,7 @@
 #' * startValue: for the DE family samplers, a matrix with one row per internal chain, a number giving the population size (sampled from the prior), or a function that samples the population. Without startValue, the population has 3 times as many internal chains as parameters for DE, the larger of 4 and twice the number of parameters for DREAM, and 3 internal chains for DEzs and DREAMzs; the zs variants also sample their Z matrix (setting Z). Twalk needs a matrix with two rows, one per walker, or a function (see \code{\link{Twalk}}); for SMC, use the setting initialParticles. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A run in which no recorded sample has a finite posterior stops with an error. To give different start values to the runs of nrChains > 1, provide a list with one element per run.
 #' * iterations: for the DE and DREAM samplers, the number of posterior evaluations summed over all internal chains; for Twalk, summed over both walkers (see the help of the samplers).
 #' * burnin: must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings.
+#' * consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 % from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
 #' * nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each.
 #'
 #' \strong{Discrete parameters} can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}, and with "DE", "DEzs", "DREAM", "DREAMzs" and "SMC" (mutate.method = "DE") using the setting discrete for parameters with whole-number values, see \code{\link{DEzs}}. "DR", "DRAM" and "Twalk" do not support them. For the samplers that do not support them, a discrete parameter can be given a continuous prior (e.g. uniform on 0.5 to 4.5 for the values 1 to 4) and be rounded in the likelihood; its samples then need to be rounded as well.
@@ -154,7 +155,9 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     out<- list()
     
     # Run several samplers
+    on.exit(progressChain$chain <- NULL, add = TRUE)
     for(i in 1:settings$nrChains){
+      progressChain$chain <- c(i, settings$nrChains) # "chain i/n" in the progress bar (#324)
       
       settingsTemp <- settings
       settingsTemp$nrChains <- 1 # avoid infinite loop
@@ -458,7 +461,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
     # defaults are taken from smcSampler, so that both stay identical
     # defaults must be literals; the deprecated arguments are not added
     defaultSettings = c(lapply(formals(smcSampler)[setdiff(names(formals(smcSampler)), c("bayesianSetup", "iterations", "resampling"))], eval),
-                        list(message = TRUE, currentChain = 1))
+                        list(currentChain = 1))
   }
   
 
@@ -533,7 +536,7 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
   
   if (settings$optimize == T){
     if(is.null(settings$message) || settings$message == TRUE){
-    cat("BT runMCMC: trying to find optimal start and covariance values", "\b")
+    message("BT runMCMC: trying to find optimal start and covariance values")
     }
     
     target <- function(x){

@@ -151,7 +151,6 @@ DEzs <- function(bayesianSetup,
   # the loop this saves time in comparison to referencing them 
   # every iteration using settings$...
   iterations <- settings$iterations
-  currentChain <- settings$currentChain
   pSnooker <- settings$pSnooker
   zUpdateFrequency <- settings$zUpdateFrequency
   pGamma1 <- settings$pGamma1
@@ -210,6 +209,7 @@ DEzs <- function(bayesianSetup,
   
   
   
+  if(settings$message) progress <- progressBar("DEzs", n.iter*Npop)
   for (iter in firstIter:n.iter) {
     f <- ifelse(iter%%10 == 0, 0.98, F1)
     #accept <- 0
@@ -361,12 +361,7 @@ DEzs <- function(bayesianSetup,
     }
     # Console update
     
-    if(settings$message){
-    if( (iter %% settings$consoleUpdates == 0) | (iter == n.iter)) cat("\r","Running DEzs-MCMC, chain ", currentChain, 
-                                                                       "iteration" ,iter*Npop,"of",n.iter*Npop,". Current logp ",
-                                                                       logfitness_X[,1],". Please wait!","\r")
-    flush.console()
-    }
+    if(settings$message && (iter %% settings$consoleUpdates == 0 || iter == n.iter)) progress(iter*Npop, logfitness_X[,1])
   } # n.iter
 
 

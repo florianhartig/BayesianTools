@@ -53,7 +53,7 @@ Samples the posterior of a BayesianSetup with one of the MCMC samplers of the pa
    \code{iterations} \tab 10000 \tab number of iterations \cr
    \code{burnin} \tab 0 \tab iterations that are not recorded \cr
    \code{thin} \tab 1 \tab interval at which samples are recorded \cr
-   \code{consoleUpdates} \tab 100 \tab interval of progress messages \cr
+   \code{consoleUpdates} \tab 100 \tab interval of the progress bar (see below) \cr
    \code{parallel} \tab NULL \tab NULL: the setting of the BayesianSetup (not Twalk) \cr
    \code{message} \tab TRUE \tab print progress messages \cr
    \code{nrChains} \tab 1 \tab number of independent runs of the sampler \cr
@@ -65,6 +65,7 @@ The further settings of each sampler and their defaults are described in its hel
 \item startValue: for the DE family samplers, a matrix with one row per internal chain, a number giving the population size (sampled from the prior), or a function that samples the population. Without startValue, the population has 3 times as many internal chains as parameters for DE, the larger of 4 and twice the number of parameters for DREAM, and 3 internal chains for DEzs and DREAMzs; the zs variants also sample their Z matrix (setting Z). Twalk needs a matrix with two rows, one per walker, or a function (see \code{\link{Twalk}}); for SMC, use the setting initialParticles. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A run in which no recorded sample has a finite posterior stops with an error. To give different start values to the runs of nrChains > 1, provide a list with one element per run.
 \item iterations: for the DE and DREAM samplers, the number of posterior evaluations summed over all internal chains; for Twalk, summed over both walkers (see the help of the samplers).
 \item burnin: must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings.
+\item consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 \% from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
 \item nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each.
 }
 
