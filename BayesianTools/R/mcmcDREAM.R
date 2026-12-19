@@ -130,7 +130,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   
   # Set number of iterations and initialize chain
   n.iter <- ceiling(settings$iterations/Npop)
-  if (n.iter < 2) stop ("The total number of iterations must be greater than the number of parameters to fit times 2.")  
+  if (n.iter < 2) stop("iterations (", settings$iterations, ") must be larger than the number of internal chains (", Npop, "), because they are counted over all internal chains")  
   
   settings$burnin <- settings$burnin/Npop
   settings$adaptation <- settings$adaptation/Npop # in generations, as the burn-in

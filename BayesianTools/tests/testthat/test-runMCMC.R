@@ -57,3 +57,10 @@ test_that("the default settings of the sampler functions equal applySettingsDefa
     expect_equal(f[intersect(names(f), names(d))], d[intersect(names(f), names(d))], info = s)
   }
 })
+
+test_that("DE-family samplers: too few iterations give an error naming the number of internal chains", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2))
+  X <- bs$prior$sampler(5)
+  for (s in c("DE", "DEzs", "DREAM", "DREAMzs"))
+    expect_error(get(s)(bs, settings = list(iterations = 5, startValue = X, message = FALSE)), "number of internal chains \\(5\\)", info = s)
+})

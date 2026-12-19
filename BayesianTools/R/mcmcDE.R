@@ -161,7 +161,7 @@ DE <- function(bayesianSetup,
   burnin <- settings$burnin/Npop
   n.iter <- ceiling(settings$iterations/Npop)
   
-  if (n.iter < 2) stop ("The total number of iterations must be greater than the number of parameters to fit times 3.")
+  if (n.iter < 2) stop("iterations (", settings$iterations, ") must be larger than the number of internal chains (", Npop, "), because they are counted over all internal chains")
   
   done <- if(restart && !is.null(bayesianSetup$generationsDone)) bayesianSetup$generationsDone else 0 # thinning continues in a continued run (#306)
   rec <- recordSchedule(n.iter, burnin, settings$thin, done) # generation 1 is the start population

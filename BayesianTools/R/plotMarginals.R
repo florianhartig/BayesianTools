@@ -1,7 +1,3 @@
-#' @export
-marginalPlot <- function(x, ...) UseMethod("marginalPlot")
-
-
 #' Plot MCMC marginals
 #' @description Plots the marginal posterior distribution of each parameter as a density or violin plot, for sampler output by default together with the prior, to show how much the data changed the information on each parameter. Accepts sampler output or a matrix of samples.
 #' @param x bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns
@@ -14,6 +10,7 @@ marginalPlot <- function(x, ...) UseMethod("marginalPlot")
 #' @param ... additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @example /inst/examples/marginalPlotHelp.R
 #' @author Tankred Ott, Florian Hartig
+#' @export
 marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel = FALSE, settings = NULL,
                          nPriorDraws = 10000, ...) {
   
@@ -72,9 +69,9 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   
   # check xrange
   if (!is.null(xrange)) {
-    if (!any(c('numeric', 'matrix') %in% class(xrange))) stop('xrange must be numeric or matrix, or NULL')
-    if ('numeric' %in% class(xrange)) xrange <- matrix(rep(xrange), nPar, nrow = 2)
-    else if ('matrix' %in% class(xrange)) {
+    if (!is.numeric(xrange)) stop('xrange must be numeric or matrix, or NULL')
+    if (!is.matrix(xrange)) xrange <- matrix(rep(xrange), nPar, nrow = 2) # integer vectors gave an error
+    else {
       if (ncol(xrange) != ncol(posteriorMat)) stop('xrange must have as many columns as there are parameters')
       else if (nrow(xrange) != 2) stop('xrange must have two rows (min, max)')
     }

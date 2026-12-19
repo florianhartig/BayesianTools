@@ -88,3 +88,8 @@ test_that("test densities accept a covariance matrix as sigma (#341)", {
   expect_equal(generateTestDensityMultiNormal(sigma = S)(x), ref)
   expect_equal(dim(generateTestDensityMultiNormal(sigma = S, sample = TRUE)(5)), c(5L, 3L))
 })
+
+test_that("testDensityBanana() needs a vector of length 2", {
+  expect_error(testDensityBanana(matrix(0, 2, 2)), "vector of 2 parameters")
+  expect_true(is.finite(testDensityBanana(c(0, 1))))
+})

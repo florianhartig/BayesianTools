@@ -70,3 +70,9 @@ testthat::test_that("plotTimeSeriesResults works for coda", {
                                                error = createError, prior = FALSE, main = "Prior predictive"),
                          NA)
 })
+
+testthat::test_that("plotTimeSeriesResults without error warns only if plotResiduals = TRUE is given", {
+  testthat::expect_warning(plotTimeSeriesResults(sampler = out, model = createPredictions, observed = referenceData[,1]), NA)
+  testthat::expect_warning(plotTimeSeriesResults(sampler = out, model = createPredictions, observed = referenceData[,1], plotResiduals = TRUE),
+                           "without an error function")
+})
