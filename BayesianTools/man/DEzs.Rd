@@ -46,7 +46,7 @@ DEzs(
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress is printed to the console}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated}
 
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }

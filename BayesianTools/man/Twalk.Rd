@@ -36,7 +36,7 @@ Twalk(
 
 \item{startValue}{matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix when called with argument 2 and without argument, e.g. function(n = 2) bayesianSetup$prior$sampler(n). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.}
 
-\item{consoleUpdates}{interval in which the sampling progress is printed to the console}
+\item{consoleUpdates}{interval (in steps per walker) at which the progress bar is updated}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }

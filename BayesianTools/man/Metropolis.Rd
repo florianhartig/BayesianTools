@@ -30,7 +30,7 @@ Metropolis(
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded.}
 
-\item{consoleUpdates}{integer, determines the frequency with which sampler progress is printed to the console}
+\item{consoleUpdates}{interval (in iterations) at which the progress bar is updated}
 
 \item{adapt}{logical, determines whether an adaptive algorithm should be implemented. Default in runMCMC() is FALSE (TRUE for AM and DRAM); a direct call of Metropolis() without settings uses adapt = TRUE. The proposal covariance is estimated from the recorded chain, i.e. after burn-in and thinning.}
 

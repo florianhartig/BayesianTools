@@ -43,7 +43,7 @@ DREAM(
 
 \item{startValue}{either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters chains). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress is printed to the console}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated}
 
 \item{message}{logical, determines whether the sampler's progress should be printed}
 }
