@@ -15,7 +15,7 @@ checkBayesianSetup(bayesianSetup, parallel = F)
 the BayesianSetup, unchanged
 }
 \description{
-Internal check used by the samplers: returns a BayesianSetup unchanged, and gives an error if parallel = TRUE is requested but the BayesianSetup was created with parallel = FALSE, or if the input is neither a BayesianSetup nor a function. A function is passed to \code{\link{createBayesianSetup}} without prior or bounds, which gives an error; create the BayesianSetup with \code{\link{createBayesianSetup}} instead.
+Internal check used by the samplers: returns a BayesianSetup unchanged, and gives an error if parallel = TRUE is requested but the BayesianSetup was created with parallel = FALSE, or if the input is not a BayesianSetup (create it with \code{\link{createBayesianSetup}}).
 }
 \note{
 In the samplers, parallel is NULL by default, so that the check is skipped and the sampler then takes the parallel setting from the BayesianSetup.

@@ -211,7 +211,6 @@ DEzs <- function(bayesianSetup,
   
   if(settings$message) progress <- progressBar("DEzs", n.iter*Npop)
   for (iter in firstIter:n.iter) {
-    f <- ifelse(iter%%10 == 0, 0.98, F1)
     #accept <- 0
     
     

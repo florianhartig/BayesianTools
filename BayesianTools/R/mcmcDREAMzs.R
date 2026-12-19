@@ -60,11 +60,11 @@ DREAMzs <- function(bayesianSetup,
                                     
                                     
                                     DEpairs = 2, 
-                                    consoleUpdates = 10, 
+                                    consoleUpdates = 100,
                                     startValue = NULL,
                                     currentChain = 1,
                                     discrete = NULL,
-                                    message = FALSE)) {
+                                    message = TRUE)) {
   
   
   

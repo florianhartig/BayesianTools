@@ -8,7 +8,7 @@ DREAM(
   bayesianSetup,
   settings = list(iterations = 10000, nCR = 3, f = 2.38, eps = 0, e = 0.05, pCRupdate =
     TRUE, updateInterval = 10, burnin = 0, thin = 1, adaptation = 0.2, parallel = NULL,
-    DEpairs = 2, consoleUpdates = 10, startValue = NULL, currentChain = 1, discrete =
+    DEpairs = 2, consoleUpdates = 100, startValue = NULL, currentChain = 1, discrete =
     NULL, message = TRUE)
 )
 }

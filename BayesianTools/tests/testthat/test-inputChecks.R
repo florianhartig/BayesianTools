@@ -63,7 +63,7 @@ test_that("names of wrong length: error message in correct grammar", {
 
 test_that("parallel = 'auto' is converted when createBayesianSetup gets a likelihood object", {
   l <- createLikelihood(ll2)
-  bs <- createBayesianSetup(l, lower = c(-5, -5), upper = c(5, 5), parallel = "auto")
+  expect_warning(bs <- createBayesianSetup(l, lower = c(-5, -5), upper = c(5, 5), parallel = "auto"), "does not change how it evaluates")
   expect_true(isTRUE(bs$parallel))
 })
 
