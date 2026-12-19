@@ -17,17 +17,40 @@ getPredictiveIntervals(
 
 \item{model}{model / function to calculate predictions. Outcome should be a vector}
 
-\item{numSamples}{number of samples to be drawn}
+\item{numSamples}{maximum number of parameter vectors used, see Details}
 
 \item{quantiles}{quantiles to calculate}
 
-\item{error}{function with signature f(mean, par) that generates error expectations from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals}
+\item{error}{a function f(mean, par) that generates observations with error (stochasticity as assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. If supplied, will calculate also predictive intervals additional to credible intervals}
+}
+\value{
+a list with posteriorPredictiveCredibleInterval (matrix, one row per quantile) and, if error is given, posteriorPredictivePredictionInterval and posteriorPredictiveSimulations (one row per parameter vector used)
 }
 \description{
-Calculates Bayesian credible (confidence) and predictive intervals based on parameter sample
+Calculates, from a parameter sample and a model, credible intervals of the model predictions (uncertainty of the mean prediction) and, if an error function is given, prediction intervals that also include observation error, simulated with that function.
 }
 \details{
+The credible interval shows the uncertainty of the model predictions that comes from the uncertainty of the parameters. The predictive interval (calculated only if error is given) adds the observation error simulated by error and should contain about the given fraction of new observations.
+
+\figure{predictiveIntervals.png}{A linear regression with observations, the posterior mean prediction, a narrow credible interval from the parameter uncertainty and a wider predictive interval that adds the observation error.}
+
 If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
+}
+\examples{
+# Linear model y = a * x + b with normal error of known sd = 0.5
+x <- 1:20
+y <- 2 * x + 1 + rnorm(20, sd = 0.5)
+model <- function(par) par[1] * x + par[2]
+likelihood <- function(par) likelihoodIidNormal(model(par), y, sd = 0.5)
+bayesianSetup <- createBayesianSetup(likelihood, lower = c(0, -5), upper = c(4, 5))
+out <- runMCMC(bayesianSetup, settings = list(iterations = 3000, message = FALSE))
+
+parMatrix <- getSample(out)
+# credible interval of the model predictions (posteriorPredictiveCredibleInterval)
+# and, with the observation error of the likelihood, the prediction interval
+error <- function(mean, par) rnorm(length(mean), mean = mean, sd = 0.5)
+predObs <- getPredictiveIntervals(parMatrix, model, numSamples = 200, error = error)
+str(predObs)
 }
 \seealso{
 \code{\link{getPredictiveDistribution}} \cr

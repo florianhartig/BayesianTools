@@ -1,6 +1,6 @@
 #' Function to get the setup from a bayesianOutput
-#' @param x bayesianOutput
-#' @return bayesianSetup
+#' @param x object of class mcmcSampler or smcSampler, or a list of them
+#' @return the BayesianSetup (for a list of samplers, the one of the first)
 #' @author Tankred Ott
 #' @keywords internal
 getSetup <- function(x) {
@@ -8,24 +8,6 @@ getSetup <- function(x) {
   if (any(c('mcmcSampler', 'smcSampler') %in% classes)) x$setup
   else if (any(c('mcmcSamplerList', 'smcSamplerList') %in% classes)) x[[1]]$setup
   else stop('Can not get setup from x')
-}
-
-
-#' Function to scale matrices
-#' @param mat matrix to scale
-#' @param min minimum value
-#' @param max maximum value
-#' @return scaled matrix
-#' @keywords internal
-scaleMatrix <- function(mat, min, max){
-  if(class(mat)[1] %in% c("matrix", "data.frame")){
-    for(i in 1:ncol(mat)){
-      mat[,i] <- (mat[,i] - min[i]) / (max[i] - min[i])
-    }    
-  }else if (is.vector(mat)){
-    mat = (mat - min) / (max - min)
-  }else stop("wrong class")
-  return(mat)
 }
 
 
@@ -74,9 +56,10 @@ recordingLabels <- function(mcmcSampler, settings, restart = FALSE, prev = NULL)
 
 #' Function to calculate the metropolis ratio
 #' @author Florian Hartig
-#' @param LP2 log posterior old position
-#' @param LP1 log posterior of proposal
+#' @param LP2 log posterior of the proposal
+#' @param LP1 log posterior of the current position
 #' @param tempering value for tempering
+#' @return acceptance probability min(1, exp((LP2 - LP1) / tempering)); -Inf if LP2 - LP1 is NA
 #' @keywords internal
 metropolisRatio <- function(LP2, LP1, tempering = 1){
   # this catches two -Inf cases / I wonder if we should throw a warning in this case
@@ -88,10 +71,12 @@ metropolisRatio <- function(LP2, LP1, tempering = 1){
 
 #' getPanels
 #' 
-#' Calculates the argument x for par(mfrow = x) for a desired number of panels
+#' @description Calculates the number of rows and columns of a nearly square grid of plot panels that holds a given number of panels, for use in par(mfrow = ...).
 #' 
 #' @author Florian Hartig
-#' @param x the desired number of panels 
+#' @param x the desired number of panels
+#' @return a vector c(rows, columns), e.g. c(2, 3) for 5 panels
+#' @examples getPanels(5)
 #' @export
 getPanels <- function(x){
   if (x <= 0) stop("number can't be < 1")
@@ -110,7 +95,7 @@ getPanels <- function(x){
 #' @author Tankred Ott
 #' @param x matrix or vector
 #' @param numSamples number of samples (rows) to be drawn
-#' @details Gets n equally spaced samples (rows) from a matrix and returns a new matrix (or vector) containing those samples
+#' @return matrix (or vector) with numSamples equally spaced rows (elements) of x
 #' @keywords internal
 sampleEquallySpaced <- function(x, numSamples) {
   # wrong input: x is neither vector nor matrix
@@ -153,13 +138,12 @@ sampleEquallySpaced <- function(x, numSamples) {
   return(out)
 }
 
-#' Checks if thin is consistent with nTotalSamples samples and if not corrects it.
+#' Checks if thin is consistent with nTotalSamples samples and if not corrects it
 #' @author Tankred Ott
 #' @param nTotalSamples total number of rows/samples 
 #' @param thin thinning parameter
 #' @param nAuto number of samples used for thin = "auto", which keeps about 5000 of them
-#' @details Checks if the thin argument is consistent with the data consisting of nTotalSamples samples/rows and corrects thin if not.
-#' @author Tankred Ott
+#' @return the corrected thinning interval
 # #' @export
 #' @keywords internal
 correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
@@ -178,23 +162,6 @@ correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
   return(thin)
 }
 
-#' @title Rescale
-#' @description Rescales values in the interval "from" (lower, upper) to the new interval "to" (lower, upper).
-#' @param x vector of values to be scaled
-#' @param from vector of length 2, original interval (lower, upper)
-#' @param to vector of length 2, target interval (lower, upper)
-#' 
-#' @keywords internal
-#' @author Tankred Ott
-rescale <- function (x, from, to) {
-  # scale x from 0 to 1
-  x <- (x - from[1]) / (from[2] - from[1])
-  # scale to new interval
-  return(x * (to[2] - to[1]) + to[1])
-}
-
-
-
 # fixes #329: a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere)
 # returned a chain of -Inf; chain: matrix (Metropolis) or list of matrices with column "LP"
 checkFinitePosterior <- function(chain){
@@ -210,4 +177,26 @@ messageOnce <- function(id, ...){
     messagesShown[[id]] <- TRUE
     message(...)
   }
+}
+
+
+# Tables of runMCMC settings for the help pages (#341, defaults are read from applySettingsDefault() so that they cannot drift).
+# samplers: sampler names, one column each (column header: the name, or the element name if given);
+# rows: named character vector, setting -> description; "blockUpdate$groupStart" or "blockUpdate$1" selects an element of a list setting
+# (shown as groupStart and blockUpdate).
+# Returns a markdown table; "-" marks a setting that the sampler does not have.
+docSettingsTable <- function(samplers, rows){
+  header <- if (is.null(names(samplers))) samplers else names(samplers)
+  cell <- function(sampler, setting){
+    x <- applySettingsDefault(sampler = sampler)
+    for (s in strsplit(setting, "$", fixed = TRUE)[[1]]) {
+      if (grepl("^[0-9]+$", s)) s <- as.integer(s) else if (!s %in% names(x)) return("-")
+      x <- x[[s]]
+    }
+    if (is.null(x)) "NULL" else paste(deparse(x), collapse = "")
+  }
+  lines <- sapply(names(rows), function(setting) paste("|", paste0("`", sub("^.*\\$", "", sub("\\$[0-9]+$", "", setting)), "`"), "|",
+                                                       paste(sapply(samplers, cell, setting = setting), collapse = " | "), "|", rows[[setting]], "|"))
+  paste(c("", paste("| Setting |", paste(header, collapse = " | "), "| Meaning |"),
+          paste0("|", paste(rep(":--", length(samplers) + 2), collapse = "|"), "|"), lines, ""), collapse = "\n")
 }

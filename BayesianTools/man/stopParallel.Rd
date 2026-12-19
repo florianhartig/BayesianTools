@@ -9,9 +9,23 @@ stopParallel(bayesianSetup)
 \arguments{
 \item{bayesianSetup}{object of class BayesianSetup}
 }
+\value{
+No return value, called for its side effect.
+}
 \description{
-Function closes
-the parallel executor (if available)
+Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors, e.g. for a BayesianSetup without cluster, are ignored. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a bayesianOutput) of this setup does it create a new cluster with the same settings.
+}
+\examples{
+\donttest{
+ll <- function(x) sum(dnorm(x, log = TRUE))
+setup <- createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5), parallel = 2,
+                             parallelOptions = list(packages = NULL, variables = NULL))
+setup$likelihood$density(matrix(0, nrow = 3, ncol = 2)) # three rows on two workers
+stopParallel(setup)
+}
+}
+\seealso{
+\code{\link{createBayesianSetup}}
 }
 \author{
 Stefan Paul

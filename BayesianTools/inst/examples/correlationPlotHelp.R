@@ -19,7 +19,7 @@ correlationPlot(out, scaleCorText = FALSE, thin = 100, start = 200, whichParamet
 ## text to display correlation will be not scaled to the strength of the correlation
 correlationPlot(out, scaleCorText = FALSE) 
 
-## We can also switch the method for calculating correllations
+## We can also switch the method for calculating correlations
 correlationPlot(out, scaleCorText = FALSE, method = "spearman")
 
 

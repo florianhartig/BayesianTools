@@ -7,63 +7,47 @@
 applySettingsDefault(settings = NULL, sampler = "DEzs", check = FALSE)
 }
 \arguments{
-\item{settings}{optional list with parameters that will be used instead of the defaults}
+\item{settings}{optional list with settings that are used instead of the defaults}
 
-\item{sampler}{one of the samplers in \code{\link{runMCMC}}}
+\item{sampler}{one of the samplers in \code{\link{runMCMC}} (see \code{\link{getPossibleSamplerTypes}})}
 
-\item{check}{logical determines whether parameters should be checked for consistency}
+\item{check}{logical, if TRUE, a message lists the settings that the sampler does not use}
+}
+\value{
+The settings list, with the default of every setting that was not given, and the element sampler. Stops with an error for an unknown sampler, or if burnin is not smaller than iterations.
 }
 \description{
-Provides the default settings for the different samplers in runMCMC
+Completes a settings list for \code{\link{runMCMC}} with the default values of the given sampler, and optionally reports settings that this sampler does not use. Called by runMCMC and the samplers; call it directly to see the defaults of a sampler.
 }
 \details{
-The following settings can be used for all MCMCs:
-
-startValue (no default) start values for the MCMC. For the DE family samplers, a matrix with one row per internal chain, a number giving the population size, or a function. If start values are not provided, they are sampled from the prior.
-
-iterations (10000) the MCMC iterations
-
-burnin (0) number of iterations that are not recorded, smaller than iterations; not applied again when a run is continued, unless given
-
-thin (1) thinning while sampling
-
-consoleUpdates (100) update frequency of the progress bar
-
-parallel (NULL) whether parallelization is to be used
-
-message (TRUE) if progress messages are to be printed
-
-nrChains (1) the number of independent MCMC chains to be run. Note that this is not controlling the internal number of chains in population MCMCs such as DE, so if you run nrChains = 3 with a DEzs startValue that is a 4xparameter matrix (= 4 internal chains), you will run independent DEzs runs with 4 internal chains each.
-
-For more details, see \code{\link{runMCMC}}
+The defaults common to all MCMCs (startValue, iterations, burnin, thin, consoleUpdates, parallel, message and nrChains) are described in \code{\link{runMCMC}}; the sampler-specific settings in the help of the samplers (\code{\link{Metropolis}}, \code{\link{DE}}, \code{\link{DEzs}}, \code{\link{DREAM}}, \code{\link{DREAMzs}}, \code{\link{Twalk}}, \code{\link{smcSampler}}). For "SMC", the defaults are those of the arguments of smcSampler.
 }
 \examples{
-## Generate a test likelihood function. 
+## Generate a test likelihood function
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 
-## Create a BayesianSetup object from the likelihood 
-## is the recommended way of using the runMCMC() function.
+## Create a BayesianSetup object from the likelihood and the parameter ranges
 bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
 
-## Finally we can run the sampler. To get possible settings
-## for a sampler, see help or run applySettingsDefault(sampler = "Metropolis")
-settings = list(iterations = 1000, adapt = FALSE) #
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
+## Run the sampler: DEzs, with 3 independent runs (nrChains), so that
+## convergence can be checked. For the settings of a sampler, see its help
+## or run applySettingsDefault(sampler = "DEzs")
+settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
-## out is of class bayesianOutput. There are various standard functions 
-# implemented for this output
+## Check convergence: trace plots and Gelman-Rubin diagnostics
+## (psrf values close to 1, e.g. < 1.05, see ?gelmanDiagnostics)
+tracePlot(out)
+gelmanDiagnostics(out, plot = TRUE)
 
-plot(out)
-correlationPlot(out)
-marginalPlot(out)
+## out is of class mcmcSamplerList (superclass bayesianOutput);
+## summaries and plots of the posterior
 summary(out)
+marginalPlot(out)
+correlationPlot(out)
 
-## additionally, you can return the sample as a coda object, and make use of the coda functions
-# for plotting and analysis
-
-codaObject = getSample(out, start = 500, coda = TRUE)
-
-
+## The sample as a coda object, for the functions of the coda package
+codaObject <- getSample(out, coda = TRUE)
 }
 \author{
 Florian Hartig

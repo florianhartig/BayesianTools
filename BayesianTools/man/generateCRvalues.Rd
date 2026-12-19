@@ -9,14 +9,14 @@ generateCRvalues(pCR, settings, Npop)
 \arguments{
 \item{pCR}{vector of crossover probabilities. Needs to be of length nCR.}
 
-\item{settings}{list of settings}
+\item{settings}{list of settings (uses nCR and updateInterval)}
 
 \item{Npop}{number of chains}
 }
 \value{
-Matrix with CR values
+A matrix with one row per chain and updateInterval columns (one per generation) with the crossover values.
 }
 \description{
-Generates matrix of CR values based on pCR
+Draws the crossover value of each chain for the next updateInterval generations of DREAM and DREAMzs, from the values 1/nCR, ..., 1 with probabilities pCR.
 }
 \keyword{internal}

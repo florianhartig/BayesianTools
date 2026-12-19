@@ -1,7 +1,7 @@
 #' Function to combine chains
 #' 
 #' @param x a list of MCMC chains
-#' @param merge logical value (T or F) to determine if chains should be merged 
+#' @param merge logical; if TRUE, the rows of the chains are interleaved, otherwise the chains are stacked (rbind)
 #' @return combined chains
 #' @note to combine several chains to a single McmcSamplerList, see [createMcmcSamplerList]
 #' @keywords internal
@@ -39,12 +39,12 @@ combineChains <- function(x, merge = T){
 
 
 
-#' Helper function to change an object to a coda mcmc class,
+#' Helper function to change an object to a coda mcmc class
 #'
-#' @param chain mcmc Chain
-#' @param start for MCMC samplers, the initial parameter vector in the chain. For SMC samplers, the initial particle swarm
-#' @param end for MCMC samplers, the last parameter vector in the chain. For SMC samplers, end final particle swarm.
-#' @param thin thinning parameter
+#' @param chain matrix or vector of samples
+#' @param start iteration (coda time) of the first row
+#' @param end iteration of the last row
+#' @param thin thinning interval in coda time units
 #' @return an object of class coda::mcmc
 #' @details   Very similar to coda::mcmc but with less overhead
 #' @keywords internal
@@ -57,14 +57,22 @@ makeObjectClassCodaMCMC <- function (chain, start = 1, end = numeric(0), thin = 
 
 
 #' Convert coda::mcmc objects to BayesianTools::mcmcSampler
-#' @description Function to support plotting and diagnostic functions for coda::mcmc objects.
+#' @description Converts an MCMC sample stored as a coda mcmc or mcmc.list object, e.g. from another MCMC software, into an mcmcSampler object, so that the plots, summaries and diagnostics of this package can be used on it.
 #' @param sampler an object of class mcmc or mcmc.list 
 #' @param names a vector with parameter names (optional)
 #' @param info a matrix (or list with matrices for mcmc.list objects) with three columns containing log posterior, log likelihood and log prior of the sampler for each time step (optional; but see Details)
 #' @param likelihood likelihood function used for sampling (see Details)
-#' @details The parameter 'likelihood' is optional for most functions but can be needed e.g for  \code{\link{DIC}} function.
+#' @details The parameter likelihood is optional for most functions but needed e.g. for \code{\link{DIC}}, which also needs the log likelihood column of info; without info, DIC returns NA.
 #' The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
-#' Also, the parameter information is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
+#' Also, info is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
+#' @return an object of class mcmcSampler (superclass bayesianOutput)
+#' @examples
+#' # Samples from another program, here simulated as a coda mcmc.list
+#' chains <- coda::mcmc.list(coda::mcmc(matrix(rnorm(2000), ncol = 2)),
+#'                           coda::mcmc(matrix(rnorm(2000), ncol = 2)))
+#' out <- convertCoda(chains, names = c("a", "b"))
+#' class(out)
+#' tracePlot(out)
 #' @export
 
 convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){

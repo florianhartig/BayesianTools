@@ -11,8 +11,11 @@
 
 \item{...}{additional parameters}
 }
+\value{
+The printed table (a data.frame), invisibly.
+}
 \description{
-print function for objects of class prior
+Prints a table with the lower and upper limits and the best value of each parameter of a prior.
 }
 \seealso{
 \link{createPrior}

@@ -11,8 +11,11 @@
 
 \item{...}{not implemented}
 }
+\value{
+The printed table (a data.frame), invisibly.
+}
 \description{
-print function for objects of class BayesianSetup
+Prints a table with the lower and upper prior limits and the lower and upper plotting limits of each parameter of a BayesianSetup.
 }
 \seealso{
 \code{\link{checkBayesianSetup}} \cr

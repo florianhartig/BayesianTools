@@ -9,11 +9,14 @@ testDensityBanana(p)
 \arguments{
 \item{p}{2-dim parameter vector}
 }
+\value{
+the log density
+}
 \description{
-Banana-shaped density function
+A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after shifting the second parameter by p1^2 + 1). For testing samplers on strongly non-linear correlations.
 }
 \note{
-inspired from package FMEmcmc, seems to go back to Laine M (2008). Adaptive MCMC Methods with Applications in Environmental and Models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.
+Inspired by the example in modMCMC of package FME, which goes back to Laine, M. (2008). Adaptive MCMC methods with applications in environmental and geophysical models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.
 }
 \seealso{
 \code{\link{generateTestDensityMultiNormal}} \cr

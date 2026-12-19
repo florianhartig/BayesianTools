@@ -11,13 +11,16 @@ getDharmaResiduals(model, parMatrix, numSamples, observed, error, plot = TRUE)
 
 \item{parMatrix}{a parameter matrix from which the simulations will be generated}
 
-\item{numSamples}{the number of samples}
+\item{numSamples}{maximum number of parameter vectors used (see getPredictiveDistribution)}
 
 \item{observed}{a vector of observed values}
 
-\item{error}{function with signature f(mean, par) that generates error expectations from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function}
+\item{error}{function with signature f(mean, par) that generates observations with error (stochasticity as assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function}
 
 \item{plot}{logical, determining whether the simulated residuals should be plotted}
+}
+\value{
+a DHARMa object (see DHARMa::createDHARMa)
 }
 \description{
 Creates a DHARMa object

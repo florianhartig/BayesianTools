@@ -7,18 +7,18 @@
 tracePlot(sampler, thin = "auto", start = 1, end = NULL, ...)
 }
 \arguments{
-\item{sampler}{an object of class MCMC sampler}
+\item{sampler}{an object of class mcmcSampler or mcmcSamplerList, or another object supported by \code{\link{getSample}} (e.g. coda mcmc / mcmc.list)}
 
-\item{thin}{determines the thinning interval of the chain}
+\item{thin}{thinning interval of the plotted chain; "auto" (default) keeps about 5000 samples, see \code{\link{getSample}}}
 
 \item{start}{first row of each chain to plot, see \code{\link{getSample}}. The default 1 shows the whole chain; a dashed vertical line marks where the default start = "autoburnin" of the other output functions begins.}
 
 \item{end}{last row of each chain to plot, see \code{\link{getSample}}}
 
-\item{...}{additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F or whichParameters}
+\item{...}{additional parameters passed on to \code{\link{getSample}}, for example parametersOnly = FALSE or whichParameters}
 }
 \description{
-Trace plot for MCMC class
+Plots, for each parameter, the trace of the sampled values over the iterations of each chain, next to the density of the samples, to check mixing and burn-in of an MCMC run.
 }
 \details{
 The trace plots show the iterations as given by the coda time attributes, see section "Burn-in and iteration labels" in \code{\link{getSample}}. The density plots show the samples to the right of the dashed line (or all plotted samples if there is no line), i.e. the samples that \code{\link{summary.mcmcSampler}}, \code{\link{marginalPlot}} and the other output functions use by default.

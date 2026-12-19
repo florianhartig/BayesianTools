@@ -7,8 +7,11 @@
 VSEMgetDefaults()
 }
 \value{
-a data.frame
+a data.frame with 11 rows, named by parameter in the order expected by \code{\link{VSEM}} (KEXT, LAR, LUE, GAMMA, tauV, tauS, tauR, Av, Cv, Cs, Cr), and the columns best, lower and upper.
 }
 \description{
-returns the default values for the VSEM
+Returns default ("best") values and lower and upper limits for the 8 parameters and 3 initial states of the \code{\link{VSEM}} model, e.g. to define a uniform prior.
+}
+\seealso{
+\code{\link{VSEM}}
 }

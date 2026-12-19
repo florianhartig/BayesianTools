@@ -12,10 +12,10 @@
 \arguments{
 \item{x}{object of class smcSampler or smcSamplerList}
 
-\item{...}{additional options}
+\item{...}{not used}
 }
 \description{
-Print smcSampler output
+Prints the class of an smcSampler or smcSamplerList and the methods available for it, e.g. to summarize or plot it. For a summary of the results, use \code{\link{summary.smcSampler}}.
 }
 \section{Functions}{
 \itemize{

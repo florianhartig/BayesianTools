@@ -6,59 +6,88 @@
 \alias{BayesianTools-package}
 \title{BayesianTools: General-Purpose MCMC and SMC Samplers and Tools for Bayesian Statistics}
 \description{
-General-purpose MCMC and SMC samplers, as well as plots and diagnostic functions for Bayesian statistics, with a particular focus on calibrating complex system models. Implemented samplers include various Metropolis MCMC variants (including adaptive and/or delayed rejection MH), the T-walk, two differential evolution MCMCs, two DREAM MCMCs, and a sequential Monte Carlo (SMC) particle filter.
+General-purpose MCMC and SMC samplers, as well as plots and diagnostic functions for Bayesian statistics, particularly for the calibration of process-based models. The package can also be used for general (non-Bayesian) target functions.
 }
 \details{
-A package with  general-purpose MCMC and SMC samplers, as well as plots and diagnostic functions for Bayesian statistics, particularly for process-based models.
+The two central functions are \code{\link[=createBayesianSetup]{createBayesianSetup()}}, which combines prior and likelihood (or, in general, a target function) into a BayesianSetup, and \code{\link[=runMCMC]{runMCMC()}}, which samples from it with one of the MCMC or SMC samplers. The output (class mcmcSampler / smcSampler for one run, mcmcSamplerList / smcSamplerList for several) is used for diagnostics, summaries, model comparison, predictions, or as the prior of a further calibration.
 
-The package contains 2 central functions, \code{\link{createBayesianSetup}}, which creates a standardized Bayesian setup with likelihood and priors, and \code{\link{runMCMC}}, which allows to run various MCMC and SMC samplers.
+\figure{workflow.png}{Workflow: a prior (createPrior() or lower / upper) and a likelihood (createLikelihood()) are combined by createBayesianSetup(); runMCMC() samples from it. Convergence is checked with tracePlot() and gelmanDiagnostics(); if the run has not converged, runMCMC(output) continues it. The output is used for summaries (summary(), plot(), getSample()), model comparison (marginalLikelihood(), DIC(), WAIC()) and predictions (getPredictiveIntervals()), or turned into the prior of a new calibration with createPriorDensity().}
 
-The package can of course also be used for general (non-Bayesian) target functions.
+The main functions by task (for all functions, see the index of the help pages):\tabular{ll}{
+   Functions \tab What for \cr
+   \strong{Setup} \tab  \cr
+   \code{\link[=createBayesianSetup]{createBayesianSetup()}} \tab joins prior and likelihood \cr
+   \code{\link[=createLikelihood]{createLikelihood()}}, \code{\link[=checkBayesianSetup]{checkBayesianSetup()}} \tab likelihood; check setup \cr
+   \code{\link[=plotSensitivity]{plotSensitivity()}} \tab sensitivity analysis \cr
+   \strong{Priors and likelihoods} \tab  \cr
+   \code{\link[=createPrior]{createPrior()}}, \code{\link[=createUniformPrior]{createUniformPrior()}} \tab any prior; uniform prior \cr
+   \code{\link[=createBetaPrior]{createBetaPrior()}} \tab beta prior \cr
+   \code{\link[=createTruncatedNormalPrior]{createTruncatedNormalPrior()}} \tab truncated normal prior \cr
+   \code{\link[=createPriorDensity]{createPriorDensity()}} \tab posterior as new prior \cr
+   \code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}}, \code{\link[=likelihoodAR1]{likelihoodAR1()}} \tab normal likelihoods \cr
+   \strong{Samplers} \tab  \cr
+   \code{\link[=runMCMC]{runMCMC()}} \tab run a sampler; overview \cr
+   \code{\link[=Metropolis]{Metropolis()}}, \code{\link[=Twalk]{Twalk()}}, \code{\link[=smcSampler]{smcSampler()}} \tab algorithms and settings \cr
+   \code{\link[=DE]{DE()}}, \code{\link[=DEzs]{DEzs()}}, \code{\link[=DREAM]{DREAM()}}, \code{\link[=DREAMzs]{DREAMzs()}} \tab algorithms and settings \cr
+   \code{\link[=applySettingsDefault]{applySettingsDefault()}} \tab default settings \cr
+   \code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}} \tab sampler names \cr
+   \code{\link[=createProposalGenerator]{createProposalGenerator()}} \tab Metropolis proposals \cr
+   \strong{Output and diagnostics} \tab  \cr
+   \link[=summary.mcmcSampler]{summary()}, \link[=plot.mcmcSampler]{plot()} \tab summary and plot of a run \cr
+   \code{\link[=getSample]{getSample()}} \tab samples as matrix or coda \cr
+   \code{\link[=tracePlot]{tracePlot()}}, \code{\link[=gelmanDiagnostics]{gelmanDiagnostics()}} \tab convergence \cr
+   \code{\link[=plotDiagnostic]{plotDiagnostic()}} \tab diagnostics over iterations \cr
+   \code{\link[=marginalPlot]{marginalPlot()}}, \code{\link[=correlationPlot]{correlationPlot()}} \tab marginals and correlations \cr
+   \code{\link[=MAP]{MAP()}}, \code{\link[=getCredibleIntervals]{getCredibleIntervals()}} \tab estimates and intervals \cr
+   \code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}} \tab combine MCMC runs \cr
+   \code{\link[=createSmcSamplerList]{createSmcSamplerList()}} \tab combine SMC runs \cr
+   \code{\link[=mergeChains]{mergeChains()}} \tab runs as one sample matrix \cr
+   \strong{Model comparison} \tab  \cr
+   \code{\link[=marginalLikelihood]{marginalLikelihood()}}, \code{\link[=DIC]{DIC()}}, \code{\link[=WAIC]{WAIC()}} \tab compare models \cr
+   \strong{Predictions and plots} \tab  \cr
+   \code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}} \tab intervals of predictions \cr
+   \code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}} \tab predictive distribution \cr
+   \code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}, \code{\link[=plotTimeSeries]{plotTimeSeries()}} \tab plot predictions \cr
+   \code{\link[=GOF]{GOF()}} \tab goodness of fit \cr
+   \strong{Test densities and VSEM} \tab  \cr
+   \code{\link[=testDensityNormal]{testDensityNormal()}}, \code{\link[=testDensityBanana]{testDensityBanana()}} \tab test posteriors \cr
+   \code{\link[=testDensityMultiNormal]{testDensityMultiNormal()}} \tab test posterior \cr
+   \code{\link[=VSEM]{VSEM()}} \tab a simple vegetation model \cr
+}
 
-To use the package, a first step is to use \code{\link{createBayesianSetup}} to create a BayesianSetup, which usually contains prior and likelihood densities, or in general a target function.
 
-Those can be sampled with \code{\link{runMCMC}}, which can call a number of general purpose Metropolis sampler, including the \code{\link{Metropolis}} that allows to specify various popular Metropolis variants such as adaptive and/or delayed rejection Metropolis; two variants of differential evolution MCMC \code{\link{DE}}, \code{\link{DEzs}}, two variants of DREAM  \code{\link{DREAM}} and \code{\link{DREAMzs}}, the \code{\link{Twalk}} MCMC, and a Sequential Monte Carlo sampler \code{\link{smcSampler}}.
-
-The output of runMCMC is of class mcmcSampler / smcSampler if one run is performed, or mcmcSamplerList / smcSamplerList if several sampler are run. Various functions are available for plotting, model comparison (DIC, marginal likelihood), or to use the output as a new prior.
-
-For details on how to use the package, run vignette("BayesianTools", package="BayesianTools").
-
-To get the suggested citation, run citation("BayesianTools")
+For an introduction, run vignette("BayesianTools", package = "BayesianTools"); for the suggested citation, run citation("BayesianTools").
 
 To report bugs or ask for help, post a \href{https://stackoverflow.com/questions/5963269/how-to-make-a-great-r-reproducible-example}{reproducible example} via the BayesianTools \href{https://github.com/florianhartig/BayesianTools/issues}{issue tracker} on GitHub.
 
-Acknowledgements: The creation and maintenance of this package profited from funding and collaboration through Cost Action FP 1304 PROFOUND, DFG	DO 786/12-1 CONECT, EU FP7 ERA-NET Sumforest REFORCE and Bayklif Project BLIZ.
+Acknowledgements: The creation and maintenance of this package profited from funding and collaboration through Cost Action FP 1304 PROFOUND, DFG DO 786/12-1 CONECT, EU FP7 ERA-NET Sumforest REFORCE and Bayklif Project BLIZ.
 }
 \examples{
-## Generate a test likelihood function. 
+## Generate a test likelihood function
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 
-## Create a BayesianSetup object from the likelihood 
-## is the recommended way of using the runMCMC() function.
+## Create a BayesianSetup object from the likelihood and the parameter ranges
 bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
 
-## Finally we can run the sampler. To get possible settings
-## for a sampler, see help or run applySettingsDefault(sampler = "Metropolis")
-settings = list(iterations = 1000, adapt = FALSE) #
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
+## Run the sampler: DEzs, with 3 independent runs (nrChains), so that
+## convergence can be checked. For the settings of a sampler, see its help
+## or run applySettingsDefault(sampler = "DEzs")
+settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
-## out is of class bayesianOutput. There are various standard functions 
-# implemented for this output
+## Check convergence: trace plots and Gelman-Rubin diagnostics
+## (psrf values close to 1, e.g. < 1.05, see ?gelmanDiagnostics)
+tracePlot(out)
+gelmanDiagnostics(out, plot = TRUE)
 
-plot(out)
-correlationPlot(out)
-marginalPlot(out)
+## out is of class mcmcSamplerList (superclass bayesianOutput);
+## summaries and plots of the posterior
 summary(out)
+marginalPlot(out)
+correlationPlot(out)
 
-## additionally, you can return the sample as a coda object, and make use of the coda functions
-# for plotting and analysis
-
-codaObject = getSample(out, start = 500, coda = TRUE)
-
-
-}
-\references{
-To access the vignettes, type vignette(package="BayesianTools")
+## The sample as a coda object, for the functions of the coda package
+codaObject <- getSample(out, coda = TRUE)
 }
 \seealso{
 Useful links:
@@ -87,4 +116,3 @@ Other contributors:
 }
 
 }
-\keyword{internal}

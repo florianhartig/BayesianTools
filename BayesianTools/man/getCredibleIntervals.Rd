@@ -11,8 +11,11 @@ getCredibleIntervals(sampleMatrix, quantiles = c(0.025, 0.975))
 
 \item{quantiles}{quantiles to be calculated}
 }
+\value{
+a matrix with one row per quantile and one column per column of sampleMatrix
+}
 \description{
-Calculate confidence region from an MCMC or similar sample
+Calculates quantiles of each column of a sample matrix, e.g. posterior samples of parameters or of model predictions. With the default quantiles 0.025 and 0.975, these are the bounds of equal-tailed 95\% credible intervals for each column.
 }
 \seealso{
 \code{\link{getPredictiveDistribution}} \cr

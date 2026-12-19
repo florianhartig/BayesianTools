@@ -9,6 +9,9 @@ sumSquare(x)
 \arguments{
 \item{x}{vector of values}
 }
+\value{
+sum(x^2)
+}
 \description{
 Helper function for sum of x*x
 }

@@ -7,11 +7,14 @@
 factorMatrice(sigma, method)
 }
 \arguments{
-\item{sigma}{sigma}
+\item{sigma}{covariance matrix}
 
-\item{method}{either "eigen", "svd" or "chol"}
+\item{method}{either "eigen", "svd" or "chol" (pivoted Cholesky decomposition)}
+}
+\value{
+The matrix R. "eigen" and "svd" warn if sigma is numerically not positive definite.
 }
 \description{
-factorMatrice
+Decomposes a covariance matrix sigma into a matrix R with t(R) \\%*\\% R = sigma, used by \code{\link{getRmvnorm}} to draw normal proposals.
 }
 \keyword{internal}

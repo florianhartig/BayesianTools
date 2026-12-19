@@ -1,13 +1,14 @@
 
 #' Multivariate normal likelihood 
 #' @author Florian Hartig
-#' @description Generates a 3 dimensional multivariate normal likelihood function.
+#' @description Creates the log density function of a three-dimensional multivariate normal distribution, with strongly correlated or uncorrelated parameters, or with sample = TRUE a function that draws from it. For testing samplers.
 #' @param mean vector with the three mean values of the distribution
-#' @param sigma either a correlation matrix, or "strongcorrelation", or "no correlation"
-#' @param sample logical, should the function create samples?
-#' @param n number of samples to create
-#' @param throwErrors parameter for test purpose. Between 0 and 1 for proportion of errors
-#' @details 3-d multivariate normal density function with mean 2,4,0 and either strong correlation (default), or no correlation.  
+#' @param sigma either a covariance matrix, or "strongcorrelation", or "no correlation"
+#' @param sample logical; if TRUE, a function(n) that draws n samples is returned instead of the log density
+#' @param n not used; the number of samples is the argument of the returned sampling function
+#' @param throwErrors for testing: probability (0 to 1) that this function stops with an error when it is called
+#' @return a function(x) returning the log density, or with sample = TRUE a function(n) returning an n x 3 matrix of draws
+#' @details 3-d multivariate normal density function with the given mean (default 0, 0, 0) and either strong correlation (default), or no correlation.  
 #' @export
 #' @seealso \code{\link{testDensityBanana}} \cr
 #'          \code{\link{testLinearModel}}
@@ -21,10 +22,10 @@ generateTestDensityMultiNormal <- function(mean = c(0,0,0), sigma = "strongcorre
     stop("TestError")
   }
   
-  if (sigma == "strongcorrelation"){
+  if (identical(sigma, "strongcorrelation")){  # identical() so that a matrix can be given (#341)
     m <- c(0.2, 0.3, 0.3503)
     sigma = emulator::corr.matrix(cbind(m),scales=1)    
-  }else if (sigma == "no correlation"){
+  }else if (identical(sigma, "no correlation")){
     sigma = diag(rep(1,3))
   }
   if (sample == F){
@@ -38,9 +39,11 @@ generateTestDensityMultiNormal <- function(mean = c(0,0,0), sigma = "strongcorre
 
 
 #' Banana-shaped density function 
+#' @description A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after shifting the second parameter by p1^2 + 1). For testing samplers on strongly non-linear correlations.
 #' @author Florian Hartig
 #' @param p 2-dim parameter vector
-#' @note inspired from package FMEmcmc, seems to go back to Laine M (2008). Adaptive MCMC Methods with Applications in Environmental and Models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.
+#' @return the log density
+#' @note Inspired by the example in modMCMC of package FME, which goes back to Laine, M. (2008). Adaptive MCMC methods with applications in environmental and geophysical models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.
 #' @export
 #' @seealso \code{\link{generateTestDensityMultiNormal}} \cr
 #'          \code{\link{testLinearModel}}
@@ -59,7 +62,9 @@ testDensityBanana <- function (p){
 #' @param B function parameter
 #' @param C1 function parameter
 #' @param C2 function parameter
-#' @param log log
+#' @param log logical; if TRUE (default), the log density (unnormalized) is returned
+#' @return numeric vector with one (log) density value per row of x
+#' @references Gelman, A. & Meng, X.-L. (1991). A note on bivariate distributions that are conditionally normal. The American Statistician, 45, 125-126. \doi{10.1080/00031305.1991.10475784}
 #' @keywords internal
 testDensityGelmanMeng <- function(x, A = 1, B = 0, C1 = 3, C2 = 3, log = TRUE) {
   if (is.vector(x)) x <- matrix(x, nrow = 1)
@@ -71,9 +76,11 @@ testDensityGelmanMeng <- function(x, A = 1, B = 0, C1 = 3, C2 = 3, log = TRUE) {
 
 
 #' Normal likelihood
+#' @description A test log density: the sum of the standard normal log densities of all elements of a parameter vector of any length, or the point-wise values with sum = FALSE. For testing samplers and examples.
 #' @author Florian Hartig
 #' @param x a parameter vector of arbitrary length
-#' @param sum if likelihood should be summed or not
+#' @param sum logical; if TRUE, the sum of the log densities is returned, otherwise one value per element of x
+#' @return the summed log density, or a vector of log densities if sum = FALSE
 #' @export
 testDensityNormal <- function(x, sum = T){
   if(sum == T) return(sum(dnorm(x, log = T)))
@@ -82,14 +89,16 @@ testDensityNormal <- function(x, sum = T){
 
 
 #' 3d Multivariate Normal likelihood
-#' @param x a parameter vector of arbitrary length
-#' @param sigma either a correlation matrix, or "strongcorrelation", or "no correlation"
+#' @description A test log density: a three-dimensional multivariate normal distribution with mean zero and either strongly correlated or uncorrelated parameters. For testing samplers on correlated targets.
+#' @param x a parameter vector of length 3, or a matrix with 3 columns
+#' @return the log density, one value per row of x
+#' @param sigma either a covariance matrix, or "strongcorrelation", or "no correlation"
 #' @export
 testDensityMultiNormal <- function(x, sigma = "strongcorrelation"){
-  if (sigma == "strongcorrelation"){
+  if (identical(sigma, "strongcorrelation")){
     m <- c(0.2, 0.3, 0.3503)
     sigma = emulator::corr.matrix(cbind(m),scales=1)    
-  }else if (sigma == "no correlation"){
+  }else if (identical(sigma, "no correlation")){
     sigma = diag(rep(1,3))
   }
   return(mvtnorm::dmvnorm(x, mean = c(0,0,0), sigma = sigma, log=T))
@@ -100,9 +109,11 @@ testDensityMultiNormal <- function(x, sigma = "strongcorrelation"){
 
 
 #' Fake model, returns a ax + b linear response to 2-param vector
+#' @description A test model: returns the linear response a * env + b for a parameter vector (a, b) and an environmental covariate env (by default 20 values from -3 to 3). For examples and tests of model calibration.
 #' @author Florian Hartig
 #' @param x 2-dim parameter vector
 #' @param env optional, environmental covariate
+#' @return numeric vector `x[1] * env + x[2]`, one value per element of env
 #' @example /inst/examples/testLinearModel.R
 #' @export
 #' @seealso \code{\link{generateTestDensityMultiNormal}} \cr
@@ -114,9 +125,11 @@ testLinearModel <- function(x, env = NULL){
 
 
 #' Test function infinity ragged
+#' @description A test log density that is constant except on a disc around the origin and on narrow concentric rings around it, where it is -Inf (or, with error = TRUE, gives an error). For testing how samplers handle zero posterior density and errors in the target function.
 #' @author Florian Hartig
 #' @param x 2-dim parameter vector
-#' @param error should error or infinity be returned
+#' @param error logical; if TRUE, the function stops with an error instead of returning -Inf in the regions of zero density
+#' @return 1, or -Inf in the regions of zero density
 #' @export
 #' @seealso \code{\link{generateTestDensityMultiNormal}} \cr
 #'          \code{\link{testDensityBanana}}

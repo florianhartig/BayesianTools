@@ -12,7 +12,7 @@
 \arguments{
 \item{object}{object of class smcSampler or smcSamplerList}
 
-\item{printCorrelation}{if set to TRUE, prints correlation among particles}
+\item{printCorrelation}{if TRUE, prints the correlations between parameters}
 
 \item{...}{further arguments passed to \code{\link{getSample}}}
 }
@@ -20,7 +20,7 @@
 Invisibly, a list with the elements sampler, chains (number of SMC runs), iterations (tempering steps of the first run), particles (per run), logZ (log marginal likelihood per run), runtime (in seconds), parameters (matrix with the columns MAP, 2.5\%, median and 97.5\%), DIC and correlations, see \code{\link{summary.mcmcSampler}}.
 }
 \description{
-Creates a summary table of a 'smcSampler' output, with the same parameter table as \code{\link{summary.mcmcSampler}}
+Prints a summary of the output of an SMC run (smcSampler or smcSamplerList): the number of runs and particles, the log marginal likelihood estimate, runtime, a table with the MAP, median and 95\% credible interval of each parameter, and the DIC. The values are also returned invisibly.
 }
 \details{
 Rejection rate, effective sample size and Gelman-Rubin diagnostics are not reported, because they require MCMC chains.
@@ -30,6 +30,9 @@ Rejection rate, effective sample size and Gelman-Rubin diagnostics are not repor
 \item \code{summary(smcSamplerList)}: summary for a list of SMC samplers
 
 }}
+\seealso{
+\code{\link{smcSampler}}, \code{\link{getSample}}
+}
 \author{
 Florian Hartig
 }

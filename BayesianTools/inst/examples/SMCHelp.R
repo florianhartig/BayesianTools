@@ -9,7 +9,7 @@ MultiNomialNoCor <- generateTestDensityMultiNormal(sigma = "no correlation")
 nCalls <- 0
 parallelLL <- function(parMatrix){
   nCalls <<- nCalls + 1
-  apply(parMatrix, 1, MultiNomialNoCor)
+  apply(rbind(parMatrix), 1, MultiNomialNoCor) # rbind: DIC() also passes a single vector
 }
 
 bayesianSetup <- createBayesianSetup(likelihood = parallelLL, lower = rep(-10, 3),

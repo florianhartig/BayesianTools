@@ -1,15 +1,16 @@
 #' Plots a time series, with the option to include confidence and prediction band
+#' @description Plots observed values (points) and predicted values (line) of a time series, optionally with bands for the credible interval of the predictions and for the prediction interval, as calculated by getPredictiveIntervals().
 #' @author Florian Hartig
 #' @param x optional values for x axis (time)
 #' @param observed observed values
 #' @param predicted predicted values
-#' @param confidenceBand matrix with confidenceBand
-#' @param predictionBand matrix with predictionBand
+#' @param confidenceBand matrix with two rows (lower, upper) and one column per time step, e.g. the credible interval from \code{\link{getPredictiveIntervals}}
+#' @param predictionBand matrix with two rows (lower, upper) and one column per time step, e.g. the prediction interval from \code{\link{getPredictiveIntervals}}
 #' @param xlab a title for the x axis
 #' @param ylab a title for the y axis
 #' @param ... further arguments passed to \code{\link[graphics]{plot}}
 #' @details Values for confidence and prediction bands can be generated with \code{\link{getPredictiveIntervals}}. For a more elaborate version of this plot, see \code{\link{plotTimeSeriesResults}}
-#' @seealso \code{\link{marginalPlot}}, \code{\link{tracePlot}}, \code{\link{correlationPlot}}
+#' @seealso \code{\link{plotTimeSeriesResults}}, \code{\link{plotTimeSeriesResiduals}}, \code{\link{getPredictiveIntervals}}
 #' @example /inst/examples/plotTimeSeriesHelp.R
 #' @export
 plotTimeSeries <- function(observed = NULL, predicted = NULL, x = NULL, confidenceBand = NULL, predictionBand = NULL, xlab = "Time", ylab = "Observed / predicted values", ...){
@@ -36,25 +37,24 @@ plotTimeSeries <- function(observed = NULL, predicted = NULL, x = NULL, confiden
 
 
 #' Plots residuals of a time series
+#' @description Plots the residuals of a time series as a bar plot, one bar per time step.
 #' @author Florian Hartig
-#' @param residuals x
-#' @param x optional values for x axis (time)
+#' @param residuals vector of residuals
+#' @param x optional values for x axis (time); default: names(residuals)
 #' @param main title of the plot
+#' @examples plotTimeSeriesResiduals(rnorm(20))
 #' @export
 plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
   
-  ylim = range(residuals)
-  
-  if (is.null(x)){
-    x  = 1:length(residuals)
-  }
-  barplot(residuals)
+  if (is.null(x)) x <- names(residuals)
+  barplot(residuals, names.arg = x, main = main)
 }
 
 
 #' Creates a time series plot typical for an MCMC / SMC fit
+#' @description Plots the observed time series against the model predictions of a posterior (or prior) sample, with the credible band of the predictions and, if an error function is given, the prediction band. With an error function, it also plots residual checks based on simulated residuals (QQ plot, residuals against predictions and against time, using DHARMa).
 #' @author Florian Hartig
-#' @param sampler Either a) a matrix b) an MCMC object (list or not), or c) an SMC object
+#' @param sampler either a) a matrix of parameter samples, b) MCMC output (mcmcSampler or mcmcSamplerList, or coda mcmc / mcmc.list), or c) SMC output
 #' @param model function that calculates model predictions for a given parameter vector
 #' @param observed observed values as vector
 #' @param error function with signature f(mean, par) that generates observations with error (error = stochasticity according to what is assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. See example in \code{\link{VSEM}}
@@ -63,7 +63,7 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 #' @param prior if a prior sampler is implemented, setting this parameter to TRUE will draw model parameters from the prior instead of the posterior distribution
 #' @param ... further arguments passed to \code{\link[graphics]{plot}}
 #' @seealso \code{\link{getPredictiveIntervals}}
-#' @example /inst/examples/plotTimeSeriesHelp.R
+#' @example /inst/examples/plotTimeSeriesResultsHelp.R
 #' @export
 plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotResiduals = TRUE, start = "autoburnin", prior = FALSE, ...){
   oldPar = par(no.readonly = TRUE)
@@ -139,10 +139,11 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
 #' @author Tankred Ott
 #' @param model function that calculates model predictions for a given parameter vector
 #' @param parMatrix a parameter matrix from which the simulations will be generated
-#' @param numSamples the number of samples
+#' @param numSamples maximum number of parameter vectors used (see getPredictiveDistribution)
 #' @param observed a vector of observed values
-#' @param error function with signature f(mean, par) that generates error expectations from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function
+#' @param error function with signature f(mean, par) that generates observations with error (stochasticity as assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function
 #' @param plot logical, determining whether the simulated residuals should be plotted
+#' @return a DHARMa object (see DHARMa::createDHARMa)
 #' @keywords internal
 # #' @export
 getDharmaResiduals <- function(model, parMatrix, numSamples, observed, error, plot = TRUE){

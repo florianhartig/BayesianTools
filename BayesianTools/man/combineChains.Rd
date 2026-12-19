@@ -9,7 +9,7 @@ combineChains(x, merge = T)
 \arguments{
 \item{x}{a list of MCMC chains}
 
-\item{merge}{logical value (T or F) to determine if chains should be merged}
+\item{merge}{logical; if TRUE, the rows of the chains are interleaved, otherwise the chains are stacked (rbind)}
 }
 \value{
 combined chains

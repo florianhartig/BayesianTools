@@ -9,39 +9,52 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 \arguments{
 \item{sampler}{an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup}
 
-\item{numSamples}{number of samples to use. How this works, and if it requires recalculating the likelihood, depends on the method}
+\item{numSamples}{number of samples: for "Chib", posterior draws and proposals; for "Prior", prior draws; for "Bridge", posterior samples passed to bridge sampling; not used by "HM"}
 
-\item{method}{method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See details}
+\item{method}{method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See section "Model comparison methods"}
 
 \item{...}{further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
-A list with log of the marginal likelihood, as well as other diagnostics depending on the chosen method
+A list with ln.ML (log marginal likelihood) and method; for "Chib" also ln.lik.star, ln.pi.star and ln.pi.hat
 }
 \description{
-Calculates the marginal likelihood from a set of MCMC samples
+Estimates the log marginal likelihood of a model from MCMC or SMC output, with one of several methods (see section "Model comparison methods").
 }
 \details{
-The marginal likelihood is the average likelihood across the prior space. It is used, for example, for Bayesian model selection and model averaging.
-
-It is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}
+The marginal likelihood is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}
 
 Given that MLs are calculated for each model, you can get posterior weights (for model selection and/or model averaging) on the model by
 
 \deqn{P(M_i|D) = ML_i * p(M_i) / (\sum_i ML_i * p(M_i) )}
 
-In BT, we return the log ML, so you will have to exp all values for this formula.
+marginalLikelihood() returns the log ML (element ln.ML); exponentiate it for this formula.
 
-It is well-known that the ML is strongly dependent on the prior, and in particular the choice of the width of uninformative priors may have major impacts on the relative weights of the models. It has therefore been suggested to not use the ML for model averaging / selection on uninformative priors. If you have no informative priors, and option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection. See help for an example.
+\figure{marginalLikelihoodPrior.png}{A likelihood with two uniform priors that both cover it. The marginal likelihood, the average likelihood over the prior, is 0.17 for the narrow prior and 0.05 for the wide prior, although the posterior is nearly the same.}
 
-The marginalLikelihood function currently implements four ways to calculate the marginal likelihood. Be aware that marginal likelihood calculations are notoriously prone to numerical stability issues. Especially in high-dimensional parameter spaces, there is no guarantee that any of the implemented algorithms will converge reasonably fast. The recommended (and default) method is the method "Chib" (Chib and Jeliazkov, 2001), which is based on MCMC samples, with a limited number of additional calculations. Despite being the current recommendation, note there are some numeric issues with this algorithm that may limit reliability for larger dimensions.
+Because of this dependence on the prior (see section "Model comparison methods"), it has been suggested not to use the ML for model averaging or selection with uninformative priors. If you have no informative priors, an option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection (see the examples, fractional Bayes factor).
 
-The harmonic mean approximation, is implemented only for comparison. Note that the method is numerically unreliable and usually should not be used.
+Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.
 
-The third method is simply sampling from the prior. While in principle unbiased, it will only converge for a large number of samples, and is therefore numerically inefficient.
-
-The Bridge method uses bridge sampling as implemented in the R package "bridgesampling". It is potentially more exact than the Chib method, but might require more computation time. However, this may be very dependent on the sampler. The iteration output of bridge_sampler is not printed.
+\strong{Normalised priors.} "Chib" and "Bridge" use the prior density as given, so they need a normalised prior density; otherwise they return the log ML plus the log of the integral of the prior density. "Prior" and "HM" use only prior draws or likelihood values; "Prior" needs a prior sampler that draws from the (truncated) prior density. Normalised are the priors of \code{\link{createUniformPrior}}, \code{\link{createBetaPrior}}, \code{\link{createTruncatedNormalPrior}} and \code{\link{createPriorDensity}}, and the uniform default on finite lower and upper (except for fixed parameters, lower equal to upper). Not normalised are a user density truncated with lower and upper in \code{\link{createPrior}}, and a density given only up to a constant.
 }
+\section{Model comparison methods}{
+
+The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and "Chib" and "Bridge" need a normalised prior density (see the details of \code{\link[=marginalLikelihood]{marginalLikelihood()}}). DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:\tabular{llll}{
+   Option \tab Estimates \tab Extra evaluations \tab Main caveat \cr
+   \code{\link[=marginalLikelihood]{marginalLikelihood()}} "Chib" \tab log ML \tab numSamples \tab can fail in high dimensions \cr
+   method = "Bridge" \tab log ML \tab numSamples \tab needs bridgesampling \cr
+   method = "Prior" \tab log ML \tab numSamples \tab needs very many prior draws \cr
+   method = "HM" \tab log ML \tab none \tab numerically unreliable \cr
+   info$logZ of \code{\link[=smcSampler]{smcSampler()}} \tab log ML \tab none \tab biased low for few particles \cr
+   \code{\link[=DIC]{DIC()}} \tab prediction \tab one \tab best for normal posteriors \cr
+   \code{\link[=WAIC]{WAIC()}} \tab prediction \tab numSamples \tab needs independent data points \cr
+}
+
+
+"Chib" (Chib & Jeliazkov, 2001) is the default. "Bridge" can be more exact; it uses at most as many posterior samples as there are. "Prior" needs only a BayesianSetup whose prior has a sampler; it is unbiased for the ML, but not for its log. "HM", the harmonic mean, is implemented for comparison only. The SMC estimate of the ML is calculated during the run and has a Monte Carlo error; its log, info$logZ, is biased downwards for few particles. DIC estimates the effective number of parameters from the deviance at the posterior mean. WAIC approximates leave-one-out cross-validation; it needs a likelihood that returns point-wise values (sum = FALSE) and data that split into conditionally independent points, which is difficult e.g. for time series, spatial or network data; Gelman, Hwang & Vehtari (2014) recommend WAIC2.
+}
+
 \examples{
 ##############################################################
 # Comparison of ML for two regression models
@@ -230,9 +243,11 @@ marginalLikelihood(out, method = "Bridge", numSamples =  500)$ln.ML - theory
 
 }
 \references{
-Chib, Siddhartha, and Ivan Jeliazkov. "Marginal likelihood from the Metropolis-Hastings output." Journal of the American Statistical Association 96.453 (2001): 270-281.
+Chib, S. & Jeliazkov, I. (2001). Marginal likelihood from the Metropolis-Hastings output. Journal of the American Statistical Association, 96, 270-281. \doi{10.1198/016214501750332848}
 
-Dormann et al. 2018. Model averaging in ecology: a review of Bayesian, information-theoretic, and tactical approaches for predictive inference. Ecological Monographs
+Dormann, C. F., Calabrese, J. M., Guillera-Arroita, G., et al. (2018). Model averaging in ecology: a review of Bayesian, information-theoretic, and tactical approaches for predictive inference. Ecological Monographs, 88, 485-504. \doi{10.1002/ecm.1309}
+
+Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 }
 \seealso{
 \code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})

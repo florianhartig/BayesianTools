@@ -9,7 +9,7 @@ test_that("summary() applies start to MAP, DIC and Gelman-Rubin (#295)", {
   expect_true(any(grepl(round(DIC(out, start = 500)$DIC, 3), txt[grepl("DIC", txt)], fixed = TRUE)))
   # one population sampler run: no Gelman-Rubin for its internal chains
   expect_true(any(grepl("not computed", txt)))
-  expect_false(any(grepl("psf", txt)))
+  expect_false(any(grepl("psrf +MAP", txt)))
   txtC <- capture.output(summary(out, printCorrelation = TRUE, start = 500))
   expect_equal(as.numeric(strsplit(trimws(txtC[length(txtC)]), " +")[[1]][3]), round(cor(getSample(out, start = 500)), 3)[2, 1])
 
@@ -30,7 +30,7 @@ test_that("MAP() and summary() work for convertCoda() objects without info", {
   # independent chains from coda: Gelman-Rubin is reported
   ccL <- convertCoda(coda::mcmc.list(coda::mcmc(matrix(rnorm(2000), ncol = 2)), coda::mcmc(matrix(rnorm(2000), ncol = 2))))
   txt <- capture.output(suppressWarnings(summary(ccL)))
-  expect_true(any(grepl("psf", txt)))
+  expect_true(any(grepl("psrf +MAP", txt)))
   expect_false(any(grepl("not computed", txt)))
 })
 
@@ -81,7 +81,7 @@ test_that("summary() of an mcmcSamplerList: printCorrelation (#279)", {
   txt <- capture.output(s <- summary(outL, printCorrelation = FALSE))
   expect_false(any(grepl("Correlations", txt)))
   expect_equal(dim(s$correlations), c(2, 2))
-  expect_true("psf" %in% colnames(s$parameters))
+  expect_true("psrf" %in% colnames(s$parameters))
 })
 
 test_that("summary() of SMC output reports the MCMC parameter table (#127)", {

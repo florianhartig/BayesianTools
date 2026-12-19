@@ -2,7 +2,7 @@
 % Please edit documentation in R/RcppExports.R
 \name{vsemC}
 \alias{vsemC}
-\title{C version of the VSEM model}
+\title{C++ version of the VSEM model}
 \usage{
 vsemC(par, PAR)
 }
@@ -11,6 +11,10 @@ vsemC(par, PAR)
 
 \item{PAR}{Photosynthetically active radiation (PAR) MJ /m2 /day}
 }
-\description{
-C version of the VSEM model
+\value{
+numeric matrix without column names, one row per day; the columns are NEE, Cv, Cs and Cr (named by VSEM())
 }
+\description{
+Internal C++ implementation used by \code{\link{VSEM}}; call \code{VSEM()} instead.
+}
+\keyword{internal}

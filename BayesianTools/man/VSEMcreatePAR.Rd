@@ -9,8 +9,14 @@ VSEMcreatePAR(days = 1:(3 * 365))
 \arguments{
 \item{days}{days to calculate the PAR for}
 }
+\value{
+a numeric vector with one PAR value per element of days
+}
 \description{
-Create a random radiation (PAR) time series
+Creates a random daily time series of photosynthetically active radiation (PAR, MJ /m2 /day) with a seasonal cycle, as input for \code{\link{VSEM}}: PAR = 10 * |sin(pi * days / 365) + e|, with independent normal noise e of standard deviation 0.25. The values are random, use set.seed() for reproducible series.
+}
+\seealso{
+\code{\link{VSEM}}
 }
 \author{
 David Cameron, R implementation by Florian Hartig

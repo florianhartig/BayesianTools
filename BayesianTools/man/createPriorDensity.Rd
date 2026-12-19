@@ -16,11 +16,11 @@ createPriorDensity(
 )
 }
 \arguments{
-\item{sampler}{an object of class BayesianOutput or a matrix}
+\item{sampler}{an object of class bayesianOutput or a matrix}
 
 \item{method}{method to generate prior - default and currently only option is multivariate}
 
-\item{eps}{numerical precision to avoid singularity}
+\item{eps}{a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample}
 
 \item{lower}{vector with lower bounds of parameter for the new prior, independent of the input sample}
 
@@ -28,17 +28,20 @@ createPriorDensity(
 
 \item{best}{vector with "best" values of parameter for the new prior, independent of the input sample}
 
-\item{scaling}{optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior that with 2x the sd of the original posterior.}
+\item{scaling}{optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior.}
 
 \item{...}{parameters to pass on to the getSample function. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
+\value{
+An object of class prior (see \code{\link{createPrior}}) with a truncated multivariate normal density and sampler. Without lower and upper, the bounds are -Inf and Inf, and the best values are NaN unless best is given.
+}
 \description{
-Fits a density function to a multivariate sample
+Fits a multivariate normal distribution (mean and covariance of the sample, truncated to lower and upper) to a sample, typically a posterior sample from \code{\link{runMCMC}}, and returns it as a prior object with density and sampler (package tmvtnorm). This turns the posterior of one analysis into the prior of a new one.
 }
 \details{
 This function fits a density estimator to a multivariate (typically a posterior) sample. The main purpose is to summarize a posterior sample as a pdf, in order to include it as a prior in a new analysis, for example when new data becomes available, or to calculate a fractional Bayes factor (see \code{\link{marginalLikelihood}}).
 
-The limitation of this function is that we currently only implement a multivariate normal density estimator, so you will have a loss of information if your posterior is not approximately multivariate normal, which is likely the case if you have weak data. Extending the function to include more flexible density estimators (e.g. gaussian processes) is on our todo list, but it's quite tricky to get this stable, so I'm not sure when we will have this working. In general, creating reliable empirical density estimates in high-dimensional parameter spaces is extremely tricky, regardless of the software you are using.
+The only density estimator implemented is the multivariate normal, so information is lost if the posterior is not approximately multivariate normal, which is likely with weak data. More generally, reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method.
 
 For that reason, it is usually recommended to not update the posterior with this option, but rather:
 \enumerate{
@@ -47,6 +50,8 @@ For that reason, it is usually recommended to not update the posterior with this
 }
 }
 \examples{
+set.seed(123)
+
 # The BT package includes a number of convenience functions to specify
 # prior distributions, including createUniformPrior, createTruncatedNormalPrior
 # etc. If you want to specify a prior that corresponds to one of these
@@ -60,7 +65,6 @@ prior$density(c(0.2, 2)) # within limits, -0.6931472
 # All default priors include a sampling function, i.e. you can create
 # samples from the prior via
 prior$sampler()
-# [1] 0.2291413 4.5410389
 
 # if you want to specify a prior that does not have a default function, 
 # you should use the createPrior function, which expects a density and 
@@ -76,18 +80,17 @@ density = function(par){
 sampler = function(){
   d1 = runif(1, -2,6)
   d2 = rnorm(1, mean= 2, sd = 3)
-  return(cbind(d1,d2))
+  return(c(d1,d2))
 }
 
 prior <- createPrior(density = density, sampler = sampler, 
                      lower = c(-10,-20), upper = c(10,20), best = NULL)
 
-# note that the createPrior supports additional truncation
+# note that createPrior supports additional truncation by lower and upper
 
 
 # To use a prior in an MCMC, include it in a BayesianSetup 
 
-set.seed(123)
 ll <- function(x) sum(dnorm(x, log = TRUE)) # multivariate normal ll
 bayesianSetup <- createBayesianSetup(likelihood = ll, prior = prior)
 
@@ -99,7 +102,6 @@ out <- runMCMC(bayesianSetup = bayesianSetup, settings = settings)
 newPrior = createPriorDensity(out, method = "multivariate",
                               eps = 1e-10, lower = c(-10,-20), 
                               upper = c(10,20), best = NULL, scaling = 0.5)
-
 }
 \seealso{
 \code{\link{createPrior}} \cr

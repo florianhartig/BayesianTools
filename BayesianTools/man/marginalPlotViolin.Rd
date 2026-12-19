@@ -20,7 +20,7 @@ marginalPlotViolin(
 
 \item{xrange}{vector or matrix (optional), determining the plotting range, with parameters as columns and min, max as rows}
 
-\item{col}{vector of colors for posterior and}
+\item{col}{vector of two colors, for posterior and prior}
 
 \item{singlePanel}{logical, determining whether the parameter should be plotted in a single panel or each in its own panel}
 }

@@ -7,13 +7,22 @@
 createSmcSamplerList(...)
 }
 \arguments{
-\item{...}{a list of SMC samplers}
+\item{...}{smcSampler objects, given as separate arguments (not as a list)}
 }
 \value{
 a list of class smcSamplerList with objects of smcSampler
 }
 \description{
-Convenience function to create an object of class SMCSamplerList from a list of SMC samplers
+Combines several separately run SMC outputs (smcSampler objects) into one smcSamplerList, so that they can be summarized and plotted together.
+}
+\examples{
+ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+settings <- list(initialParticles = 200, resamplingSteps = 3, message = FALSE)
+out1 <- runMCMC(bayesianSetup, sampler = "SMC", settings = settings)
+out2 <- runMCMC(bayesianSetup, sampler = "SMC", settings = settings)
+outList <- createSmcSamplerList(out1, out2)
+summary(outList)
 }
 \author{
 Florian Hartig

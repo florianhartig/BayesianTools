@@ -11,27 +11,30 @@ generateParallelExecuter(
 )
 }
 \arguments{
-\item{fun}{function to be changed to parallel execution}
+\item{fun}{function to be changed to parallel execution; takes one parameter vector}
 
-\item{parallel}{should a parallel R cluster be used? If set to T, the operating system will automatically detect the available cores and n-1 of the available n cores will be used. Alternatively, you can manually set the number of cores to be used}
+\item{parallel}{FALSE (default): the rows are evaluated one after the other, without cluster. TRUE or "auto": a cluster with n-1 of the n detected cores. A number: a cluster with this number of workers (an error if it exceeds the number of detected cores). Other values, including "external", give an error; "external" is handled by \code{\link{createLikelihood}}.}
 
-\item{parallelOptions}{a list containing three lists.
+\item{parallelOptions}{a list with the elements 'packages', 'variables' and 'dlls' (see Details); only used with a cluster.
 \itemize{
-\item First, 'packages': determines the R packages required to run the likelihood function.
-\item Second, 'variables': the objects in the global environment needed to run the likelihood function.
-\item Third, 'dlls': the DLLs needed to run the likelihood function (see Details).
+\item 'packages': names of the R packages required to run fun; "all" (default): all attached packages.
+\item 'variables': names of the objects in the global environment needed to run fun; "all" (default): all objects of the global environment.
+\item 'dlls': paths of the DLLs needed to run fun; "all": all loaded DLLs; NULL (default): none.
 }}
 }
+\value{
+A list with the elements parallelFun, a function(parMat, ...) that evaluates fun for each row of the matrix parMat (further arguments are passed to fun) and returns a vector with one value per row, or a matrix with one row per parameter vector if fun returns several values; and cl, the cluster (an object of class cluster; a character string without cluster). Stop the cluster with parallel::stopCluster(cl), or with \code{\link{stopParallel}} for a BayesianSetup.
+}
 \description{
-Factory to generate a parallel executor of an existing function
+Turns a function of one parameter vector into a function that evaluates a matrix of parameter vectors (one per row), either serially or in parallel on an R socket cluster. \code{\link{createLikelihood}} and \code{\link{createBayesianSetup}} use it for parallel = TRUE, "auto" or a number of cores.
 }
 \details{
-For parallelization, if option T is selected, an automatic parallelization is tried via R. Alternatively, "external" can be selected on the assumption that the likelihood has already been parallelized. In the latter case, a matrix with parameters as columns must be accepted. You can also specify which packages, objects and DLLs are exported to the cluster. By default, a copy of your workspace is exported, but depending on your workspace, this can be inefficient. As an alternative, you can specify the environments and packages in the likelihood function (e.g. BayesianTools::VSEM() instead of VSEM()).
+With a cluster, the packages, objects and DLLs given in parallelOptions are loaded on the workers when the cluster is created; elements that are not given keep their default, and an element set to NULL loads nothing. By default, all attached packages and all objects of the global environment are copied, which can be slow for a large workspace. Instead, the packages and objects can be listed explicitly, or functions of packages can be called with their namespace in fun (e.g. BayesianTools::VSEM() instead of VSEM()).
 
 With a cluster, an error of fun for one parameter row gives -Inf for that row and a message in the main process.
 }
 \note{
-Can be used to make functions compatible with library sensitivity
+Can be used to make functions compatible with the package sensitivity, which evaluates a matrix of parameter vectors.
 }
 \examples{
 
@@ -42,6 +45,9 @@ parDen <- generateParallelExecuter(testDensityMultiNormal)$parallelFun
 x = matrix(runif(9,0,1), nrow = 3)
 parDen(x)
 
+}
+\seealso{
+\code{\link{createLikelihood}}, \code{\link{createBayesianSetup}}
 }
 \author{
 Florian Hartig

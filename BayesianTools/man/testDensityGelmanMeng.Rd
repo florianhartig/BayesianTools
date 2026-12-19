@@ -17,9 +17,15 @@ testDensityGelmanMeng(x, A = 1, B = 0, C1 = 3, C2 = 3, log = TRUE)
 
 \item{C2}{function parameter}
 
-\item{log}{log}
+\item{log}{logical; if TRUE (default), the log density (unnormalized) is returned}
+}
+\value{
+numeric vector with one (log) density value per row of x
 }
 \description{
 A non-elliptical, bivariate density function proposed by Gelman and Meng (1991).
+}
+\references{
+Gelman, A. & Meng, X.-L. (1991). A note on bivariate distributions that are conditionally normal. The American Statistician, 45, 125-126. \doi{10.1080/00031305.1991.10475784}
 }
 \keyword{internal}

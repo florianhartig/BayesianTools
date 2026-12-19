@@ -12,17 +12,17 @@ VSEM(
 )
 }
 \arguments{
-\item{pars}{a parameter vector with parameters and initial states}
+\item{pars}{a vector with the 8 parameters and the 3 initial states, in this order: KEXT, LAR, LUE, GAMMA, tauV, tauS, tauR, Av, Cv, Cs, Cr (see Details; the default values are those of \code{\link{VSEMgetDefaults}}). Values are taken by position, names are ignored.}
 
-\item{PAR}{Forcing, photosynthetically active radiation (PAR) MJ /m2 /day}
+\item{PAR}{Forcing, photosynthetically active radiation (PAR) MJ /m2 /day, one value per day (e.g. from \code{\link{VSEMcreatePAR}})}
 
-\item{C}{switch to choose whether to use the C or R version of the model. C is much faster.}
+\item{C}{switch to choose whether to use the C++ (TRUE, default) or the R version of the model; both give the same results, C++ is much faster.}
 }
 \value{
-a matrix with columns NEE, Cv, Cs and CR (in this order), units and explanations see details
+a matrix with one row per day (value of PAR) and the columns NEE, Cv, Cs and CR (in this order): the net ecosystem exchange and the three pools at the end of each day. The column CR is the below-ground vegetation pool Cr. Units and explanations see details.
 }
 \description{
-A very simple ecosystem model, based on three carbon pools and a basic LUE model
+Simulates the daily carbon dynamics of a toy forest ecosystem with three carbon pools (above-ground and below-ground vegetation, soil) driven by radiation, using a light-use efficiency model for photosynthesis. The model is used in the examples of BayesianTools as a simple stand-in for a process-based model to be calibrated.
 }
 \details{
 This Very Simple Ecosystem Model (VSEM) is a 'toy' model designed to be very simple but yet bear some resemblance to deterministic processed based ecosystem models (PBMs) that are commonly used in forest modelling.
@@ -38,7 +38,7 @@ The model equations are
 -- Photosynthesis
 
 \deqn{LAI = LAR*Cv}
-\deqn{GPP = PAR * LUE * (1 - \exp^{(-KEXT * LAI)})}
+\deqn{GPP = PAR * LUE * (1 - \exp(-KEXT * LAI))}
 \deqn{NPP = (1-GAMMA) * GPP}
 
 -- State equations
@@ -68,7 +68,7 @@ tauV   Longevity of aboveground vegetation days
 
 tauR   Longevity of belowground vegetation days
 
-tauS   Residence time of soil organic matter d
+tauS   Residence time of soil organic matter days
 
 -- VSEM states:
 
@@ -80,11 +80,11 @@ Cs     Carbon in organic matter kg C / m2
 
 -- VSEM fluxes:
 
-G     Gross Primary Productivity kg C /m2 /day
+GPP   Gross Primary Productivity kg C /m2 /day
 
 NPP   Net Primary Productivity kg C /m2 /day
 
-NEE   Net Ecosystem Exchange kg C /m2 /day
+NEE   Net Ecosystem Exchange kg C /m2 /day: heterotrophic plus autotrophic respiration minus GPP, i.e. Cs/tauS + GAMMA * GPP - GPP (negative values are an uptake by the ecosystem)
 }
 \examples{
 
@@ -118,7 +118,7 @@ for (i in 1:4) plotTimeSeries(observed = obs[,i],
 likelihood <- function(x, sum = TRUE){
   predicted <- VSEM(x[1:11], PAR) # replace here VSEM with your model 
   predicted[,1] = 1000 * predicted[,1] # this is just rescaling
-  diff <- c(predicted[,1:4] - obs[,1:4]) # difference betweeno observed and predicted
+  diff <- c(predicted[,1:4] - obs[,1:4]) # difference between observed and predicted
   # univariate normal likelihood. Note that there is a parameter involved here that is fit
   llValues <- dnorm(diff, sd = x[12], log = TRUE)  
   if (sum == FALSE) return(llValues)
@@ -134,7 +134,7 @@ fullSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars))
 bayesianSetup <- fixParameters(fullSetup, which = 7:11)
 expand <- bayesianSetup$fixed$expand # turns the 7 calibrated parameters into all 12
 
-# settings for the sampler, iterations should be increased for real applicatoin
+# settings for the sampler, iterations should be increased for real applications
 settings <- list(iterations = 2000, nrChains = 2)
 
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
@@ -224,7 +224,7 @@ plotTimeSeriesResults(sampler = out,
 par(oldpar)
 }
 \seealso{
-\code{\link{VSEMgetDefaults}}, \code{\link{VSEMcreatePAR}}, , \code{\link{VSEMcreateLikelihood}}
+\code{\link{VSEMgetDefaults}}, \code{\link{VSEMcreatePAR}}, \code{\link{VSEMcreateLikelihood}}
 }
 \author{
 David Cameron, R and C implementation by Florian Hartig

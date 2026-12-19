@@ -7,7 +7,7 @@
 getVolume(sampler, prior = F, method = "MVN", ...)
 }
 \arguments{
-\item{sampler}{an object of superclass bayesianOutput or any other class that has implemented the getSample function (e.g. Matrix)}
+\item{sampler}{an object of superclass bayesianOutput or any other class that has implemented the getSample function (e.g. a matrix); prior = TRUE needs sampler output (bayesianOutput)}
 
 \item{prior}{logical, should prior volume be calculated?}
 
@@ -15,11 +15,14 @@ getVolume(sampler, prior = F, method = "MVN", ...)
 
 \item{...}{additional parameters to pass on to the \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
+\value{
+the posterior volume; if prior = TRUE, a list with priorVol (from 5000 prior draws) and postVol
+}
 \description{
-Calculate posterior volume
+Estimates the volume of a posterior sample, i.e. how widely it spreads in parameter space, by the determinant of its covariance matrix (generalized variance), and optionally the same for a sample from the prior. Comparing the two shows how much the data reduce parameter uncertainty.
 }
 \details{
-The idea of this function is to provide an estimate of the "posterior volume", i.e. how "broad" the posterior is. One potential application is the overall reduction of parametric uncertainty between different data types, or between prior and posterior.
+One potential application is the overall reduction of parametric uncertainty between different data types, or between prior and posterior.
 
 Implemented methods for volume estimation:
 

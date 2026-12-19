@@ -72,10 +72,14 @@ an object of class smcSampler, a list with
 and \code{setup} (the bayesianSetup), \code{initialParticles} and \code{proposalGenerator} (for "Metropolis"). runMCMC adds \code{settings}, and \code{info$sessionInfo}.
 }
 \description{
-A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021). Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments below are given as the settings list.
+A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021).
 }
 \details{
-The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta. In each iteration,
+Usually run through \code{\link{runMCMC}} with sampler = "SMC", where the arguments of this function are given as the settings list.
+
+\figure{samplerSMC.png}{Left: the intermediate distributions prior^(1-beta) x posterior^beta for beta from 0 (prior) to 1 (posterior) in a 1-d example. Right: one iteration from beta = 0.05 to 0.2: the particles are reweighted, resampled (particles with high weight are copied, those with low weight drop out) and moved by MCMC steps.}
+
+The sampler moves the particles from the initial distribution p0 (by default the prior) to the posterior through the intermediate distributions p0^(1-beta) * posterior^beta (figure, left). In each iteration (figure, right),
 \enumerate{
 \item the next exponent beta is chosen so that the effective sample size of the reweighted particles equals \code{ess.limit} times the number of particles,
 \item the particles are reweighted and resampled,
@@ -105,7 +109,7 @@ MultiNomialNoCor <- generateTestDensityMultiNormal(sigma = "no correlation")
 nCalls <- 0
 parallelLL <- function(parMatrix){
   nCalls <<- nCalls + 1
-  apply(parMatrix, 1, MultiNomialNoCor)
+  apply(rbind(parMatrix), 1, MultiNomialNoCor) # rbind: DIC() also passes a single vector
 }
 
 bayesianSetup <- createBayesianSetup(likelihood = parallelLL, lower = rep(-10, 3),
@@ -182,9 +186,9 @@ plotTimeSeries(yObs, pred)
 }
 }
 \references{
-Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608.
+Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison. Ecological Modelling, 455, 109608. \doi{10.1016/j.ecolmodel.2021.109608}
 
-ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446.
+ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
 }
 \seealso{
 \code{\link{runMCMC}} to run the sampler with a settings list, \code{\link{getSampleDistance}}, \code{\link{createPriorDensity}} to use the posterior as prior of a further calibration, \code{\link{createSmcSamplerList}}

@@ -9,8 +9,14 @@ getPanels(x)
 \arguments{
 \item{x}{the desired number of panels}
 }
+\value{
+a vector c(rows, columns), e.g. c(2, 3) for 5 panels
+}
 \description{
-Calculates the argument x for par(mfrow = x) for a desired number of panels
+Calculates the number of rows and columns of a nearly square grid of plot panels that holds a given number of panels, for use in par(mfrow = ...).
+}
+\examples{
+getPanels(5)
 }
 \author{
 Florian Hartig

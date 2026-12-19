@@ -1,3 +1,5 @@
+set.seed(123)
+
 # The BT package includes a number of convenience functions to specify
 # prior distributions, including createUniformPrior, createTruncatedNormalPrior
 # etc. If you want to specify a prior that corresponds to one of these
@@ -11,7 +13,6 @@ prior$density(c(0.2, 2)) # within limits, -0.6931472
 # All default priors include a sampling function, i.e. you can create
 # samples from the prior via
 prior$sampler()
-# [1] 0.2291413 4.5410389
 
 # if you want to specify a prior that does not have a default function, 
 # you should use the createPrior function, which expects a density and 
@@ -27,18 +28,17 @@ density = function(par){
 sampler = function(){
   d1 = runif(1, -2,6)
   d2 = rnorm(1, mean= 2, sd = 3)
-  return(cbind(d1,d2))
+  return(c(d1,d2))
 }
 
 prior <- createPrior(density = density, sampler = sampler, 
                      lower = c(-10,-20), upper = c(10,20), best = NULL)
 
-# note that the createPrior supports additional truncation
+# note that createPrior supports additional truncation by lower and upper
 
 
 # To use a prior in an MCMC, include it in a BayesianSetup 
 
-set.seed(123)
 ll <- function(x) sum(dnorm(x, log = TRUE)) # multivariate normal ll
 bayesianSetup <- createBayesianSetup(likelihood = ll, prior = prior)
 
@@ -50,4 +50,3 @@ out <- runMCMC(bayesianSetup = bayesianSetup, settings = settings)
 newPrior = createPriorDensity(out, method = "multivariate",
                               eps = 1e-10, lower = c(-10,-20), 
                               upper = c(10,20), best = NULL, scaling = 0.5)
-

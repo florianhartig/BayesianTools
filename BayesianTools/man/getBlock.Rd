@@ -7,10 +7,10 @@
 getBlock(blockSettings)
 }
 \arguments{
-\item{blockSettings}{settings for block update}
+\item{blockSettings}{list with cT (group of each parameter), pGroup and pSel, as returned by updateGroups}
 }
 \value{
-vector containing the parameter to be updated
+indices of the parameters to be updated
 }
 \description{
 Determine the parameters in the block update

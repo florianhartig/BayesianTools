@@ -1,6 +1,6 @@
 #' Simulation-based calibration tests
 #' 
-#' This function performs simulation-based calibration tests based on the idea that posteriors averaged over the prior should yield the prior. 
+#' @description Checks a sampler and likelihood by simulation-based calibration: the ranks of true parameters, drawn from the prior, within the posteriors fitted to data simulated with them should be uniform if the posteriors are correct.
 #' @param posteriorList a list of posterior samples. List items must be of a class that is supported by \code{\link{getSample}}. This includes BayesianTools objects, but also matrix and data.frame objects.
 #' @param priorDraws a matrix of parameter values, drawn from the prior, that were used to simulate the data underlying the posteriorList. If colnames are provided, they are used in the plots
 #' @param ... arguments to be passed to \code{\link{getSample}}. Consider in particular the thinning option. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}. 
@@ -12,22 +12,35 @@
 #' 2. simulate new data based on these parameters, 
 #' 3. calculate the posterior for these data
 #' 
-#' If the sampler and the likelihood are implemented correctly, the average over all the posterior distribution should then again yield the prior (e.g. Cook et al., 2006). 
+#' If the sampler and the likelihood are implemented correctly, the average over all posterior distributions should then again yield the prior (e.g. Cook et al., 2006). 
 #' 
-#' To test if this is the case, we implement the method suggested by Talts et al.: for each simulated data set, the rank of the true (prior-drawn) parameter within its own posterior sample is calculated. If the posteriors are correct, these ranks are uniformly distributed. To make the ranks continuous, they are additionally randomised (this step is not part of Talts et al.) as u = (r + U * (1 + t)) / (L + 1), where r is the number of posterior draws smaller than the true value, t the number of draws equal to it, L the number of posterior draws and U a standard uniform random number. Under correct calibration, u is exactly uniform on (0,1) for any L. The function plots, for each parameter, the pooled posterior against the prior (a descriptive check, as the posteriors averaged over the prior should again yield the prior), a histogram of u and a QQ uniform plot of u, and tests u for uniformity with a Kolmogorov-Smirnov test (\code{\link[stats]{ks.test}}). 
+#' To test if this is the case, we implement the method suggested by Talts et al. (2018): for each simulated data set, the rank of the true (prior-drawn) parameter within its own posterior sample is calculated. If the posteriors are correct, these ranks are uniformly distributed. To make the ranks continuous, they are additionally randomised (this step is not part of Talts et al.) as u = (r + U * (1 + t)) / (L + 1), where r is the number of posterior draws smaller than the true value, t the number of draws equal to it, L the number of posterior draws and U a standard uniform random number. Under correct calibration, u is exactly uniform on (0,1) for any L. The function plots, for each parameter, the pooled posterior against the prior (a descriptive check, as the posteriors averaged over the prior should again yield the prior), a histogram of u and a QQ uniform plot of u, and tests u for uniformity with a Kolmogorov-Smirnov test (\code{\link[stats]{ks.test}}). 
 #' 
 #' The ranks are only uniform if the posterior draws are (approximately) independent. Autocorrelated MCMC samples lead to too many significant tests, so thin each posterior to roughly its effective sample size, e.g. via the \code{thin} or \code{numSamples} arguments of \code{\link{getSample}} passed through \code{...}. With few data sets (say < 50), the test has little power. The p-values are not corrected for multiple testing across parameters. Because of the randomisation, results depend on the random seed.
 #' 
-#' Cook, S. R., Gelman, A. and Rubin, D. B. (2006). Validation of Software for Bayesian Models Using Posterior Quantiles. J. Comput. Graph. Stat. 15 675-692.
-#'
-#' Talts, Sean, Michael Betancourt, Daniel Simpson, Aki Vehtari, and Andrew Gelman. "Validating Bayesian Inference Algorithms with Simulation-Based Calibration." arXiv preprint arXiv:1804.06788 (2018).
 #'
 #' @return An object of class \code{calibrationTest} (inheriting from \code{htest}) with the KS statistic and p-value for each parameter, and the element \code{ranks}, a matrix with the randomised normalised ranks u (one row per data set, one column per parameter).
 #'
-#' @note This function was implemented for the tests in Maliet, Odile, Florian Hartig, and Hélène Morlon. "A model with many small shifts for estimating species-specific diversification rates." Nature ecology & evolution 3.7 (2019): 1086-1092. The code linked with this paper provides a further example of its use. 
+#' @note This function was implemented for the tests in Maliet et al. (2019). The code linked with this paper provides a further example of its use.
+#'
+#' @references Cook, S. R., Gelman, A. & Rubin, D. B. (2006). Validation of software for Bayesian models using posterior quantiles. Journal of Computational and Graphical Statistics, 15, 675-692. \doi{10.1198/106186006X136976}
+#'
+#' Talts, S., Betancourt, M., Simpson, D., Vehtari, A. & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. \doi{10.48550/arXiv.1804.06788}
+#'
+#' Maliet, O., Hartig, F. & Morlon, H. (2019). A model with many small shifts for estimating species-specific diversification rates. Nature Ecology & Evolution, 3, 1086-1092. \doi{10.1038/s41559-019-0908-0} 
 #' 
 #' @author Florian Hartig
 #' 
+#' @examples
+#' # Normal model with unknown mean mu, known sd = 1 and prior mu ~ N(0, 1).
+#' # With 10 observations, the posterior of mu is N(sum(y) / 11, 1 / 11), so
+#' # independent posterior draws can be generated directly instead of with MCMC.
+#' priorDraws <- matrix(rnorm(100), ncol = 1, dimnames = list(NULL, "mu"))
+#' posteriorList <- lapply(priorDraws[, 1], function(mu) {
+#'   y <- rnorm(10, mean = mu)
+#'   matrix(rnorm(200, mean = sum(y) / 11, sd = sqrt(1 / 11)), ncol = 1)
+#' })
+#' calibrationTest(posteriorList, priorDraws)
 #' @export
 #' 
 calibrationTest <- function(posteriorList, priorDraws, ...){

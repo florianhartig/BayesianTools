@@ -7,14 +7,17 @@
 plotTimeSeriesResiduals(residuals, x = NULL, main = "residuals")
 }
 \arguments{
-\item{residuals}{x}
+\item{residuals}{vector of residuals}
 
-\item{x}{optional values for x axis (time)}
+\item{x}{optional values for x axis (time); default: names(residuals)}
 
 \item{main}{title of the plot}
 }
 \description{
-Plots residuals of a time series
+Plots the residuals of a time series as a bar plot, one bar per time step.
+}
+\examples{
+plotTimeSeriesResiduals(rnorm(20))
 }
 \author{
 Florian Hartig

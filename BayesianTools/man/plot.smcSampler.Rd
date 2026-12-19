@@ -12,10 +12,10 @@
 \arguments{
 \item{x}{object of class smcSampler or smcSamplerList}
 
-\item{...}{additional options passed to marginalPlot}
+\item{...}{additional options passed to \code{\link{marginalPlot}}}
 }
 \description{
-Plots smcSampler output
+Plots the marginal posterior distribution of each parameter of an SMC run (smcSampler or smcSamplerList), together with the prior, using marginalPlot().
 }
 \section{Functions}{
 \itemize{

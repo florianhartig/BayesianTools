@@ -11,11 +11,11 @@ sampleEquallySpaced(x, numSamples)
 
 \item{numSamples}{number of samples (rows) to be drawn}
 }
+\value{
+matrix (or vector) with numSamples equally spaced rows (elements) of x
+}
 \description{
 Gets n equally spaced samples (rows) from a matrix or vector
-}
-\details{
-Gets n equally spaced samples (rows) from a matrix and returns a new matrix (or vector) containing those samples
 }
 \author{
 Tankred Ott

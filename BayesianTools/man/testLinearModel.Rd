@@ -11,8 +11,11 @@ testLinearModel(x, env = NULL)
 
 \item{env}{optional, environmental covariate}
 }
+\value{
+numeric vector \code{x[1] * env + x[2]}, one value per element of env
+}
 \description{
-Fake model, returns a ax + b linear response to 2-param vector
+A test model: returns the linear response a * env + b for a parameter vector (a, b) and an environmental covariate env (by default 20 values from -3 to 3). For examples and tests of model calibration.
 }
 \examples{
 

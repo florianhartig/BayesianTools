@@ -1,26 +1,38 @@
 #' T-walk MCMC
-#' @description T-walk MCMC (Christen & Fox, 2010). Usually run through \code{\link{runMCMC}} with sampler = "Twalk", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
-#' @seealso \code{\link{runMCMC}}
+#' @description Samples the posterior with the t-walk of Christen & Fox (2010). The sampler runs two walkers; in each iteration, one of them proposes a move whose size and direction depend on the position of the other walker (walk, traverse, blow or hop move), so that the proposals adapt to the scale of the posterior without tuning. Usually run through \code{\link{runMCMC}} with sampler = "Twalk", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
+#' @seealso \code{\link{runMCMC}}, \code{\link{DEzs}} for a sampler that evaluates proposals in parallel
 #' @author Stefan Paul
-#' @param bayesianSetup object of class 'BayesianSetup' or 'BayesianOutput'.
-#' @param settings  list with parameter values. 
-#' @param iterations number of model evaluations
-#' @param at "traverse" move proposal parameter. Default to 6
-#' @param aw "walk" move proposal parameter. Default to 1.5
-#' @param pn1 probability determining the number of parameters that are changed
-#' @param Ptrav move probability of "traverse" moves, default to 0.4918
-#' @param Pwalk move probability of "walk" moves, default to 0.4918
-#' @param Pblow move probability of "blow" moves, default to 0.0082
+#' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous Twalk run to continue it
+#' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "Twalk")
+#' @param iterations number of samples, summed over both walkers: the sampler runs iterations / 2 steps; in each, one randomly chosen walker proposes a move (one posterior evaluation), and both walkers are recorded
+#' @param at parameter of the traverse move
+#' @param aw parameter of the walk move
+#' @param pn1 probability with which each parameter is changed in a move; default (NULL): min(d, 4) / d for d parameters, i.e. on average at most 4 parameters are changed
+#' @param Ptrav probability of traverse moves
+#' @param Pwalk probability of walk moves
+#' @param Pblow probability of blow moves
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.
 #' @param thin thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.
 #' @param startValue matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix when called with argument 2 and without argument, e.g. function(n = 2) bayesianSetup$prior$sampler(n). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.
-#' @param consoleUpdates interval in which the sampling progress is printed to the console
+#' @param consoleUpdates interval (in steps per walker) at which the progress bar is updated
 #' @param message logical, determines whether the sampler's progress should be printed
-#' @details  
-##' The probability of "hop" moves is 1 minus the sum of all other probabilities.
-#' Twalk does not support discrete parameters (see \code{\link{runMCMC}}).
-#' @return Object of class bayesianOutput.
-#' @references Christen, J. Andres, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)." Bayesian Analysis 5.2 (2010): 263-281.
+#' @details \figure{samplerTwalk.png}{Four panels on a correlated 2-d posterior with two walkers. Walk: the moving walker proposes a point near itself, moving each coordinate towards or away from the other walker. Traverse: it jumps to the other side of the other walker. Blow: the proposal is drawn from a normal distribution around the other walker, scaled by the distance of the walkers. Hop: the proposal is drawn from a normal distribution around the moving walker, scaled by a third of this distance.}
+#'
+#' In each iteration, one of the two walkers, chosen at random, proposes one of four moves (figure), with the probabilities given in the settings:
+#'
+#' \tabular{lll}{
+#'   \strong{Move (setting)} \tab \strong{Default probability} \tab \strong{Proposal (default setting)} \cr
+#'   walk (Pwalk) \tab 0.4918 \tab near the moving walker (aw = 1.5) \cr
+#'   traverse (Ptrav) \tab 0.4918 \tab beyond the other walker (at = 6) \cr
+#'   blow (Pblow) \tab 0.0082 \tab normal around the other walker \cr
+#'   hop \tab the rest, 0.0082 \tab normal around the moving walker
+#' }
+#'
+#' Each move changes only a random subset of the parameters (see pn1). The standard deviation of the blow move is the largest distance of the two walkers in the changed parameters, that of the hop move a third of it. The proposal is accepted with the Metropolis-Hastings ratio of Christen & Fox (2010).
+#'
+#' Twalk does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}) and does not support discrete parameters (see \code{\link{runMCMC}}).
+#' @return An object of class mcmcSampler (superclass bayesianOutput) with the elements chain (an mcmc.list with one element per walker, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), settings and iterationsDone (steps per walker); \code{\link{runMCMC}} adds the BayesianSetup and the sampler name.
+#' @references Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
 #' @export
 Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw = 1.5, 
                                                   pn1 = NULL, Ptrav = 0.4918, Pwalk = 0.4918, 

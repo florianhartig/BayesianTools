@@ -2,11 +2,11 @@
 # inspired from https://gist.github.com/doobwa/941125
 # maybe replace with logSumExp {matrixStats} which might be faster?
 
-#' Function to compute log(sum(exp(x))
+#' Function to compute log(sum(exp(x)))
 #' @author Florian Hartig
 #' @param x values at log scale
 #' @param mean logical, determines whether the mean should be used instead of the sum
-#' @details This function computes log(sum(exp(x)), using the offset trick to avoid numeric overflow, see, e.g. http://jblevins.org/notes/log-sum-exp. The mean option allows calculating logMeanExp
+#' @details This function computes log(sum(exp(x))), using the offset trick to avoid numeric overflow, see e.g. \url{https://jblevins.org/log/log-sum-exp}. The mean option allows calculating logMeanExp
 #' 
 #' @keywords internal
 logSumExp<- function(x, mean = F) {
