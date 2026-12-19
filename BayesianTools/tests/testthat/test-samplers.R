@@ -38,6 +38,38 @@ test_that("Metropolis family works with one parameter (#288 point 3)", {
   }
 })
 
+test_that("Metropolis family works with infinite or missing prior bounds (#349)", {
+  ll <- function(x) dnorm(x, 1, 0.5, log = TRUE)
+  d <- function(x) dnorm(x, 0, 2, log = TRUE)
+  priors <- list(infinite = createPrior(d, function(n = 1) rnorm(1, 0, 2), lower = -Inf, upper = Inf),
+                 oneSided = createPrior(d, function(n = 1) abs(rnorm(1, 0, 2)), lower = 0, upper = Inf),
+                 none = createPrior(d, function(n = 1) rnorm(1, 0, 2)))
+  for (p in names(priors)) for (optimize in c(TRUE, FALSE)) {
+    set.seed(1)
+    msg <- capture.output(out <- runMCMC(createBayesianSetup(ll, prior = priors[[p]]), "Metropolis",
+                                         list(iterations = 2000, optimize = optimize, message = FALSE)), type = "message")
+    info <- paste(p, optimize)
+    expect_false(any(grepl("Error", msg)), info = info) # optim(method = "Brent") failed without finite bounds
+    expect_true(sd(getSample(out, start = 1)) > 0.2, info = info)
+  }
+  # posterior mode on a prior bound, optimize = TRUE: the Hessian stepped outside the prior and the chain did not move
+  for (lower in c(-Inf, -5)) {
+    set.seed(1)
+    out <- runMCMC(createBayesianSetup(ll, prior = createPrior(d, function(n = 1) -runif(1, 0, 5), lower = lower, upper = 0)),
+                   "Metropolis", list(iterations = 2000, message = FALSE))
+    expect_true(sd(getSample(out, start = 1)) > 0.1, info = lower)
+  }
+  # two parameters, posterior as prior (bounds -Inf / Inf): the chain did not move
+  set.seed(1)
+  ll2 <- function(x) sum(dnorm(x, log = TRUE))
+  prior2 <- createPriorDensity(runMCMC(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5)), "DEzs",
+                                       list(iterations = 3000, message = FALSE)))
+  for (sampler in c("Metropolis", "DR")) {
+    out <- runMCMC(createBayesianSetup(ll2, prior = prior2), sampler, list(iterations = 2000, optimize = FALSE, message = FALSE))
+    expect_true(all(apply(getSample(out, start = 1), 2, sd) > 0.2), info = sampler)
+  }
+})
+
 test_that("delayed rejection with Gibbs updates stops with an error (#288 point 2)", {
   setup <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
   expect_error(runMCMC(setup, "DR", list(iterations = 200, gibbsProbabilities = c(1, 1), optimize = FALSE, message = FALSE)), "cannot be combined")

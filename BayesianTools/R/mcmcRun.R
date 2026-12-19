@@ -513,7 +513,8 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
   if(is.null(settings$startValue)) settings$startValue = (bayesianSetup$prior$upper + bayesianSetup$prior$lower) / 2
   
   if (length(range) != bayesianSetup$numPars) range = rep(1,bayesianSetup$numPars)
-  
+  range[!is.finite(range)] = 1 # fixes #349 (infinite prior bounds gave an infinite proposal sd)
+
   if(is.null(proposalGenerator)){
     proposalGenerator = createProposalGenerator(range, gibbsProbabilities = settings$gibbsProbabilities)
   }
@@ -538,12 +539,18 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
     
     try( {
       if(bayesianSetup$numPars > 1) optresul <- optim(par=settings$startValue,fn=target, method="Nelder-Mead", hessian=F, control=list("fnscale"=-1, "maxit" = 10000))
-      else optresul <- optim(par=settings$startValue,fn=target, method="Brent", hessian=F, control=list("fnscale"=-1, "maxit" = 10000), lower = bayesianSetup$prior$lower, upper = bayesianSetup$prior$upper)      
+      else {
+        lower = if (is.null(bayesianSetup$prior$lower)) -Inf else bayesianSetup$prior$lower
+        upper = if (is.null(bayesianSetup$prior$upper)) Inf else bayesianSetup$prior$upper
+        method = if (all(is.finite(c(lower, upper)))) "Brent" else "L-BFGS-B" # Brent needs finite bounds (#349)
+        optresul <- optim(par=settings$startValue,fn=target, method=method, hessian=F, control=list("fnscale"=-1, "maxit" = 10000), lower = lower, upper = upper)
+      }
       settings$startValue = optresul$par
-      hessian = numDeriv::hessian(target, optresul$par)
+      outside = FALSE
+      hessian = numDeriv::hessian(function(x) {out <- target(x); if (out == -1e20) outside <<- TRUE; out}, optresul$par)
       
      
-      proposalGenerator$covariance = as.matrix(Matrix::nearPD(MASS::ginv(-hessian))$mat)
+      if (!outside) proposalGenerator$covariance = as.matrix(Matrix::nearPD(MASS::ginv(-hessian))$mat) # Hessian outside the prior (mode on a bound) gave a near-zero covariance; keep the start covariance
       #proposalGenerator$covariance = MASS::ginv(-optresul$hessian)
       
       if(is.null(settings$message) || settings$message == TRUE){
