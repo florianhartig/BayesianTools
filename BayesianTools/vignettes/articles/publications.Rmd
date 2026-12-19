@@ -1,0 +1,19 @@
+---
+title: "Publications"
+---
+
+## Citing BayesianTools
+
+If you use BayesianTools in a publication, please cite the package:
+
+```{r, echo = FALSE, comment = ""}
+print(citation("BayesianTools"), style = "text")
+```
+
+Studies that cite BayesianTools are listed on [Google Scholar](https://scholar.google.com/scholar?oi=bibs&hl=en&cites=15191862660990668802,4910024394983334104&as_sdt=5).
+
+## Publications on the methods in BayesianTools
+
+- Speich, M., Dormann, C. F. & Hartig, F. (2021). Sequential Monte-Carlo algorithms for Bayesian model calibration – a review and method comparison. Ecological Modelling, 455, 109608. <https://doi.org/10.1016/j.ecolmodel.2021.109608>
+
+  Reviews sequential Monte Carlo (SMC) algorithms for calibrating process-based models and compares their settings with the DEzs MCMC sampler on test cases, using `smcSampler()` of BayesianTools. Since version 0.2.0, the mutation step of `smcSampler()` is corrected for tempering; the scripts of the paper and a re-analysis with the corrected algorithm are on [GitHub](https://github.com/florianhartig/BayesianTools/tree/master/Publications/SpeichEtAl-SMCForModelCalibration).

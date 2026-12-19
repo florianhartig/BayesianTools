@@ -2,13 +2,30 @@ url: https://florianhartig.github.io/BayesianTools/
 template:
   bootstrap: 5
 
+# the package is in the subfolder BayesianTools/ of the repository
+repo:
+  url:
+    home: https://github.com/florianhartig/BayesianTools/
+    source: https://github.com/florianhartig/BayesianTools/blob/HEAD/BayesianTools/
+    issue: https://github.com/florianhartig/BayesianTools/issues/
+    user: https://github.com/
+
 navbar:
   structure:
-    left: [intro, reference, articles, tutorials, news, publications]
+    left: [reference, vignettes, publications, news]
   components:
+    vignettes:
+      text: Vignettes
+      menu:
+      - text: BayesianTools (main vignette)
+        href: articles/BayesianTools.html
+      - text: Interfacing your model with R
+        href: articles/InterfacingAModel.html
+      - text: Practical examples fitting models
+        href: articles/PracticalTutorial.html
     publications:
       text: Publications
-      href: https://github.com/florianhartig/BayesianTools/tree/master/Publications
+      href: articles/publications.html
 
 footer:
   structure:
@@ -95,12 +112,3 @@ reference:
   - '`VSEMcreatePAR`'
   - '`VSEMgetDefaults`'
   - '`WAIC`'
-
-articles:
-- title: All vignettes
-  desc: ~
-  contents: 
-  - '`BayesianTools`'
-  - '`InterfacingAModel`'
-  - '`PracticalTutorial`'
-
