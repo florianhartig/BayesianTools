@@ -17,7 +17,7 @@ setupStartProposal(proposalGenerator = NULL, bayesianSetup, settings)
 A list with the elements proposalGenerator and settings (with the new startValue).
 }
 \description{
-Creates the default proposal generator of \code{\link{Metropolis}} (a normal proposal with standard deviation 1/50 of the prior range per parameter, or 1 without bounds, before the scaling factor of \code{\link{createProposalGenerator}}) and the start value (the centre of the prior range, if not given). With settings$optimize = TRUE (ignored for a proposal with otherDistribution), it sets the start value to the optimum of the posterior and the proposal covariance to the inverse of the negative Hessian there.
+Creates the default proposal generator of \code{\link{Metropolis}} (a normal proposal with standard deviation 1/50 of the prior range per parameter, or 1 for parameters without two finite bounds, before the scaling factor of \code{\link{createProposalGenerator}}) and the start value (the centre of the prior range, if not given). With settings$optimize = TRUE (ignored for a proposal with otherDistribution), it sets the start value to the optimum of the posterior and the proposal covariance to the inverse of the negative Hessian there.
 }
 \author{
 Florian Hartig
