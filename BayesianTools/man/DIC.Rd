@@ -2,7 +2,7 @@
 % Please edit documentation in R/DIC.R
 \name{DIC}
 \alias{DIC}
-\title{Deviance information criterion}
+\title{Calculate the deviance information criterion (DIC)}
 \usage{
 DIC(sampler, ...)
 }
@@ -48,8 +48,14 @@ Ando, T. (2007). Bayesian predictive information criterion for the evaluation of
 Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 }
 \seealso{
-\code{\link{WAIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}
+\code{\link{MAP}}
+
+Other model comparison:
+\code{\link[=WAIC]{WAIC()}},
+\code{\link[=bridgesample]{bridgesample()}},
+\code{\link[=marginalLikelihood]{marginalLikelihood()}}
 }
 \author{
 Florian Hartig
 }
+\concept{model comparison}

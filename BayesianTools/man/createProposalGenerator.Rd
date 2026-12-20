@@ -2,7 +2,7 @@
 % Please edit documentation in R/proposalGenerator.R
 \name{createProposalGenerator}
 \alias{createProposalGenerator}
-\title{Factory that creates a proposal generator}
+\title{Define the proposal distribution of the Metropolis samplers}
 \usage{
 createProposalGenerator(
   covariance,
@@ -134,8 +134,22 @@ out <- runMCMC(setup, "Metropolis", settings = list(proposalGenerator = discrete
 table(getSample(out)[, 2]) # approximately in the proportions 1:2:3:4
 }
 \seealso{
-\code{\link{updateProposalGenerator}} to change the covariance or other elements, \code{\link{Metropolis}}, \code{\link{runMCMC}}
+\code{\link{updateProposalGenerator}} to change the covariance or other elements
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Florian Hartig
 }
+\concept{samplers}

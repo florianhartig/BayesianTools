@@ -2,25 +2,36 @@
 % Please edit documentation in R/mcmcConfidence.R
 \name{getCredibleIntervals}
 \alias{getCredibleIntervals}
-\title{Calculate confidence region from an MCMC or similar sample}
+\title{Calculate quantiles of each column of a sample matrix}
 \usage{
 getCredibleIntervals(sampleMatrix, quantiles = c(0.025, 0.975))
 }
 \arguments{
-\item{sampleMatrix}{matrix of outcomes. Could be parameters or predictions}
+\item{sampleMatrix}{matrix with samples as rows, e.g. of parameters or predictions}
 
 \item{quantiles}{quantiles to be calculated}
 }
 \value{
-a matrix with one row per quantile and one column per column of sampleMatrix
+a matrix with one row per quantile (row names are the quantiles) and one column per column of sampleMatrix
 }
 \description{
 Calculates quantiles of each column of a sample matrix, e.g. posterior samples of parameters or of model predictions. With the default quantiles 0.025 and 0.975, these are the bounds of equal-tailed 95\% credible intervals for each column.
 }
+\examples{
+x <- matrix(rnorm(3000), ncol = 3)
+getCredibleIntervals(x)
+getCredibleIntervals(x, quantiles = c(0.05, 0.5, 0.95))
+}
 \seealso{
-\code{\link{getPredictiveDistribution}} \cr
-\code{\link{getPredictiveIntervals}} \cr
+Other predictions:
+\code{\link[=GOF]{GOF()}},
+\code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}},
+\code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}},
+\code{\link[=plotTimeSeries]{plotTimeSeries()}},
+\code{\link[=plotTimeSeriesResiduals]{plotTimeSeriesResiduals()}},
+\code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}
 }
 \author{
 Florian Hartig
 }
+\concept{predictions}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcDE.R
 \name{DE}
 \alias{DE}
-\title{Differential-Evolution MCMC}
+\title{Differential-evolution MCMC sampler}
 \usage{
 DE(
   bayesianSetup,
@@ -19,7 +19,7 @@ DE(
 
 \item{startValue}{(optional) either a matrix with the start population (one row per internal chain), a number defining the population size, i.e. the number of internal chains of this one DE run (sampled from the prior), or a function that samples a start population. Default: 3 times the number of parameters. At least 3 internal chains are needed. As DE proposes only from differences between the current states of the internal chains, the sampler cannot leave the space spanned by the start population (at most N - 1 dimensions for N chains, as eps = 0 by default). N must therefore be larger than the number of parameters, and a few times the number of parameters is recommended; e.g. startValue = 3 runs for 3 parameters, but never explores one dimension. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.}
 
-\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.}
+\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.}
 
 \item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.}
 
@@ -33,7 +33,7 @@ DE(
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress bar is updated}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains}
 
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }
@@ -125,7 +125,21 @@ ter Braak, C. J. F. (2006). A Markov Chain Monte Carlo version of the genetic al
 }
 \seealso{
 \code{\link{DEzs}}, which samples from past states and needs fewer internal chains, \code{\link{DREAM}}, \code{\link{runMCMC}}
+
+Other samplers:
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Francesco Minunno and Stefan Paul
 }
+\concept{samplers}

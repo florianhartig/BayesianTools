@@ -1,11 +1,11 @@
 ### DREAMzs algorithm
 
-#' DREAMzs
+#' DREAMzs sampler: DREAM with sampling from past states and snooker update
 #' @description Samples the posterior with DREAMzs, the version of \code{\link{DREAM}} that draws the differences from a growing archive of past states (the Z matrix) and proposes snooker updates (Vrugt et al., 2009; ter Braak & Vrugt, 2008). It thus combines the crossover of DREAM, which changes only a random subset of the parameters, with the sampling from past states of \code{\link{DEzs}}, and works with few internal chains (3 by default). Usually run through \code{\link{runMCMC}} with sampler = "DREAMzs", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @author Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DREAMzs run to continue it
 #' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DREAMzs")
-#' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.
+#' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.
 #' @param nCR number of crossover values CR = 1/nCR, 2/nCR, ..., 1. In each proposal, a chain changes each parameter with probability CR (at least one parameter). If nCR = 1, all parameters are updated jointly.
 #' @param updateInterval number of generations after which the crossover values are drawn anew; during the adaptation phase, the crossover probabilities are then updated and outlier chains replaced
 #' @param f scaling factor of the jump rate gamma = f / sqrt(2 * DEpairs * d), where d is the number of parameters updated in the proposal (Vrugt et al. 2009). f / 2.38 corresponds to beta0 in Vrugt (2016); decrease f to increase the acceptance rate. With probability 0.2, gamma is set to 1 to allow jumps between modes. A setting gamma is not used (with a warning).
@@ -22,8 +22,8 @@
 #' @param Z starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.
 #' @param parallel whether the proposals of a generation are evaluated in parallel: NULL (default, the setting of the BayesianSetup), FALSE, TRUE, a number of cores (treated as TRUE) or "external" (see Details)
 #' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
-#' @param consoleUpdates interval (in generations) at which the progress bar is updated
-#' @param message logical, determines whether the sampler's progress should be printed
+#' @param consoleUpdates interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100.
+#' @param message logical, determines whether the sampler's progress should be printed. Default TRUE.
 #' @return A list with the elements chains (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), Z (the Z matrix), pCR (the crossover probabilities) and generationsDone. \code{\link{runMCMC}} with sampler = "DREAMzs" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
 #' @references Vrugt, J. A., ter Braak, C. J. F., Diks, C. G. H., Robinson, B. A., Hyman, J. M. & Higdon, D. (2009). Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling. International Journal of Nonlinear Sciences and Numerical Simulation, 10, 273-290. \doi{10.1515/IJNSNS.2009.10.3.273}
 #'
@@ -39,6 +39,7 @@
 #' @inheritSection DREAM Adaptation phase
 #' @inheritSection DREAM Differences to the original algorithm
 #' @example /inst/examples/DREAMzsHelp.R
+#' @family samplers
 #' @seealso \code{\link{DREAM}}, \code{\link{DEzs}}, \code{\link{runMCMC}}
 #' @export
 DREAMzs <- function(bayesianSetup,

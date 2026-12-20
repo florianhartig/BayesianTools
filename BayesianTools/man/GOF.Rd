@@ -2,7 +2,7 @@
 % Please edit documentation in R/GOF.R
 \name{GOF}
 \alias{GOF}
-\title{Standard GOF metrics}
+\title{Goodness-of-fit measures for observed and predicted values}
 \usage{
 GOF(observed, predicted, plot = F, centered = T)
 }
@@ -11,7 +11,7 @@ GOF(observed, predicted, plot = F, centered = T)
 
 \item{predicted}{predicted values}
 
-\item{plot}{should a plot be created}
+\item{plot}{logical; if TRUE, observed are plotted against predicted values, with the regression line}
 
 \item{centered}{if TRUE, variables are centered to the mean of the observations, i.e. the intercept is for the mean value of the observation}
 }
@@ -29,7 +29,7 @@ The function considers observed ~ predicted and calculates
 \item a linear regression with slope, intercept and coefficient of determination R2
 }
 
-For the linear regression, centered = T means that variables will be centered around the mean value of the observation. This setting avoids a correlation between slope and intercept (that the intercept is != 0 as soon as the slope is !=0)
+For the linear regression, centered = TRUE means that variables will be centered around the mean value of the observation. This setting avoids a correlation between slope and intercept (that the intercept is != 0 as soon as the slope is !=0)
 }
 \note{
 In principle, it is possible to plot observed ~ predicted and predicted ~ observed. However, if we assume that the error is mainly on the y axis (observations), i.e. that observations scatter around the true (ideal) value, we should plot observed ~ predicted. See Pineiro et al. (2008).
@@ -37,17 +37,28 @@ In principle, it is possible to plot observed ~ predicted and predicted ~ observ
 \examples{
 
 x = runif(500,-1,1)
-y = 0.2 + 0.9  *x + rnorm(500, sd = 0.5)
+predicted = 0.2 + 0.9 * x
+observed = predicted + rnorm(500, sd = 0.5)
 
-summary(lm(y ~ x))
+GOF(observed = observed, predicted = predicted)
 
-GOF(observed = y, predicted = x)
-
-GOF(observed = y, predicted = x, plot = TRUE)
+GOF(observed = observed, predicted = predicted, plot = TRUE)
 }
 \references{
 Pineiro, G., Perelman, S., Guerschman, J. P. & Paruelo, J. M. (2008). How to evaluate models: observed vs. predicted or predicted vs. observed? Ecological Modelling, 216, 316-322. \doi{10.1016/j.ecolmodel.2008.05.006}
 }
+\seealso{
+\code{\link{plotTimeSeriesResults}} to plot model predictions against observations over time
+
+Other predictions:
+\code{\link[=getCredibleIntervals]{getCredibleIntervals()}},
+\code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}},
+\code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}},
+\code{\link[=plotTimeSeries]{plotTimeSeries()}},
+\code{\link[=plotTimeSeriesResiduals]{plotTimeSeriesResiduals()}},
+\code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}
+}
 \author{
 Florian Hartig
 }
+\concept{predictions}

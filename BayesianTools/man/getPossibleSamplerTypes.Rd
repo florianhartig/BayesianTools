@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcRun.R
 \name{getPossibleSamplerTypes}
 \alias{getPossibleSamplerTypes}
-\title{Returns possible sampler types}
+\title{List the samplers of runMCMC and their properties}
 \usage{
 getPossibleSamplerTypes()
 }
@@ -12,9 +12,29 @@ A list with the elements BTname (the sampler names for the argument sampler of r
 \description{
 Lists the samplers that \code{\link{runMCMC}} accepts, and whether they can sample a single parameter and continue a previous run.
 }
+\examples{
+samplers <- getPossibleSamplerTypes()
+samplers$BTname
+# samplers whose runs cannot be continued
+samplers$BTname[!samplers$restartable]
+}
 \seealso{
 \code{\link{applySettingsDefault}} for the settings of each sampler
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Florian Hartig
 }
+\concept{samplers}

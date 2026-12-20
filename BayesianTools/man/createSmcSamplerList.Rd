@@ -2,7 +2,7 @@
 % Please edit documentation in R/classSMCSamplerList.R
 \name{createSmcSamplerList}
 \alias{createSmcSamplerList}
-\title{Convenience function to create an object of class SMCSamplerList from a list of SMC samplers}
+\title{Combine several SMC runs into an smcSamplerList}
 \usage{
 createSmcSamplerList(...)
 }
@@ -24,6 +24,21 @@ out2 <- runMCMC(bayesianSetup, sampler = "SMC", settings = settings)
 outList <- createSmcSamplerList(out1, out2)
 summary(outList)
 }
+\seealso{
+\code{\link{smcSampler}}
+
+Other sampler output:
+\code{\link[=MAP]{MAP()}},
+\code{\link[=convertCoda]{convertCoda()}},
+\code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}},
+\code{\link[=getSample]{getSample()}},
+\code{\link[=getVolume]{getVolume()}},
+\code{\link[=mergeChains]{mergeChains()}},
+\code{\link[=plot.mcmcSampler]{plot.mcmcSampler()}},
+\code{\link[=print.mcmcSampler]{print.mcmcSampler()}},
+\code{\link[=summary.mcmcSampler]{summary.mcmcSampler()}}
+}
 \author{
 Florian Hartig
 }
+\concept{sampler output}

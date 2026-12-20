@@ -1,4 +1,4 @@
-#' T-walk MCMC
+#' T-walk MCMC sampler with two interacting walkers
 #' @description Samples the posterior with the t-walk of Christen & Fox (2010). The sampler runs two walkers; in each iteration, one of them proposes a move whose size and direction depend on the position of the other walker (walk, traverse, blow or hop move), so that the proposals adapt to the scale of the posterior without tuning. Usually run through \code{\link{runMCMC}} with sampler = "Twalk", which can run several independent chains (nrChains) and continue a run; the settings described here are given as the settings list of runMCMC().
 #' @seealso \code{\link{runMCMC}}, \code{\link{DEzs}} for a sampler that evaluates proposals in parallel
 #' @author Stefan Paul
@@ -14,7 +14,7 @@
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.
 #' @param thin thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.
 #' @param startValue matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix when called with argument 2 and without argument, e.g. function(n = 2) bayesianSetup$prior$sampler(n). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.
-#' @param consoleUpdates interval (in steps per walker) at which the progress bar is updated
+#' @param consoleUpdates interval (in steps per walker) at which the progress bar is updated; the bar counts iterations, i.e. 2 per step
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @details \figure{samplerTwalk.png}{Four panels on a correlated 2-d posterior with two walkers. Walk: the moving walker proposes a point near itself, moving each coordinate towards or away from the other walker. Traverse: it jumps to the other side of the other walker. Blow: the proposal is drawn from a normal distribution around the other walker, scaled by the distance of the walkers. Hop: the proposal is drawn from a normal distribution around the moving walker, scaled by a third of this distance.}
 #'
@@ -33,6 +33,8 @@
 #' Twalk does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}) and does not support discrete parameters (see \code{\link{runMCMC}}).
 #' @return An object of class mcmcSampler (superclass bayesianOutput) with the elements chain (an mcmc.list with one element per walker, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), settings and iterationsDone (steps per walker); \code{\link{runMCMC}} adds the BayesianSetup and the sampler name.
 #' @references Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}
+#' @family samplers
+#' @example /inst/examples/TwalkHelp.R
 #' @export
 Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw = 1.5, 
                                                   pn1 = NULL, Ptrav = 0.4918, Pwalk = 0.4918, 

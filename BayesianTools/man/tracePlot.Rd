@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotTrace.R
 \name{tracePlot}
 \alias{tracePlot}
-\title{Trace plot for MCMC class}
+\title{Trace plots of the chains of an MCMC run}
 \usage{
 tracePlot(sampler, thin = "auto", start = 1, end = NULL, ...)
 }
@@ -16,6 +16,9 @@ tracePlot(sampler, thin = "auto", start = 1, end = NULL, ...)
 \item{end}{last row of each chain to plot, see \code{\link{getSample}}}
 
 \item{...}{additional parameters passed on to \code{\link{getSample}}, for example parametersOnly = FALSE or whichParameters}
+}
+\value{
+No return value, called for side effects.
 }
 \description{
 Plots, for each parameter, the trace of the sampled values over the iterations of each chain, next to the density of the samples, to check mixing and burn-in of an MCMC run.
@@ -45,4 +48,11 @@ tracePlot(sampler = out, thin = 10, start = 500, whichParameters = 2)
 \code{\link{marginalPlot}} \cr
 \code{\link{plotTimeSeries}} \cr
 \code{\link{correlationPlot}}
+
+Other diagnostics:
+\code{\link[=calibrationTest]{calibrationTest()}},
+\code{\link[=gelmanDiagnostics]{gelmanDiagnostics()}},
+\code{\link[=getSampleDistance]{getSampleDistance()}},
+\code{\link[=plotDiagnostic]{plotDiagnostic()}}
 }
+\concept{diagnostics}

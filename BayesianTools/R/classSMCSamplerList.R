@@ -1,5 +1,5 @@
 
-#' Convenience function to create an object of class SMCSamplerList from a list of SMC samplers
+#' Combine several SMC runs into an smcSamplerList
 #' @description Combines several separately run SMC outputs (smcSampler objects) into one smcSamplerList, so that they can be summarized and plotted together.
 #' @author Florian Hartig
 #' @param ... smcSampler objects, given as separate arguments (not as a list)
@@ -12,6 +12,8 @@
 #' out2 <- runMCMC(bayesianSetup, sampler = "SMC", settings = settings)
 #' outList <- createSmcSamplerList(out1, out2)
 #' summary(outList)
+#' @family sampler output
+#' @seealso \code{\link{smcSampler}}
 #' @export
 createSmcSamplerList <- function(...){
   smcList <- list(...)
@@ -24,16 +26,16 @@ createSmcSamplerList <- function(...){
 
 
 #' @method summary smcSamplerList
-#' @author Florian Hartig
-#' @describeIn summary.smcSampler summary for a list of SMC samplers
+#' @rdname summary.mcmcSampler
+#' @order 4
 #' @export
 summary.smcSamplerList <- function(object, printCorrelation = FALSE, ...){
   printSummary(summaryValues(object, ...), printCorrelation = isTRUE(printCorrelation))
 }
 
 #' @method print smcSamplerList
-#' @author Florian Hartig
-#' @describeIn print.smcSampler print for a list of SMC samplers
+#' @rdname print.mcmcSampler
+#' @order 4
 #' @export
 print.smcSamplerList <- function(x, ...){
   cat("smcSamplerList - you can use the following methods to summarize, plot or reduce this class:\n")
@@ -41,7 +43,8 @@ print.smcSamplerList <- function(x, ...){
 }
 
 #' @method plot smcSamplerList
-#' @describeIn plot.smcSampler plot for a list of SMC samplers
+#' @rdname plot.mcmcSampler
+#' @order 4
 #' @export
 plot.smcSamplerList <- function(x, ...){
   marginalPlot(x, ...)

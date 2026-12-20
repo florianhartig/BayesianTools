@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotTimeSeries.R
 \name{plotTimeSeriesResults}
 \alias{plotTimeSeriesResults}
-\title{Creates a time series plot typical for an MCMC / SMC fit}
+\title{Plot predictions of a fitted time series model against the observations}
 \usage{
 plotTimeSeriesResults(
   sampler,
@@ -32,8 +32,14 @@ plotTimeSeriesResults(
 
 \item{...}{further arguments passed to \code{\link[graphics]{plot}}}
 }
+\value{
+No return value, called for side effects.
+}
 \description{
 Plots the observed time series against the model predictions of a posterior (or prior) sample, with the credible band of the predictions and, if an error function is given, the prediction band. With an error function, it also plots residual checks based on simulated residuals (QQ plot, residuals against predictions and against time, using DHARMa).
+}
+\details{
+The predictions use all rows of the parameter sample if it has at most 2000 rows, otherwise 1000 evenly spaced rows (see \code{\link{getPredictiveIntervals}}). The bands show the 2.5\% and 97.5\% quantiles; the line shows the median of the predictions or, if error is given, of the simulated observations. The residual checks use the package DHARMa; see vignette("DHARMa", package = "DHARMa") for their interpretation.
 }
 \examples{
 # Create input data for the model
@@ -79,7 +85,7 @@ bayesianSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars
 # settings for the sampler, iterations should be increased for real application
 settings <- list(iterations = 2000, nrChains = 2)
 
-\dontrun{
+\donttest{
 
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
@@ -100,6 +106,11 @@ createError <- function(mean, par){
 }
 
 
+# plot posterior predictive distribution, posterior predictive simulations
+# and residual checks
+plotTimeSeriesResults(sampler = out, model = createPredictions, observed = obs[,1],
+                      error = createError, main = "Posterior predictive")
+
 # plot prior predictive distribution and prior predictive simulations
 plotTimeSeriesResults(sampler = out, model = createPredictions, observed = obs[,1],
                       error = createError, prior = TRUE, main = "Prior predictive")
@@ -108,8 +119,15 @@ plotTimeSeriesResults(sampler = out, model = createPredictions, observed = obs[,
 
 }
 \seealso{
-\code{\link{getPredictiveIntervals}}
+Other predictions:
+\code{\link[=GOF]{GOF()}},
+\code{\link[=getCredibleIntervals]{getCredibleIntervals()}},
+\code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}},
+\code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}},
+\code{\link[=plotTimeSeries]{plotTimeSeries()}},
+\code{\link[=plotTimeSeriesResiduals]{plotTimeSeriesResiduals()}}
 }
 \author{
 Florian Hartig
 }
+\concept{predictions}

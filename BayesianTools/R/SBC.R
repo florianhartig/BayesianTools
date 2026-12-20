@@ -1,4 +1,4 @@
-#' Simulation-based calibration tests
+#' Simulation-based calibration test for samplers and likelihoods
 #' 
 #' @description Checks a sampler and likelihood by simulation-based calibration: the ranks of true parameters, drawn from the prior, within the posteriors fitted to data simulated with them should be uniform if the posteriors are correct.
 #' @param posteriorList a list of posterior samples. List items must be of a class that is supported by \code{\link{getSample}}. This includes BayesianTools objects, but also matrix and data.frame objects.
@@ -25,7 +25,7 @@
 #'
 #' @references Cook, S. R., Gelman, A. & Rubin, D. B. (2006). Validation of software for Bayesian models using posterior quantiles. Journal of Computational and Graphical Statistics, 15, 675-692. \doi{10.1198/106186006X136976}
 #'
-#' Talts, S., Betancourt, M., Simpson, D., Vehtari, A. & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. \doi{10.48550/arXiv.1804.06788}
+#' Talts, S., Betancourt, M., Simpson, D., Vehtari, A. & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. arXiv preprint 1804.06788. \doi{10.48550/arXiv.1804.06788}
 #'
 #' Maliet, O., Hartig, F. & Morlon, H. (2019). A model with many small shifts for estimating species-specific diversification rates. Nature Ecology & Evolution, 3, 1086-1092. \doi{10.1038/s41559-019-0908-0} 
 #' 
@@ -41,6 +41,8 @@
 #'   matrix(rnorm(200, mean = sum(y) / 11, sd = sqrt(1 / 11)), ncol = 1)
 #' })
 #' calibrationTest(posteriorList, priorDraws)
+#' @family diagnostics
+#' @seealso \code{\link{getSample}} for thinning the posterior samples
 #' @export
 #' 
 calibrationTest <- function(posteriorList, priorDraws, ...){
@@ -101,6 +103,8 @@ calibrationTest <- function(posteriorList, priorDraws, ...){
 }
 
 # print.htest fails for more than one p-value
+#' @rdname print.mcmcSampler
+#' @order 8
 #' @export
 print.calibrationTest <- function(x, ...){
   cat("\n", x$method, "\n\n")

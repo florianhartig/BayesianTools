@@ -2,7 +2,7 @@
 % Please edit documentation in R/classBayesianOutput.R
 \name{mergeChains}
 \alias{mergeChains}
-\title{Merge Chains}
+\title{Merge the samples of several sampler outputs into one matrix}
 \usage{
 mergeChains(l, ...)
 }
@@ -12,11 +12,36 @@ mergeChains(l, ...)
 \item{...}{arguments to be passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
-a matrix
+a matrix with the samples of all objects as rows (in the order of l) and the parameters as columns
 }
 \description{
 Extracts the samples from a list of sampler outputs (or other objects that getSample() accepts) and stacks them into one matrix with samples as rows and parameters as columns.
 }
+\examples{
+ll <- generateTestDensityMultiNormal(sigma = "no correlation")
+bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
+settings <- list(iterations = 1000, message = FALSE)
+out1 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
+out2 <- runMCMC(bayesianSetup, sampler = "Metropolis", settings = settings)
+sample <- mergeChains(list(out1, out2))
+dim(sample)
+
+}
+\seealso{
+\code{\link{createMcmcSamplerList}} to keep the runs as separate chains, e.g. for convergence checks
+
+Other sampler output:
+\code{\link[=MAP]{MAP()}},
+\code{\link[=convertCoda]{convertCoda()}},
+\code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}},
+\code{\link[=createSmcSamplerList]{createSmcSamplerList()}},
+\code{\link[=getSample]{getSample()}},
+\code{\link[=getVolume]{getVolume()}},
+\code{\link[=plot.mcmcSampler]{plot.mcmcSampler()}},
+\code{\link[=print.mcmcSampler]{print.mcmcSampler()}},
+\code{\link[=summary.mcmcSampler]{summary.mcmcSampler()}}
+}
 \author{
 Florian Hartig
 }
+\concept{sampler output}

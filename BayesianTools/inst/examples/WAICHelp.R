@@ -6,6 +6,7 @@ bayesianSetup <- createBayesianSetup(likelihood = testDensityNormal,
 
 testDensityNormal(c(1,1), sum = FALSE)
 bayesianSetup$likelihood$density(c(1,1), sum = FALSE)
+# for a matrix of parameter vectors: one row per observation, one column per vector
 bayesianSetup$likelihood$density(matrix(rep(1,4), ncol = 2), sum = FALSE)
 
 # running MCMC

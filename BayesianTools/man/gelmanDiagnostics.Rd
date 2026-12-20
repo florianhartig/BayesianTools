@@ -2,7 +2,7 @@
 % Please edit documentation in R/diagnosticsGelman.R
 \name{gelmanDiagnostics}
 \alias{gelmanDiagnostics}
-\title{Gelman Diagnostics}
+\title{Gelman-Rubin convergence diagnostics for several MCMC chains}
 \usage{
 gelmanDiagnostics(sampler, thin = "auto", plot = F, ...)
 }
@@ -26,13 +26,13 @@ The function calls \link[coda:gelman.diag]{coda::gelman.diag} to calculate Gelma
 
 The function uses the default \code{autoburnin = TRUE} of \link[coda:gelman.diag]{coda::gelman.diag}, i.e. the first half of each chain of the sample returned by \code{\link{getSample}} is discarded before the diagnostics (and the plot) are calculated, unless that sample already starts in its second half (counted in rows of the chain). With the default start = "autoburnin" of \code{\link{getSample}}, a run without burn-in thus loses the first half of its rows once, not twice (see section "Burn-in and iteration labels" in \code{\link{getSample}}). The Gelman plot counts rows on its x-axis.
 
-The ratio of the variance between and within chains is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggests that the independent MCMC runs are essentially identical, which in turn suggests that they have converged. In practice, values < 1.05, or sometimes < 1.1 for all parameters are considered acceptable.
+The ratio of the variance between and within chains is called the potential scale reduction factor (psrf, also called Rhat). If psrf = 1, this suggests that the independent MCMC runs are essentially identical, which in turn suggests that they have converged. The threshold 1.1 is often used, but Vehtari et al. (2021) argue that the psrf can fall below 1.1 well before convergence and recommend using the sample only if their improved Rhat (not calculated here) is < 1.01.
 
 \figure{gelmanDiagnostics.png}{Trace plots of three chains. Left: the chains stay in different regions, the variance between chains is much larger than within chains, psrf = 6.1. Right: the chains overlap, psrf = 1.02.}
 
 To obtain reliable Gelman-Rubin diagnostics, the independent MCMCs should be started at different points of the parameter space, ideally overdispersed.
 
-The diagnostics also calculate a multivariate version of the psrf (mpsrf, Brooks & Gelman 1998). In practice, values < 1.1 or < 1.2 are often considered acceptable. While useful as an overview, mpsrf < 1.1 does not necessarily mean that all individual psrf < 1.05, and thus, in doubt, we recommend looking at the individual psrf and decide on a case-by-case basis if a lack of convergence for a particular parameter is a concern.
+The diagnostics also calculate a multivariate version of the psrf (mpsrf, Brooks & Gelman 1998), which summarizes all parameters in one number. While useful as an overview, in doubt, we recommend looking at the individual psrf and decide on a case-by-case basis if a lack of convergence for a particular parameter is a concern.
 
 Also, note that convergence is a continuum, and different aspects of a posterior estimation converge with different speed. If the goal for the inference is a posterior quantity that is more unstable than the mean, for example tail probabilities or the DIC, one should try to obtain large posterior samples with smaller psrf values.
 
@@ -41,7 +41,7 @@ Also, note that convergence is a continuum, and different aspects of a posterior
 \examples{
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 bayesianSetup <- createBayesianSetup(ll, lower = rep(-10, 3), upper = rep(10, 3))
-settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+settings <- list(iterations = 2000, nrChains = 3, message = FALSE)
 out <- runMCMC(bayesianSetup, sampler = "DEzs", settings = settings)
 gelmanDiagnostics(out, plot = TRUE)
 }
@@ -51,10 +51,19 @@ Gelman, A. & Rubin, D. B. (1992). Inference from iterative simulation using mult
 Brooks, S. P. & Gelman, A. (1998). General methods for monitoring convergence of iterative simulations. Journal of Computational and Graphical Statistics, 7, 434-455. \doi{10.1080/10618600.1998.10474787}
 
 ter Braak, C. J. F. & Vrugt, J. A. (2008). Differential Evolution Markov Chain with snooker updater and fewer chains. Statistics and Computing, 18, 435-446. \doi{10.1007/s11222-008-9104-9}
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. & \enc{Bürkner}{Buerkner}, P.-C. (2021). Rank-normalization, folding, and localization: an improved Rhat for assessing convergence of MCMC (with discussion). Bayesian Analysis, 16, 667-718. \doi{10.1214/20-BA1221}
 }
 \seealso{
-\code{\link{tracePlot}}, \code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
+\code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
+
+Other diagnostics:
+\code{\link[=calibrationTest]{calibrationTest()}},
+\code{\link[=getSampleDistance]{getSampleDistance()}},
+\code{\link[=plotDiagnostic]{plotDiagnostic()}},
+\code{\link[=tracePlot]{tracePlot()}}
 }
 \author{
 Florian Hartig
 }
+\concept{diagnostics}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/proposalGenerator.R
 \name{updateProposalGenerator}
 \alias{updateProposalGenerator}
-\title{To update settings of an existing proposal generator}
+\title{Update a proposal generator, e.g. with the covariance of a chain}
 \usage{
 updateProposalGenerator(
   proposal,
@@ -29,6 +29,33 @@ A new object of class proposalGenerator (see \code{\link{createProposalGenerator
 \description{
 Creates a new proposal generator from an existing one. Either its covariance is set to the covariance of an MCMC chain, as in the adaptation of the AM sampler, or elements that were changed directly in the object (e.g. proposal$covariance or proposal$gibbsProbabilities) take effect.
 }
-\seealso{
-\code{\link{createProposalGenerator}} (with examples)
+\examples{
+generator <- createProposalGenerator(covariance = c(1, 1))
+
+## Set the covariance to that of a chain, here correlated draws
+chain <- MASS::mvrnorm(1000, mu = c(0, 0), Sigma = matrix(c(1, 0.9, 0.9, 1), 2))
+generator <- updateProposalGenerator(generator, chain = chain)
+generator$covariance
+
+## Change an element directly; the update makes it take effect
+generator$gibbsProbabilities <- c(1, 0) # change one parameter per step
+generator <- updateProposalGenerator(generator)
+generator$returnProposal(c(0, 0))
 }
+\seealso{
+\code{\link{createProposalGenerator}} (with further examples)
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}}
+}
+\concept{samplers}

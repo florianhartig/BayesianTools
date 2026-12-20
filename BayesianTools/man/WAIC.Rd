@@ -2,14 +2,14 @@
 % Please edit documentation in R/WAIC.R
 \name{WAIC}
 \alias{WAIC}
-\title{Calculates the WAIC}
+\title{Calculate the widely applicable information criterion (WAIC)}
 \usage{
 WAIC(bayesianOutput, numSamples = 1000, ...)
 }
 \arguments{
 \item{bayesianOutput}{an object of class bayesianOutput, i.e. an mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList. Its likelihood must implement a log likelihood density function that can return point-wise log likelihood values ("sum" argument).}
 
-\item{numSamples}{the number of samples to calculate the WAIC}
+\item{numSamples}{number of parameter vectors drawn (with replacement) from the sample to calculate the WAIC}
 
 \item{...}{optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
@@ -20,7 +20,7 @@ A list with WAIC1, WAIC2, lppd, pWAIC1 and pWAIC2.
 Calculates the widely applicable information criterion (WAIC; Watanabe, 2010) from MCMC or SMC output, to compare models by their expected predictive accuracy. Requires a likelihood that can return point-wise values.
 }
 \details{
-The WAIC is constructed as
+The WAIC is calculated as
 \deqn{WAIC = -2 * (lppd - p_{WAIC})}
 
 The lppd (log pointwise predictive density) is defined in Gelman, Hwang & Vehtari (2014) as
@@ -64,6 +64,7 @@ bayesianSetup <- createBayesianSetup(likelihood = testDensityNormal,
 
 testDensityNormal(c(1,1), sum = FALSE)
 bayesianSetup$likelihood$density(c(1,1), sum = FALSE)
+# for a matrix of parameter vectors: one row per observation, one column per vector
 bayesianSetup$likelihood$density(matrix(rep(1,4), ncol = 2), sum = FALSE)
 
 # running MCMC
@@ -78,8 +79,14 @@ Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information
 Watanabe, S. (2010). Asymptotic equivalence of Bayes cross validation and widely applicable information criterion in singular learning theory. Journal of Machine Learning Research, 11, 3571-3594. \url{https://www.jmlr.org/papers/v11/watanabe10a.html}
 }
 \seealso{
-\code{\link{DIC}}, \code{\link{MAP}}, \code{\link{marginalLikelihood}}
+\code{\link{MAP}}
+
+Other model comparison:
+\code{\link[=DIC]{DIC()}},
+\code{\link[=bridgesample]{bridgesample()}},
+\code{\link[=marginalLikelihood]{marginalLikelihood()}}
 }
 \author{
 Florian Hartig
 }
+\concept{model comparison}

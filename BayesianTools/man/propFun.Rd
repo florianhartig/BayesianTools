@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcTwalk_helperFunctions.R
 \name{propFun}
 \alias{propFun}
-\title{Helper function to create proposal}
+\title{Generate the proposal of a t-walk move}
 \usage{
 propFun(case, Npar, pn1, x, x2, beta = NULL, aw = NULL)
 }
@@ -22,7 +22,7 @@ propFun(case, Npar, pn1, x, x2, beta = NULL, aw = NULL)
 \item{aw}{"walk" move proposal parameter.}
 }
 \description{
-Helper function to create proposal
+Generate the proposal of a t-walk move
 }
 \references{
 Christen, J. A. & Fox, C. (2010). A general purpose sampling algorithm for continuous distributions (the t-walk). Bayesian Analysis, 5, 263-281. \doi{10.1214/10-BA603}

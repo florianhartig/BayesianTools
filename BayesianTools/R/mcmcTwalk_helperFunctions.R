@@ -2,13 +2,13 @@
 # T-walk helper functions
 ######
 
-#' Wrapper for step function
+#' Choose and evaluate one t-walk move
 #' @param Npar number of parameters
 #' @param FUN log posterior density
 #' @param x parameter vector of chain 1
-#' @param Eval last evaluation of x
+#' @param Eval posterior values of x (log posterior, log likelihood, log prior)
 #' @param x2 parameter vector of chain 2
-#' @param Eval2 last evaluation of x2
+#' @param Eval2 posterior values of x2 (log posterior, log likelihood, log prior)
 #' @param at "traverse" move proposal parameter.
 #' @param aw "walk" move proposal parameter.
 #' @param pn1 Probability determining the number of parameters that are changed.
@@ -39,14 +39,14 @@ TwalkMove <- function (Npar, FUN, x, Eval, x2, Eval2, at = 6, aw = 1.5, pn1 = mi
 
 
  
-#' Main function that is executing and evaluating the moves
+#' Propose and evaluate a t-walk move of a given type
 #' @param case Type of Twalk move. Either "walk", "traverse", "hop" or "blow"
 #' @param Npar number of parameters
 #' @param FUN Log posterior density
 #' @param x parameter vector of chain 1
-#' @param Eval last evaluation of x
+#' @param Eval posterior values of x (log posterior, log likelihood, log prior)
 #' @param x2 parameter vector of chain 2
-#' @param Eval2 last evaluation of x2
+#' @param Eval2 posterior values of x2 (log posterior, log likelihood, log prior)
 #' @param at "traverse" move proposal parameter.
 #' @param aw "walk" move proposal parameter.
 #' @param pn1 Probability determining the number of parameters that are changed.
@@ -204,14 +204,14 @@ Twalksteps <- function(case, Npar, FUN, x,
 ################## Helper functions 
 ###############################################################
 
-#' Helper function for sum of x*x
+#' Sum of squares of a vector
 #' @param x vector of values
-#' @return sum(x^2)
+#' @return The sum of the squared elements of x.
 #' @keywords internal
 sumSquare <- function(x){return(sum(x*x))}
 
  
-#' Helper function to create proposal
+#' Generate the proposal of a t-walk move
 #' @param case  Type of Twalk move. Either "walk", "traverse", "hop" or "blow"
 #' @param Npar number of parameters
 #' @param pn1 Probability determining the number of parameters that are changed.
@@ -262,7 +262,7 @@ propFun <- function(case, Npar, pn1, x, x2, beta = NULL, aw = NULL){
 }
 
  
-#' Helper function for calculating beta
+#' Draw the step factor beta of the t-walk traverse move
 #' @param at "traverse" move proposal parameter.
 #' @keywords internal
 betaFun <- function(at)
@@ -272,7 +272,7 @@ betaFun <- function(at)
 }
 
  
-#' Helper function for blow and hop moves
+#' Negative log proposal density of the t-walk blow and hop moves
 #' @param case  Type of Twalk move. Either "hop" or "blow"
 #' @param npSel number of parameters that are changed.
 #' @param pSel vector containing information about which parameters are changed.

@@ -1,4 +1,4 @@
-#' Factory to generate a parallel executor of an existing function
+#' Evaluate a function for a matrix of parameter vectors, optionally in parallel
 #' 
 #' @description Turns a function of one parameter vector into a function that evaluates a matrix of parameter vectors (one per row), either serially or in parallel on an R socket cluster. \code{\link{createLikelihood}} and \code{\link{createBayesianSetup}} use it for parallel = TRUE, "auto" or a number of cores.
 #' 
@@ -17,7 +17,7 @@
 #' @return A list with the elements parallelFun, a function(parMat, ...) that evaluates fun for each row of the matrix parMat (further arguments are passed to fun) and returns a vector with one value per row, or a matrix with one row per parameter vector if fun returns several values; and cl, the cluster (an object of class cluster; a character string without cluster). Stop the cluster with parallel::stopCluster(cl), or with \code{\link{stopParallel}} for a BayesianSetup.
 #' 
 #' @note Can be used to make functions compatible with the package sensitivity, which evaluates a matrix of parameter vectors.
-#' @seealso \code{\link{createLikelihood}}, \code{\link{createBayesianSetup}}
+#' @family BayesianSetup
 #' 
 #' @author Florian Hartig
 #' @example /inst/examples/generateParallelExecuter.R

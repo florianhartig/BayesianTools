@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotCorrelationDensity.r
 \name{correlationPlot}
 \alias{correlationPlot}
-\title{Flexible function to create correlation density plots}
+\title{Plot pairwise correlations and densities of parameter samples}
 \usage{
 correlationPlot(
   mat,
@@ -16,7 +16,7 @@ correlationPlot(
 )
 }
 \arguments{
-\item{mat}{object of class "bayesianOutput" or a matrix or data frame of variables}
+\item{mat}{sampler output (bayesianOutput), or a matrix or data frame with samples as rows and parameters as columns}
 
 \item{density}{type of plot: "smooth" (default, smoothed pairwise densities), "corellipseCor" (correlation ellipses below the diagonal), "ellipse" (an ellipse plot of the correlation matrix only), or FALSE (correlation coefficients on both sides)}
 
@@ -32,6 +32,9 @@ correlationPlot(
 
 \item{...}{additional parameters to pass on to the \code{\link{getSample}}, for example parametersOnly = F, or start = 1000. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
+\value{
+No return value, called for side effects.
+}
 \description{
 Plots a matrix of pairwise plots of a posterior sample: the marginal histogram of each parameter on the diagonal, the pairwise sample densities below it and the correlation coefficients above it, to show correlations between parameters.
 }
@@ -39,11 +42,10 @@ Plots a matrix of pairwise plots of a posterior sample: the marginal histogram o
 ## Generate a test likelihood function. 
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 
-## Create a BayesianSetup object from the likelihood 
-## is the recommended way of using the runMCMC() function.
+## Create a BayesianSetup object from the likelihood
 bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
 
-## Finally we can run the sampler and have a look
+## Run the sampler
 settings = list(iterations = 1000)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
@@ -67,9 +69,14 @@ The code for the correlation density plot originates from Hartig, F.; Dislich, C
 }
 \seealso{
 \code{\link{marginalPlot}} \cr
-\code{\link{plotTimeSeries}} \cr
 \code{\link{tracePlot}} \cr
+
+Other plots:
+\code{\link[=getPanels]{getPanels()}},
+\code{\link[=marginalPlot]{marginalPlot()}},
+\code{\link[=plotSensitivity]{plotSensitivity()}}
 }
 \author{
 Florian Hartig
 }
+\concept{plots}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/marginalLikelihood.R
 \name{marginalLikelihood}
 \alias{marginalLikelihood}
-\title{Calculates the marginal likelihood from a set of MCMC samples}
+\title{Estimate the log marginal likelihood of a model}
 \usage{
 marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 }
@@ -95,8 +95,9 @@ M2 = marginalLikelihood(out2, start = 1000)
 
 exp(M1$ln.ML - M2$ln.ML)
 
-# BF > 1 means the evidence is in favor of M1. See Kass, R. E. & Raftery, A. E. 
-# (1995) Bayes Factors. J. Am. Stat. Assoc., Amer Statist Assn, 90, 773-795.
+# BF > 1 means the evidence is in favor of M1. See Kass, R. E. & Raftery, A. E.
+# (1995) Bayes factors. Journal of the American Statistical Association, 90,
+# 773-795. https://doi.org/10.1080/01621459.1995.10476572
 
 ### Calculating Posterior weights
 
@@ -199,6 +200,7 @@ exp(M1$ln.ML - M2$ln.ML)
 
 }
 
+\donttest{
 ############################################################
 ### Performance comparison ### 
 
@@ -239,8 +241,7 @@ marginalLikelihood(out)$ln.ML - theory
 marginalLikelihood(out, method = "Prior", numSamples =  500)$ln.ML - theory
 marginalLikelihood(out, method = "HM", numSamples =  500)$ln.ML - theory
 marginalLikelihood(out, method = "Bridge", numSamples =  500)$ln.ML - theory
-
-
+}
 }
 \references{
 Chib, S. & Jeliazkov, I. (2001). Marginal likelihood from the Metropolis-Hastings output. Journal of the American Statistical Association, 96, 270-281. \doi{10.1198/016214501750332848}
@@ -250,8 +251,14 @@ Dormann, C. F., Calabrese, J. M., Guillera-Arroita, G., et al. (2018). Model ave
 Gelman, A., Hwang, J. & Vehtari, A. (2014). Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016. \doi{10.1007/s11222-013-9416-2}
 }
 \seealso{
-\code{\link{WAIC}}, \code{\link{DIC}}, \code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})
+\code{\link{MAP}}; \code{\link{smcSampler}} estimates the marginal likelihood during the run (\code{info$logZ})
+
+Other model comparison:
+\code{\link[=DIC]{DIC()}},
+\code{\link[=WAIC]{WAIC()}},
+\code{\link[=bridgesample]{bridgesample()}}
 }
 \author{
 Florian Hartig
 }
+\concept{model comparison}

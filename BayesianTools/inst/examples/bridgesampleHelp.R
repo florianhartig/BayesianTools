@@ -19,7 +19,8 @@ out <- runMCMC(bayesianSetup = setup,
                settings = list(iterations = 1000),
                sampler = "DEzs")
 
-# sample from MCMC output, discarding the first 25% of each chain as burn-in
+# posterior sample from the three chains (334 rows each), discarding the first
+# 84 rows (25%) of each chain as burn-in
 sample <- getSample(out$chain, start = 85, numSamples = 500)
 
 # use bridge sampling to get marginal likelihood

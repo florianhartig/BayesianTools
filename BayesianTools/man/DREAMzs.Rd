@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcDREAMzs.R
 \name{DREAMzs}
 \alias{DREAMzs}
-\title{DREAMzs}
+\title{DREAMzs sampler: DREAM with sampling from past states and snooker update}
 \usage{
 DREAMzs(
   bayesianSetup,
@@ -17,7 +17,7 @@ DREAMzs(
 
 \item{settings}{list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DREAMzs")}
 
-\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.}
+\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.}
 
 \item{nCR}{number of crossover values CR = 1/nCR, 2/nCR, ..., 1. In each proposal, a chain changes each parameter with probability CR (at least one parameter). If nCR = 1, all parameters are updated jointly.}
 
@@ -51,9 +51,9 @@ DREAMzs(
 
 \item{startValue}{either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress bar is updated}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100.}
 
-\item{message}{logical, determines whether the sampler's progress should be printed}
+\item{message}{logical, determines whether the sampler's progress should be printed. Default TRUE.}
 }
 \value{
 A list with the elements chains (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), Z (the Z matrix), pCR (the crossover probabilities) and generationsDone. \code{\link{runMCMC}} with sampler = "DREAMzs" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
@@ -161,7 +161,21 @@ ter Braak, C. J. F. & Vrugt, J. A. (2008). Differential Evolution Markov Chain w
 }
 \seealso{
 \code{\link{DREAM}}, \code{\link{DEzs}}, \code{\link{runMCMC}}
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Stefan Paul
 }
+\concept{samplers}

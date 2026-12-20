@@ -242,6 +242,8 @@ runParallel<- function(parList){
 }
 
 runParallel(c(1,2))
+
+stopCluster(cl)
 ```
 
 You could use this principle to build your own parallelized likelihood. However, something very similar to the previous loop is automated in `BayesianTools`. You can create a parallel model evaluation function directly with the `generateParallelExecuter` function, or alternatively directly in the `createBayesianSetup` function.

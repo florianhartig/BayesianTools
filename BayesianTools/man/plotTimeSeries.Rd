@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotTimeSeries.R
 \name{plotTimeSeries}
 \alias{plotTimeSeries}
-\title{Plots a time series, with the option to include confidence and prediction band}
+\title{Plot observed and predicted values of a time series with credible and prediction bands}
 \usage{
 plotTimeSeries(
   observed = NULL,
@@ -32,6 +32,9 @@ plotTimeSeries(
 
 \item{...}{further arguments passed to \code{\link[graphics]{plot}}}
 }
+\value{
+No return value, called for side effects.
+}
 \description{
 Plots observed values (points) and predicted values (line) of a time series, optionally with bands for the credible interval of the predictions and for the prediction interval, as calculated by getPredictiveIntervals().
 }
@@ -55,8 +58,15 @@ par(mfrow=c(1,1))
 
 }
 \seealso{
-\code{\link{plotTimeSeriesResults}}, \code{\link{plotTimeSeriesResiduals}}, \code{\link{getPredictiveIntervals}}
+Other predictions:
+\code{\link[=GOF]{GOF()}},
+\code{\link[=getCredibleIntervals]{getCredibleIntervals()}},
+\code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}},
+\code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}},
+\code{\link[=plotTimeSeriesResiduals]{plotTimeSeriesResiduals()}},
+\code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}
 }
 \author{
 Florian Hartig
 }
+\concept{predictions}

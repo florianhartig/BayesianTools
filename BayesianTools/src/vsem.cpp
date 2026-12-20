@@ -4,11 +4,14 @@
 using namespace Rcpp;
 
 
-//' C++ version of the VSEM model
+//' Internal C++ implementation of the VSEM model
 //' @description Internal C++ implementation used by \code{\link{VSEM}}; call \code{VSEM()} instead.
 //' @param par parameter vector
 //' @param PAR 	Photosynthetically active radiation (PAR) MJ /m2 /day
 //' @return numeric matrix without column names, one row per day; the columns are NEE, Cv, Cs and Cr (named by VSEM())
+//' @examples
+//' vsemC(VSEMgetDefaults()$best, VSEMcreatePAR(1:5))
+//' @seealso \code{\link{VSEM}}
 //' @keywords internal
 //' @export
 // [[Rcpp::export]]

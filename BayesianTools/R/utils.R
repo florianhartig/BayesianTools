@@ -69,14 +69,21 @@ metropolisRatio <- function(LP2, LP1, tempering = 1){
 } 
 
 
-#' getPanels
+#' Calculate a grid layout for a number of plot panels
 #' 
 #' @description Calculates the number of rows and columns of a nearly square grid of plot panels that holds a given number of panels, for use in par(mfrow = ...).
 #' 
 #' @author Florian Hartig
 #' @param x the desired number of panels
 #' @return a vector c(rows, columns), e.g. c(2, 3) for 5 panels
-#' @examples getPanels(5)
+#' @seealso \code{\link[graphics]{par}}
+#' @family plots
+#' @examples
+#' getPanels(5)
+#' 
+#' oldPar <- par(mfrow = getPanels(5))
+#' for (i in 1:5) plot(rnorm(10), main = i)
+#' par(oldPar)
 #' @export
 getPanels <- function(x){
   if (x <= 0) stop("number can't be < 1")

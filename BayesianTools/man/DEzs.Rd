@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcDEzs.R
 \name{DEzs}
 \alias{DEzs}
-\title{Differential-Evolution MCMC zs}
+\title{Differential-evolution MCMC with sampling from past states and snooker update}
 \usage{
 DEzs(
   bayesianSetup,
@@ -24,7 +24,7 @@ DEzs(
 
 \item{zUpdateFrequency}{number of generations after which the current population is added to Z (also during the burn-in)}
 
-\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.}
+\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.}
 
 \item{pSnooker}{probability of a snooker update instead of a normal DE proposal}
 
@@ -46,7 +46,7 @@ DEzs(
 
 \item{blockUpdate}{list determining whether parameters should be updated in blocks. For possible settings see the section on block updates.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress bar is updated}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains}
 
 \item{message}{logical, specifies whether to print the progress of the sampler.}
 }
@@ -146,7 +146,21 @@ ter Braak, C. J. F. & Vrugt, J. A. (2008). Differential Evolution Markov Chain w
 }
 \seealso{
 \code{\link{DE}}, \code{\link{DREAMzs}}, \code{\link{runMCMC}}
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=smcSampler]{smcSampler()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Francesco Minunno and Stefan Paul
 }
+\concept{samplers}

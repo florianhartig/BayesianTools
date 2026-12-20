@@ -2,7 +2,7 @@
 % Please edit documentation in R/classPosterior.R
 \name{createPosterior}
 \alias{createPosterior}
-\title{Creates a standardized posterior class}
+\title{Combine a prior and a likelihood into a posterior object}
 \usage{
 createPosterior(prior, likelihood)
 }
@@ -12,7 +12,7 @@ createPosterior(prior, likelihood)
 \item{likelihood}{an object of class likelihood, see \code{\link{createLikelihood}}}
 }
 \value{
-An object of class posterior: a list with the function density(x, returnAll = FALSE), which returns the log posterior for a vector or matrix of parameters; with returnAll = TRUE, also the log likelihood and log prior.
+An object of class posterior: a list with the function density(x, returnAll = FALSE), which returns the log posterior for a vector or matrix of parameters; with returnAll = TRUE, also the log likelihood and log prior (a vector of three values, or a matrix with the columns posterior, likelihood and prior).
 }
 \description{
 Creates a posterior object that combines a prior and a likelihood object into the log posterior density (log prior plus log likelihood) for a parameter vector or matrix. The likelihood is evaluated only where the prior is not zero.
@@ -20,6 +20,28 @@ Creates a posterior object that combines a prior and a likelihood object into th
 \details{
 Function is internally used in \code{\link{createBayesianSetup}} to create a standardized posterior class.
 }
+\examples{
+prior <- createUniformPrior(lower = c(-5, -5), upper = c(5, 5))
+likelihood <- createLikelihood(function(x) sum(dnorm(x, log = TRUE)))
+posterior <- createPosterior(prior, likelihood)
+posterior$density(c(0, 0))
+# one parameter vector per row; the second is outside the prior
+posterior$density(rbind(c(0, 0), c(1, 6)), returnAll = TRUE)
+}
+\seealso{
+\code{\link{createBayesianSetup}}, which creates the posterior and is the usual way to obtain one
+
+Other BayesianSetup:
+\code{\link[=checkBayesianSetup]{checkBayesianSetup()}},
+\code{\link[=createBayesianSetup]{createBayesianSetup()}},
+\code{\link[=createLikelihood]{createLikelihood()}},
+\code{\link[=fixParameters]{fixParameters()}},
+\code{\link[=generateParallelExecuter]{generateParallelExecuter()}},
+\code{\link[=likelihoodAR1]{likelihoodAR1()}},
+\code{\link[=likelihoodIidNormal]{likelihoodIidNormal()}},
+\code{\link[=stopParallel]{stopParallel()}}
+}
 \author{
 Florian Hartig
 }
+\concept{BayesianSetup}

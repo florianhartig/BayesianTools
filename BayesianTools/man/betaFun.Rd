@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcTwalk_helperFunctions.R
 \name{betaFun}
 \alias{betaFun}
-\title{Helper function for calculating beta}
+\title{Draw the step factor beta of the t-walk traverse move}
 \usage{
 betaFun(at)
 }
@@ -10,6 +10,6 @@ betaFun(at)
 \item{at}{"traverse" move proposal parameter.}
 }
 \description{
-Helper function for calculating beta
+Draw the step factor beta of the t-walk traverse move
 }
 \keyword{internal}

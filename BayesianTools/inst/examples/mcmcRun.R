@@ -7,11 +7,11 @@ bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper
 ## Run the sampler: DEzs, with 3 independent runs (nrChains), so that
 ## convergence can be checked. For the settings of a sampler, see its help
 ## or run applySettingsDefault(sampler = "DEzs")
-settings <- list(iterations = 3000, nrChains = 3, message = FALSE)
+settings <- list(iterations = 2000, nrChains = 3, message = FALSE)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
 ## Check convergence: trace plots and Gelman-Rubin diagnostics
-## (psrf values close to 1, e.g. < 1.05, see ?gelmanDiagnostics)
+## (psrf values close to 1, see ?gelmanDiagnostics)
 tracePlot(out)
 gelmanDiagnostics(out, plot = TRUE)
 

@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcDREAM_helperFunctions.R
 \name{generateCRvalues}
 \alias{generateCRvalues}
-\title{Generates matrix of CR values based on pCR}
+\title{Draw the crossover values of the chains in DREAM and DREAMzs}
 \usage{
 generateCRvalues(pCR, settings, Npop)
 }

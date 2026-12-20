@@ -2,7 +2,7 @@
 % Please edit documentation in R/SMC.R
 \name{smcSampler}
 \alias{smcSampler}
-\title{SMC sampler}
+\title{Sample the posterior with a Sequential Monte Carlo (SMC) sampler}
 \usage{
 smcSampler(
   bayesianSetup,
@@ -192,7 +192,21 @@ ter Braak, C. J. F., & Vrugt, J. A. (2008). Differential Evolution Markov Chain 
 }
 \seealso{
 \code{\link{runMCMC}} to run the sampler with a settings list, \code{\link{getSampleDistance}}, \code{\link{createPriorDensity}} to use the posterior as prior of a further calibration, \code{\link{createSmcSamplerList}}
+
+Other samplers:
+\code{\link[=DE]{DE()}},
+\code{\link[=DEzs]{DEzs()}},
+\code{\link[=DREAM]{DREAM()}},
+\code{\link[=DREAMzs]{DREAMzs()}},
+\code{\link[=Metropolis]{Metropolis()}},
+\code{\link[=Twalk]{Twalk()}},
+\code{\link[=applySettingsDefault]{applySettingsDefault()}},
+\code{\link[=createProposalGenerator]{createProposalGenerator()}},
+\code{\link[=getPossibleSamplerTypes]{getPossibleSamplerTypes()}},
+\code{\link[=runMCMC]{runMCMC()}},
+\code{\link[=updateProposalGenerator]{updateProposalGenerator()}}
 }
 \author{
 Florian Hartig, Matthias Speich
 }
+\concept{samplers}

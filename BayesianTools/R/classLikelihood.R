@@ -1,4 +1,4 @@
-#' Creates a standardized likelihood class
+#' Create a likelihood object from a log likelihood function
 #' @description Creates a likelihood object from a log likelihood function. The object evaluates the function for a parameter vector or a matrix of parameter vectors, catches errors and NA, NaN or +Inf values (see Details), and can evaluate a matrix in parallel; createBayesianSetup() combines it with a prior.
 #' 
 #' @author Florian Hartig
@@ -9,10 +9,9 @@
 #' @param parallel parallelization option, as in \code{\link{createBayesianSetup}}: FALSE, TRUE or "auto", a number of workers, or "external". With "external" and sum = FALSE, the likelihood must return a matrix with one row per observation and one column per parameter vector, as the other options do (see \code{\link{WAIC}}).
 #' 
 #' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
-#' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum) and parNames.
+#' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum), parNames and parallel (the parallel setting; TRUE for a cluster).
 #' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
-#' @seealso \code{\link{likelihoodIidNormal}} \cr
-#'          \code{\link{likelihoodAR1}} \cr
+#' @family BayesianSetup
 #' @example /inst/examples/createLikelihoodHelp.R
 #' @export
 createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplicates=T, 
@@ -92,14 +91,14 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #library(mvtnorm)
 #library(sparseMVN)
 
-#' Normal / Gaussian Likelihood function
+#' Log likelihood for independent normal errors
 #' @description Calculates the log likelihood of observed values given predicted values under independent normal errors with a common standard deviation, i.e. the sum of the normal log densities of the residuals. Missing observations are left out. A helper for writing likelihood functions, e.g. for createBayesianSetup().
 #' @author Florian Hartig
 #' @param predicted vector of predicted values
 #' @param observed vector of observed values
 #' @param sd standard deviation of the i.i.d. normal likelihood
 #' @return the log likelihood (a single value); -Inf if sd <= 0
-#' @seealso \code{\link{createBayesianSetup}}, \code{\link{likelihoodAR1}}
+#' @family BayesianSetup
 #' @examples
 #' predicted <- 1:10
 #' observed <- predicted + rnorm(10, sd = 0.5)
@@ -113,7 +112,7 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 
 # TODO - gibbs sample out the error terms 
 
-#' AR1 type likelihood function
+#' Log likelihood for first-order autoregressive (AR1) errors
 #' @description Calculates the exact log likelihood of observed values given predicted values when the residuals follow a stationary first-order autoregressive (AR1) process with normal innovations. A helper for writing likelihood functions for time series with autocorrelated errors.
 #' @author Florian Hartig
 #' @param predicted vector of predicted values
@@ -122,6 +121,8 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' @param a temporal correlation in the AR1 model
 #' @return the log likelihood (a single value); -Inf if sd <= 0 or |a| >= 1
 #' @note The AR1 model considers the residuals r = predicted - observed as the process: \cr r(t) = a r(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+#' @family BayesianSetup
+#' @seealso \code{\link{likelihoodIidNormal}} for independent errors, which gives the same value as a = 0
 #' @examples
 #' predicted <- 1:10
 #' observed <- predicted + rnorm(10, sd = 0.5)

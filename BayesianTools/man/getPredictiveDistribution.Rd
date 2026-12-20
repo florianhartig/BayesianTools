@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcConfidence.R
 \name{getPredictiveDistribution}
 \alias{getPredictiveDistribution}
-\title{Calculates predictive distribution based on the parameters}
+\title{Calculate model predictions for each vector of a parameter sample}
 \usage{
 getPredictiveDistribution(parMatrix, model, numSamples = 1000)
 }
@@ -22,10 +22,25 @@ Runs a model for each parameter vector of a (thinned) parameter sample, e.g. fro
 \details{
 If parMatrix has more than 2 * numSamples rows, numSamples evenly spaced rows are used. Otherwise, or if numSamples is NULL, FALSE or less than 1, all rows of parMatrix are used.
 }
+\examples{
+# linear model y = a * x + b, with a sample of the parameters (a, b)
+x <- 1:10
+model <- function(par) par[1] * x + par[2]
+parMatrix <- cbind(rnorm(500, 2, 0.1), rnorm(500, 1, 0.5))
+pred <- getPredictiveDistribution(parMatrix, model, numSamples = 100)
+dim(pred)
+getCredibleIntervals(pred)
+}
 \seealso{
-\code{\link{getPredictiveIntervals}} \cr
-\code{\link{getCredibleIntervals}} \cr
+Other predictions:
+\code{\link[=GOF]{GOF()}},
+\code{\link[=getCredibleIntervals]{getCredibleIntervals()}},
+\code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}},
+\code{\link[=plotTimeSeries]{plotTimeSeries()}},
+\code{\link[=plotTimeSeriesResiduals]{plotTimeSeriesResiduals()}},
+\code{\link[=plotTimeSeriesResults]{plotTimeSeriesResults()}}
 }
 \author{
 Florian Hartig
 }
+\concept{predictions}

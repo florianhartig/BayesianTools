@@ -1,12 +1,21 @@
-#' Creates a standardized posterior class
+#' Combine a prior and a likelihood into a posterior object
 #' @description Creates a posterior object that combines a prior and a likelihood object into the log posterior density (log prior plus log likelihood) for a parameter vector or matrix. The likelihood is evaluated only where the prior is not zero.
 #' @author Florian Hartig
 #' @param prior an object of class prior, see \code{\link{createPrior}}
 #' @param likelihood an object of class likelihood, see \code{\link{createLikelihood}}
-#' @return An object of class posterior: a list with the function density(x, returnAll = FALSE), which returns the log posterior for a vector or matrix of parameters; with returnAll = TRUE, also the log likelihood and log prior.
+#' @return An object of class posterior: a list with the function density(x, returnAll = FALSE), which returns the log posterior for a vector or matrix of parameters; with returnAll = TRUE, also the log likelihood and log prior (a vector of three values, or a matrix with the columns posterior, likelihood and prior).
 #' 
 #' @details Function is internally used in \code{\link{createBayesianSetup}} to create a standardized posterior class.
 #' 
+#' @family BayesianSetup
+#' @seealso \code{\link{createBayesianSetup}}, which creates the posterior and is the usual way to obtain one
+#' @examples
+#' prior <- createUniformPrior(lower = c(-5, -5), upper = c(5, 5))
+#' likelihood <- createLikelihood(function(x) sum(dnorm(x, log = TRUE)))
+#' posterior <- createPosterior(prior, likelihood)
+#' posterior$density(c(0, 0))
+#' # one parameter vector per row; the second is outside the prior
+#' posterior$density(rbind(c(0, 0), c(1, 6)), returnAll = TRUE)
 #' @export
 createPosterior <- function(prior, likelihood){
 

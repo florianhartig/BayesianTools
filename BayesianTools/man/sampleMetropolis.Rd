@@ -2,20 +2,43 @@
 % Please edit documentation in R/mcmcMetropolis.R
 \name{sampleMetropolis}
 \alias{sampleMetropolis}
-\title{Runs a Metropolis-type sampler for a number of iterations}
+\title{Run a sampler created by Metropolis() for further iterations}
 \usage{
 sampleMetropolis(mcmcSampler, iterations)
 }
 \arguments{
-\item{mcmcSampler}{an mcmcSampler}
+\item{mcmcSampler}{an mcmcSampler created by \code{\link{Metropolis}}, or the output of a previous call of this function}
 
 \item{iterations}{number of iterations to run}
 }
 \value{
-the mcmcSampler with the new samples added
+The mcmcSampler, with the recorded samples appended to its chain (a matrix) and the current state, the proposal generator (if adapted), iterationsDone, funEvals and acceptanceRate updated. Unlike the output of \code{\link{runMCMC}}, it contains no info element (runtime, burn-in).
 }
 \description{
 Runs an mcmcSampler created by \code{\link{Metropolis}} for the given number of iterations and appends the recorded samples to its chain. Called by \code{\link{runMCMC}}; see \code{\link{Metropolis}} for the algorithms and references.
+}
+\details{
+Usually not called directly: \code{\link{runMCMC}} calls it, and continues a run when given its output.
+}
+\examples{
+ll <- function(x) sum(dnorm(x, log = TRUE))
+setup <- createBayesianSetup(ll, lower = c(-10, -10), upper = c(10, 10))
+
+## Create the sampler (no sampling yet) and run it in two steps
+sampler <- Metropolis(setup, settings = list(optimize = FALSE, message = FALSE))
+sampler <- sampleMetropolis(sampler, iterations = 1000)
+sampler <- sampleMetropolis(sampler, iterations = 1000)
+dim(sampler$chain) # start value and 2000 samples
+sampler$acceptanceRate
+
+## The same with runMCMC, which adds the runtime and continues a run
+## when given its output
+out <- runMCMC(setup, sampler = "Metropolis",
+               settings = list(iterations = 1000, optimize = FALSE, message = FALSE))
+out <- runMCMC(out, settings = list(iterations = 1000))
+}
+\seealso{
+\code{\link{runMCMC}}, which also continues a run, \code{\link{Metropolis}}
 }
 \author{
 Florian Hartig

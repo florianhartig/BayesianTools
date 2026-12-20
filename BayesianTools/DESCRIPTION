@@ -27,7 +27,7 @@ Imports:
     stats,
     utils,
     graphics,
-    DHARMa,
+    DHARMa (>= 0.3.1),
     gap,
     bridgesampling
 Suggests:
@@ -40,7 +40,7 @@ Suggests:
     testthat
 LinkingTo: Rcpp
 Roxygen: list(markdown = TRUE)
-URL: https://github.com/florianhartig/BayesianTools, https://florianhartig.github.io/BayesianTools/
+URL: https://florianhartig.github.io/BayesianTools/, https://github.com/florianhartig/BayesianTools
 BugReports: https://github.com/florianhartig/BayesianTools/issues
 VignetteBuilder: knitr
 Encoding: UTF-8

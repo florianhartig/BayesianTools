@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcTwalk_helperFunctions.R
 \name{sumSquare}
 \alias{sumSquare}
-\title{Helper function for sum of x*x}
+\title{Sum of squares of a vector}
 \usage{
 sumSquare(x)
 }
@@ -10,9 +10,9 @@ sumSquare(x)
 \item{x}{vector of values}
 }
 \value{
-sum(x^2)
+The sum of the squared elements of x.
 }
 \description{
-Helper function for sum of x*x
+Sum of squares of a vector
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/VSEM.R
 \name{VSEMcreateLikelihood}
 \alias{VSEMcreateLikelihood}
-\title{Create an example dataset, and from that a likelihood or posterior for the VSEM model}
+\title{Simulate a VSEM dataset and create a likelihood or BayesianSetup for it}
 \usage{
 VSEMcreateLikelihood(likelihoodOnly = F, plot = F, selection = c(1:6, 12))
 }
@@ -22,9 +22,22 @@ Simulates an example dataset with the \code{\link{VSEM}} model: model outputs fo
 \details{
 The parameters are the 11 parameters and initial states of \code{\link{VSEM}} (see \code{\link{VSEMgetDefaults}}) and, as parameter 12, error-sd: the standard deviation of the observation error relative to the absolute model output (default 0.1, prior limits 0.001 and 0.5). The likelihood compares the first three outputs (NEE, Cv, Cs) with the simulated observations. The default selection c(1:6, 12) calibrates KEXT, LAR, LUE, GAMMA, tauV, tauS and error-sd. The data are random, so each call creates a different dataset; use set.seed() for reproducible results.
 }
+\examples{
+set.seed(1)
+bayesianSetup <- VSEMcreateLikelihood(plot = TRUE)
+bayesianSetup$likelihood$density(bayesianSetup$prior$best)
+
+# log likelihood function only, here for all 12 parameters
+likelihood <- VSEMcreateLikelihood(likelihoodOnly = TRUE, selection = 1:12)
+likelihood(c(VSEMgetDefaults()$best, 0.1))
+}
 \seealso{
-\code{\link{VSEM}}
+Other VSEM:
+\code{\link[=VSEM]{VSEM()}},
+\code{\link[=VSEMcreatePAR]{VSEMcreatePAR()}},
+\code{\link[=VSEMgetDefaults]{VSEMgetDefaults()}}
 }
 \author{
 Florian Hartig
 }
+\concept{VSEM}

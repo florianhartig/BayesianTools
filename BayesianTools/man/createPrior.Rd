@@ -2,7 +2,7 @@
 % Please edit documentation in R/classPrior.R
 \name{createPrior}
 \alias{createPrior}
-\title{Creates a user-defined prior class}
+\title{Create a prior from a log density, a sampler and bounds}
 \usage{
 createPrior(
   density = NULL,
@@ -106,13 +106,16 @@ newPrior = createPriorDensity(out, method = "multivariate",
                               upper = c(10,20), best = NULL, scaling = 0.5)
 }
 \seealso{
-\code{\link{createPriorDensity}} \cr
-\code{\link{createBetaPrior}} \cr
-\code{\link{createUniformPrior}} \cr
-\code{\link{createTruncatedNormalPrior}}\cr
-\code{\link{createBayesianSetup}}\cr
+\code{\link{createBayesianSetup}} to combine the prior with a likelihood \cr
 \code{\link{print.prior}}\cr
+
+Other priors:
+\code{\link[=createBetaPrior]{createBetaPrior()}},
+\code{\link[=createPriorDensity]{createPriorDensity()}},
+\code{\link[=createTruncatedNormalPrior]{createTruncatedNormalPrior()}},
+\code{\link[=createUniformPrior]{createUniformPrior()}}
 }
 \author{
 Florian Hartig
 }
+\concept{priors}

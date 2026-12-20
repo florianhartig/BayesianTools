@@ -1,20 +1,23 @@
-#' One-factor-at-a-time sensitivity plot
+#' Plot a one-factor-at-a-time sensitivity analysis of the posterior
 #' 
-#' @description Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (between lower and upper) while the others are kept at their "best" values, and the response is plotted and returned.
+#' @description Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (20 evenly spaced values between lower and upper) while the others are kept at their best values (argument best of the prior), and the log posterior is plotted (a vertical line marks the best value) and returned.
 #' 
 #' @author Florian Hartig
 #' @param bayesianSetup An object of class BayesianSetup
-#' @param selection indices of selected parameters
-#' @param equalScale logical, if TRUE - y axis of all plots will have the same scale
+#' @param selection indices of selected parameters (default: all)
+#' @param equalScale logical; if TRUE, the y axes of all panels have the same scale
 #' @note This function can also be used for sensitivity analysis of an arbitrary output - just create a BayesianSetup with this output. 
-#' @details Per default, the scale of the y axis is the same for all plots. Often, this creates problems, as one parameter is far more sensitive than another. In this case, we will see a plot like the following:
+#' @details By default, the y axes of all panels have the same scale. If one parameter is far more sensitive than the others, its range then hides the response to the others:
 #' 
-#' \figure{plotSensitivity-ScaleDontMatch.png}{Log posterior along each parameter, same y scale for all panels: one sensitive parameter hides the others}
+#' \figure{plotSensitivity-ScaleDontMatch.png}{Log posterior along each parameter with the same y scale for all panels; the response of a very sensitive parameter hides the response to the other parameters.}
 #' 
-#' This issue can be resolved by setting equalScale = FALSE. In this case, the y axis will have different scales, resulting in the following plot:
+#' With equalScale = FALSE, each panel has its own y scale:
 #' 
-#' \figure{plotSensitivity-ScaleFalse.png}{Log posterior along each parameter, separate y scale per panel}
+#' \figure{plotSensitivity-ScaleFalse.png}{Log posterior along each parameter with a separate y scale per panel; the response to each parameter is visible.}
 #' 
+#' @return A list with one data frame per selected parameter (named by the parameter names), with columns par (parameter values) and resp (log posterior), and an element reference with the best values of the selected parameters.
+#' @seealso \code{\link{createBayesianSetup}}
+#' @family plots
 #' @example /inst/examples/plotSensitivityHelp.R
 #' @export
 plotSensitivity <- function(bayesianSetup, selection = NULL, equalScale = TRUE){

@@ -2,7 +2,7 @@
 % Please edit documentation in R/codaFunctions.R
 \name{convertCoda}
 \alias{convertCoda}
-\title{Convert coda::mcmc objects to BayesianTools::mcmcSampler}
+\title{Convert a coda mcmc or mcmc.list object into an mcmcSampler}
 \usage{
 convertCoda(sampler, names = NULL, info = NULL, likelihood = NULL)
 }
@@ -34,3 +34,18 @@ out <- convertCoda(chains, names = c("a", "b"))
 class(out)
 tracePlot(out)
 }
+\seealso{
+\code{\link{getSample}} with coda = TRUE for the conversion in the other direction
+
+Other sampler output:
+\code{\link[=MAP]{MAP()}},
+\code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}},
+\code{\link[=createSmcSamplerList]{createSmcSamplerList()}},
+\code{\link[=getSample]{getSample()}},
+\code{\link[=getVolume]{getVolume()}},
+\code{\link[=mergeChains]{mergeChains()}},
+\code{\link[=plot.mcmcSampler]{plot.mcmcSampler()}},
+\code{\link[=print.mcmcSampler]{print.mcmcSampler()}},
+\code{\link[=summary.mcmcSampler]{summary.mcmcSampler()}}
+}
+\concept{sampler output}

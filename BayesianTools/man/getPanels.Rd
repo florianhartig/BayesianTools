@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{getPanels}
 \alias{getPanels}
-\title{getPanels}
+\title{Calculate a grid layout for a number of plot panels}
 \usage{
 getPanels(x)
 }
@@ -17,7 +17,20 @@ Calculates the number of rows and columns of a nearly square grid of plot panels
 }
 \examples{
 getPanels(5)
+
+oldPar <- par(mfrow = getPanels(5))
+for (i in 1:5) plot(rnorm(10), main = i)
+par(oldPar)
+}
+\seealso{
+\code{\link[graphics]{par}}
+
+Other plots:
+\code{\link[=correlationPlot]{correlationPlot()}},
+\code{\link[=marginalPlot]{marginalPlot()}},
+\code{\link[=plotSensitivity]{plotSensitivity()}}
 }
 \author{
 Florian Hartig
 }
+\concept{plots}

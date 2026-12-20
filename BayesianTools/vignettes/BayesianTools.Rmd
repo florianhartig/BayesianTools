@@ -164,7 +164,7 @@ knitr::include_graphics("../man/figures/gelmanDiagnostics.png")
 gelmanDiagnostics(out, plot = T, start = 100)
 ```
 
-Usually, a value \< 1.05 for each parameter and an mpsrf \< 1.1 or 1.2 are considered sufficient for convergence.
+Values close to 1 for each parameter and for the mpsrf suggest convergence; see `?gelmanDiagnostics` for thresholds.
 
 ## Summarize the outputs
 
@@ -292,6 +292,9 @@ settings = list(iterations = 100, nrChains = 1, startValue = bayesianSetup$prior
 
 ## runMCMC
 out <- runMCMC(bayesianSetup, settings = settings, sampler = "DEzs")
+
+## stop the cluster when done
+parallel::stopCluster(cl)
 ```
 
 In another case, the model itself runs in parallel, e.g. it distributes its own calculations to a cluster. Start your cluster and export your model, the required libraries, and dlls. The likelihood then evaluates one parameter vector at a time, so keep the default `parallel = FALSE` in `createBayesianSetup()`: BT passes single parameter vectors to the likelihood, and the parallelization happens within the model.
@@ -316,6 +319,8 @@ settings = list(iterations = 100, nrChains = 1)
 ## runMCMC
 out <- runMCMC(bayesianSetup, settings = settings)
 
+## stop the cluster when done
+parallel::stopCluster(cl)
 ```
 
 In the last case, you can parallelize over whole chain calculations. However, the likelihood itself is not parallelized. Each chain is run on one core, and the likelihood is calculated on that core.
@@ -338,6 +343,9 @@ out <- parallel::parLapply(cl, 1:n, fun = function(X, bayesianSetup, settings) r
 
 ## Combine the chains
 out <- createMcmcSamplerList(out)
+
+## stop the cluster when done
+parallel::stopCluster(cl)
 ```
 
 **Note: Even though parallelization can significantly reduce the computation time, it is not always useful because of the so-called communication overhead (computational time for distributing and retrieving information from the parallel cores). For models with low computational cost, this procedure may take more time than the actual evaluation of the likelihood. If in doubt, do a small run-time comparison before starting your large sampling.**

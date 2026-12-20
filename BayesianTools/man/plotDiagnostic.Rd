@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotDiagnostic.R
 \name{plotDiagnostic}
 \alias{plotDiagnostic}
-\title{Diagnostic Plot}
+\title{Plot DIC, WAIC, PSRF and cumulative quantiles against the number of iterations}
 \usage{
 plotDiagnostic(
   out,
@@ -38,6 +38,9 @@ plotDiagnostic(
 
 \item{...}{parameters to give to getSample}
 }
+\value{
+No return value, called for side effects.
+}
 \description{
 Plots DIC, WAIC (WAIC1), mPSRF and PSRF (with upper C.I.) against the number of iterations used, and cumulative quantiles of the parameters. DIC and WAIC are plotted separately for each sampler of an mcmcSamplerList, the cumulative quantiles for each chain, including internal chains.
 }
@@ -45,19 +48,26 @@ Plots DIC, WAIC (WAIC1), mPSRF and PSRF (with upper C.I.) against the number of 
 The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
 }
 \examples{
-\dontrun{
-  
-  # Create bayesian setup with  
-  bayesianSetup <- createBayesianSetup(likelihood = testDensityNormal, 
-                                       prior = createUniformPrior(lower = -10,
-                                                                  upper = 10))
-  # running MCMC
-  out = runMCMC(bayesianSetup = bayesianSetup)
-  
-  # diagnostic plots
-  plotDiagnostic(out)
+\donttest{
+# DEzs run with 3 internal chains, so that PSRF can be calculated
+bayesianSetup <- createBayesianSetup(likelihood = testDensityNormal, 
+                                     prior = createUniformPrior(lower = rep(-10, 2),
+                                                                upper = rep(10, 2)))
+out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs",
+               settings = list(iterations = 3000, message = FALSE))
+
+# diagnostic plots
+plotDiagnostic(out)
 }
+}
+\seealso{
+Other diagnostics:
+\code{\link[=calibrationTest]{calibrationTest()}},
+\code{\link[=gelmanDiagnostics]{gelmanDiagnostics()}},
+\code{\link[=getSampleDistance]{getSampleDistance()}},
+\code{\link[=tracePlot]{tracePlot()}}
 }
 \author{
 Maximilian Pichler
 }
+\concept{diagnostics}

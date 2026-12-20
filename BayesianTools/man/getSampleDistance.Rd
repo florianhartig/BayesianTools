@@ -56,7 +56,14 @@ Speich, M., Dormann, C. F., & Hartig, F. (2021). Sequential Monte-Carlo algorith
 }
 \seealso{
 \code{\link{smcSampler}}, whose argument diagnostics can use this function to follow a run
+
+Other diagnostics:
+\code{\link[=calibrationTest]{calibrationTest()}},
+\code{\link[=gelmanDiagnostics]{gelmanDiagnostics()}},
+\code{\link[=plotDiagnostic]{plotDiagnostic()}},
+\code{\link[=tracePlot]{tracePlot()}}
 }
 \author{
 Florian Hartig
 }
+\concept{diagnostics}

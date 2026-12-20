@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcRun.R
 \name{setupStartProposal}
 \alias{setupStartProposal}
-\title{Help function to find start values and proposalGenerator settings}
+\title{Start value and proposal generator of the Metropolis sampler}
 \usage{
 setupStartProposal(proposalGenerator = NULL, bayesianSetup, settings)
 }

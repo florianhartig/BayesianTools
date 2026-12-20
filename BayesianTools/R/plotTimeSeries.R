@@ -1,4 +1,4 @@
-#' Plots a time series, with the option to include confidence and prediction band
+#' Plot observed and predicted values of a time series with credible and prediction bands
 #' @description Plots observed values (points) and predicted values (line) of a time series, optionally with bands for the credible interval of the predictions and for the prediction interval, as calculated by getPredictiveIntervals().
 #' @author Florian Hartig
 #' @param x optional values for x axis (time)
@@ -10,7 +10,8 @@
 #' @param ylab a title for the y axis
 #' @param ... further arguments passed to \code{\link[graphics]{plot}}
 #' @details Values for confidence and prediction bands can be generated with \code{\link{getPredictiveIntervals}}. For a more elaborate version of this plot, see \code{\link{plotTimeSeriesResults}}
-#' @seealso \code{\link{plotTimeSeriesResults}}, \code{\link{plotTimeSeriesResiduals}}, \code{\link{getPredictiveIntervals}}
+#' @return No return value, called for side effects.
+#' @family predictions
 #' @example /inst/examples/plotTimeSeriesHelp.R
 #' @export
 plotTimeSeries <- function(observed = NULL, predicted = NULL, x = NULL, confidenceBand = NULL, predictionBand = NULL, xlab = "Time", ylab = "Observed / predicted values", ...){
@@ -36,12 +37,14 @@ plotTimeSeries <- function(observed = NULL, predicted = NULL, x = NULL, confiden
 
 
 
-#' Plots residuals of a time series
+#' Bar plot of the residuals of a time series
 #' @description Plots the residuals of a time series as a bar plot, one bar per time step.
 #' @author Florian Hartig
 #' @param residuals vector of residuals
 #' @param x optional values for x axis (time); default: names(residuals)
 #' @param main title of the plot
+#' @return Invisibly, the midpoints of the bars, as returned by \code{\link[graphics]{barplot}}.
+#' @family predictions
 #' @examples plotTimeSeriesResiduals(rnorm(20))
 #' @export
 plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
@@ -51,7 +54,7 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 }
 
 
-#' Creates a time series plot typical for an MCMC / SMC fit
+#' Plot predictions of a fitted time series model against the observations
 #' @description Plots the observed time series against the model predictions of a posterior (or prior) sample, with the credible band of the predictions and, if an error function is given, the prediction band. With an error function, it also plots residual checks based on simulated residuals (QQ plot, residuals against predictions and against time, using DHARMa).
 #' @author Florian Hartig
 #' @param sampler either a) a matrix of parameter samples, b) MCMC output (mcmcSampler or mcmcSamplerList, or coda mcmc / mcmc.list), or c) SMC output
@@ -62,7 +65,9 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 #' @param plotResiduals logical determining whether residuals should be plotted; this needs error. Without error, the residual panels are left out, with a warning only if plotResiduals = TRUE is given explicitly
 #' @param prior if a prior sampler is implemented, setting this parameter to TRUE will draw model parameters from the prior instead of the posterior distribution
 #' @param ... further arguments passed to \code{\link[graphics]{plot}}
-#' @seealso \code{\link{getPredictiveIntervals}}
+#' @details The predictions use all rows of the parameter sample if it has at most 2000 rows, otherwise 1000 evenly spaced rows (see \code{\link{getPredictiveIntervals}}). The bands show the 2.5% and 97.5% quantiles; the line shows the median of the predictions or, if error is given, of the simulated observations. The residual checks use the package DHARMa; see vignette("DHARMa", package = "DHARMa") for their interpretation.
+#' @return No return value, called for side effects.
+#' @family predictions
 #' @example /inst/examples/plotTimeSeriesResultsHelp.R
 #' @export
 plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotResiduals = TRUE, start = "autoburnin", prior = FALSE, ...){

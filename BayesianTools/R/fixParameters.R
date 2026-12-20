@@ -70,7 +70,8 @@
 #' @references Plummer, M. (2015) Cuts in Bayesian graphical models. Statistics
 #'   and Computing 25, 37-43. \doi{10.1007/s11222-014-9503-z}
 #'
-#' @seealso \code{\link{createBayesianSetup}}, \code{\link{runMCMC}}
+#' @family BayesianSetup
+#' @seealso \code{\link{runMCMC}}
 #' @example /inst/examples/fixParametersHelp.R
 #' @export
 fixParameters <- function(bayesianSetup, which = names(values), values = NULL){

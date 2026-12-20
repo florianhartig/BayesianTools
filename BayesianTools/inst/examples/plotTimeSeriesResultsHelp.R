@@ -41,7 +41,7 @@ bayesianSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars
 # settings for the sampler, iterations should be increased for real application
 settings <- list(iterations = 2000, nrChains = 2)
 
-\dontrun{
+\donttest{
 
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
 
@@ -61,6 +61,11 @@ createError <- function(mean, par){
   return(rnorm(length(mean), mean = mean, sd = par[7]))
 }
 
+
+# plot posterior predictive distribution, posterior predictive simulations
+# and residual checks
+plotTimeSeriesResults(sampler = out, model = createPredictions, observed = obs[,1],
+                      error = createError, main = "Posterior predictive")
 
 # plot prior predictive distribution and prior predictive simulations
 plotTimeSeriesResults(sampler = out, model = createPredictions, observed = obs[,1],
