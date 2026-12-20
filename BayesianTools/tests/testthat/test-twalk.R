@@ -30,3 +30,14 @@ test_that("Twalk restart appends the new samples without a second burn-in (#291)
   o3 <- runMCMC(o1) # previous settings: 4000 iterations, burn-in not applied again
   expect_equal(nrow(getSample(o3)), 6000)
 })
+
+test_that("Twalk() called directly completes partial settings with the defaults (#350)", {
+  set.seed(1)
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2))
+  out <- Twalk(bs, settings = list(iterations = 300, message = FALSE))
+  expect_equal(nrow(out$chain[[1]]), 150)
+  expect_equal(out$settings$Ptrav, applySettingsDefault(sampler = "Twalk")$Ptrav)
+  out <- runMCMC(bs, "Twalk", settings = list(iterations = 300, message = FALSE))
+  out2 <- Twalk(out, settings = list(iterations = 200, message = FALSE)) # continued run
+  expect_equal(nrow(out2$chain[[1]]), 250)
+})

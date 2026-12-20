@@ -60,11 +60,11 @@ DREAMzs <- function(bayesianSetup,
                                     
                                     
                                     DEpairs = 2, 
-                                    consoleUpdates = 10, 
+                                    consoleUpdates = 100,
                                     startValue = NULL,
                                     currentChain = 1,
                                     discrete = NULL,
-                                    message = FALSE)) {
+                                    message = TRUE)) {
   
   
   
@@ -155,7 +155,7 @@ DREAMzs <- function(bayesianSetup,
   
   # Determine number of iterations and initialize chain
   n.iter <- ceiling(settings$iterations/Npop)
-  if (n.iter < 2) stop ("The total number of iterations must be greater than 3")
+  if (n.iter < 2) stop("iterations (", settings$iterations, ") must be larger than the number of internal chains (", Npop, "), because they are counted over all internal chains")
   settings$burnin <- settings$burnin/Npop
   settings$adaptation <- settings$adaptation/Npop # in generations, as the burn-in
   done <- if(restart && !is.null(bayesianSetup$generationsDone)) bayesianSetup$generationsDone else 0 # thinning continues in a continued run (#306)

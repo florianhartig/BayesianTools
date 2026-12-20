@@ -41,13 +41,14 @@ generateTestDensityMultiNormal <- function(mean = c(0,0,0), sigma = "strongcorre
 #' Banana-shaped density function 
 #' @description A test log density in two dimensions whose high-density region is a curved, banana-shaped ridge (a correlated bivariate normal after shifting the second parameter by p1^2 + 1). For testing samplers on strongly non-linear correlations.
 #' @author Florian Hartig
-#' @param p 2-dim parameter vector
+#' @param p parameter vector of length 2
 #' @return the log density
 #' @note Inspired by the example in modMCMC of package FME, which goes back to Laine, M. (2008). Adaptive MCMC methods with applications in environmental and geophysical models. Finnish Meteorological Institute Contributions 69. ISBN 978-951-697-662-7.
 #' @export
 #' @seealso \code{\link{generateTestDensityMultiNormal}} \cr
 #'          \code{\link{testLinearModel}}
 testDensityBanana <- function (p){
+  if (length(p) != 2) stop("testDensityBanana needs a vector of 2 parameters")
   P <- c(p[1], p[2] - (p[1]^2+1))
   Cov <- matrix(nrow = 2, data = c(1, 0.9, 0.9, 1))
   return(mvtnorm::dmvnorm(P, mean = rep(0, length(P)), sigma = Cov, log = T))

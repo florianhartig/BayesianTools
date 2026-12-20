@@ -171,3 +171,14 @@ test_that("createPriorDensity works for identical parameters in the sample (eps 
   pdLarge <- createPriorDensity(cbind(a = 1e4 * a, b = 1e4 * a), lower = c(-1e5, -1e5), upper = c(1e5, 1e5))
   expect_true(is.finite(pdLarge$density(c(0, 0))))
 })
+
+test_that("createPriorDensity(): best is finite without bounds; other methods give an error", {
+  set.seed(1)
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2))
+  out <- runMCMC(bs, settings = list(iterations = 900, message = FALSE))
+  p <- createPriorDensity(out)
+  expect_equal(unname(p$best), unname(colMeans(getSample(out))))
+  expect_equal(createPriorDensity(out, lower = c(1, 1), upper = c(2, 2))$best, c(1.5, 1.5)) # finite bounds: midpoint
+  expect_equal(unname(createPriorDensity(out, lower = c(1, 1))$best), c(1, 1)) # mean below the lower bound
+  expect_error(createPriorDensity(out, method = "other"), "multivariate")
+})

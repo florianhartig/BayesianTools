@@ -309,7 +309,7 @@ getPriorLength <- function(...){
 #' @param eps a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample
 #' @param lower vector with lower bounds of parameter for the new prior, independent of the input sample
 #' @param upper vector with upper bounds of parameter for the new prior, independent of the input sample
-#' @param best vector with "best" values of parameter for the new prior, independent of the input sample
+#' @param best vector with "best" values of parameter for the new prior; if NULL, (lower + upper) / 2, or the mean of the sample (within the bounds) where this is not finite
 #' @param scaling optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior. 
 #' @param ... parameters to pass on to the getSample function. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' 
@@ -323,7 +323,7 @@ getPriorLength <- function(...){
 #' 
 #' 2. For frequent updates, consider using SMC instead of MCMC sampling. SMC sampling doesn't require an analytical summary of the posterior. 
 #' 
-#' @return An object of class prior (see \code{\link{createPrior}}) with a truncated multivariate normal density and sampler. Without lower and upper, the bounds are -Inf and Inf, and the best values are NaN unless best is given.
+#' @return An object of class prior (see \code{\link{createPrior}}) with a truncated multivariate normal density and sampler. Without lower and upper, the bounds are -Inf and Inf. If best is not given, the best values are (lower + upper) / 2, or the means of the sample (within the bounds) where a bound is infinite.
 #' 
 #' @seealso \code{\link{createPrior}} \cr
 #'          \code{\link{createBetaPrior}} \cr
@@ -333,6 +333,7 @@ getPriorLength <- function(...){
 #' @example /inst/examples/createPrior.R
 createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lower = NULL, upper = NULL, best = NULL, scaling = 1, ...){
   
+  if(method != "multivariate") stop("method must be \"multivariate\"") # other methods returned NULL
   x = getSample(sampler, ...)
 
   if(method == "multivariate"){
@@ -345,6 +346,10 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
     if(!is.null(upper)) upper = rep(upper, length.out = nPars)
     if(is.null(lower)) lower = rep(-Inf, length = length(mean))
     if(is.null(upper)) upper = rep(Inf, length = length(mean))
+    if(is.null(best)){ # the mean (within the bounds) where (lower + upper) / 2 is not finite, which gave NaN
+      best = (lower + upper) / 2
+      best[!is.finite(best)] = pmin(pmax(mean, lower), upper)[!is.finite(best)]
+    }
     
     density = function(par){
       dens = tmvtnorm::dtmvnorm(x = par, mean = mean, sigma = covar, log = T, lower = lower, upper = upper)

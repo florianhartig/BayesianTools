@@ -42,11 +42,13 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   if("bayesianOutput" %in% class(bayesianSetup)){
     restart <- TRUE
     setup <- bayesianSetup$setup
+    if(is.null(settings)) settings <- bayesianSetup$settings
   }else{
     restart <- FALSE
     setup <- bayesianSetup
   }
-  
+  settings <- applySettingsDefault(settings = settings, sampler = "Twalk") # fixes #350 (partial settings in direct calls)
+
   setup <- checkBayesianSetup(setup, parallel = settings$parallel) # calling parallel will check if requested parallelization in settings is provided by the BayesianSetup
   if(is.null(settings$parallel)) settings$parallel = setup$parallel # checking back - if no parallelization is provided, we use the parallelization in the BayesianSetup. We could also set parallel = F, but I feel it makes more sense to use the Bayesiansetup as default
   

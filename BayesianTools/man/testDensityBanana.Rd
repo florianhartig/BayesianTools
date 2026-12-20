@@ -7,7 +7,7 @@
 testDensityBanana(p)
 }
 \arguments{
-\item{p}{2-dim parameter vector}
+\item{p}{parameter vector of length 2}
 }
 \value{
 the log density

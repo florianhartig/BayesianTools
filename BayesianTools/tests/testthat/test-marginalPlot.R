@@ -62,3 +62,10 @@ testthat::test_that("marginalPlot draws the prior of the parameters selected by 
   marginalPlot(out, whichPar = 2)
   testthat::expect_true(all(priorMat >= 100 & priorMat <= 200))
 })
+
+testthat::test_that("marginalPlot accepts an integer vector as xrange", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2))
+  out <- runMCMC(bs, settings = list(iterations = 300, message = FALSE))
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  testthat::expect_error(marginalPlot(out, xrange = c(-5L, 5L)), NA)
+})

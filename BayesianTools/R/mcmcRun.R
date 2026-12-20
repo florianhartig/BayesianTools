@@ -131,7 +131,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
   
   #### Assertions
   if(!is.numeric(settings$nrChains) || length(settings$nrChains) != 1 || !isTRUE(settings$nrChains >= 1 && settings$nrChains %% 1 == 0)) stop("nrChains must be a positive whole number, but is ", paste(settings$nrChains, collapse = ", "))
-  if(!restart && setup$numPars == 1) if(!getPossibleSamplerTypes()$univariate[which(getPossibleSamplerTypes()$BTname == settings$sampler)]) stop("This sampler can not be applied to a univariate distribution")
+  if(!restart && setup$numPars == 1) if(!getPossibleSamplerTypes()$univariatePossible[which(getPossibleSamplerTypes()$BTname == settings$sampler)]) stop("This sampler can not be applied to a univariate distribution")
 
   if(restart == T) if(!getPossibleSamplerTypes()$restartable[which(getPossibleSamplerTypes()$BTname == settings$sampler)]) stop("This sampler can not be restarted")
   
@@ -172,6 +172,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     }
     if(settings$sampler == "SMC") class(out) = c("smcSamplerList", "bayesianOutput")
     else class(out) = c("mcmcSamplerList", "bayesianOutput")
+    if(!isFALSE(settings$message)) message("runMCMC terminated after ", round((proc.time() - ptm)[3], 2), " seconds")
     return(out)
     
   ######### END RECURSIVE CALL 
@@ -251,9 +252,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
         chain = out$chains,
         pCR = out$pCR,
         sampler = "DREAM",
-        lCR = out$lCR,
         X = out$X,
-        delta = out$delta,
         generationsDone = out$generationsDone
       )
     }
@@ -272,7 +271,6 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
         chain = out$chains,
         pCR = out$pCR,
         sampler = "DREAMzs",
-        JumpRates = out$JumpRates,
         X = out$X,
         Z = out$Z,
         generationsDone = out$generationsDone
@@ -315,7 +313,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL){
     if(restart && !is.null(previousRuntime)) runtime <- previousRuntime + runtime
     mcmcSampler$info$runtime = runtime
     mcmcSampler$info$sessionInfo = utils::sessionInfo()
-    if(is.null(settings$message) || settings$message == TRUE){
+    if(!isFALSE(settings$message) && is.null(progressChain$chain)){ # with several chains, shown once at the end
       message("runMCMC terminated after ", round(mcmcSampler$info$runtime[3], 2), " seconds")
     }
     return(mcmcSampler)
@@ -558,7 +556,9 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
       hessian = numDeriv::hessian(function(x) {out <- target(x); if (out == -1e20) outside <<- TRUE; out}, optresul$par)
       
      
-      if (!outside) proposalGenerator$covariance = as.matrix(Matrix::nearPD(MASS::ginv(-hessian))$mat) # Hessian outside the prior (mode on a bound) gave a near-zero covariance; keep the start covariance
+      # keep the start covariance if the Hessian reaches outside the prior (mode on a bound: near-zero covariance) or nearPD fails (e.g. flat posterior)
+      covariance = if (outside) NULL else tryCatch(as.matrix(Matrix::nearPD(MASS::ginv(-hessian))$mat), error = function(e) NULL)
+      if (!is.null(covariance)) proposalGenerator$covariance = covariance
       #proposalGenerator$covariance = MASS::ginv(-optresul$hessian)
       
       if(is.null(settings$message) || settings$message == TRUE){

@@ -8,8 +8,8 @@ DREAMzs(
   bayesianSetup,
   settings = list(iterations = 10000, nCR = 3, f = 2.38, eps = 0, e = 0.05, pCRupdate =
     FALSE, updateInterval = 10, burnin = 0, thin = 1, adaptation = 0.2, parallel = NULL,
-    Z = NULL, ZupdateFrequency = 10, pSnooker = 0.1, DEpairs = 2, consoleUpdates = 10,
-    startValue = NULL, currentChain = 1, discrete = NULL, message = FALSE)
+    Z = NULL, ZupdateFrequency = 10, pSnooker = 0.1, DEpairs = 2, consoleUpdates = 100,
+    startValue = NULL, currentChain = 1, discrete = NULL, message = TRUE)
 )
 }
 \arguments{

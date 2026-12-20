@@ -23,7 +23,7 @@
 #' 
 #' @returns An object of class BayesianSetup: a list with the elements prior, likelihood and posterior (objects of class prior, likelihood and posterior, each with a function density for a parameter vector or matrix; see \code{\link{createPrior}}, \code{\link{createLikelihood}}, \code{\link{createPosterior}}), names (parameter names), numPars (number of parameters), parallel (the parallelization setting; "auto" is stored as TRUE), pwLikelihood (TRUE if the likelihood has an argument sum for point-wise values), info (prior and plotting limits, best values and names) and model (currently not used, NULL). Implemented S3 generics include \code{\link{print.BayesianSetup}}.
 #' 
-#' @details \strong{Prior.} The prior can be given in five ways; the other prior arguments are ignored (with a warning for lower, upper or priorSampler together with a prior object):
+#' @details \strong{Prior.} The prior can be given in five ways; the other prior arguments are ignored (with a warning for lower, upper, best or priorSampler together with a prior object, and for lower, upper or best together with a prior function and priorSampler):
 #'
 #' | prior | Arguments used | The prior is created by |
 #' |:--|:--|:--|
@@ -43,7 +43,7 @@
 #'
 #' Use parallel = "external" only if the parallelization of the R cluster is not possible (e.g. because DLLs are not thread-safe or write to a shared disk), or for complicated parallel architectures. The likelihood function must return one value per row of the matrix and run these evaluations in parallel in a way chosen by the user. It must also accept a single parameter vector, because the samplers and functions listed above that evaluate single vectors pass a vector.
 #'
-#' If likelihood is an object from \code{\link{createLikelihood}}, the cluster (if any) was created there. Its parallel setting is used if parallel is not given here; a parallel value given here does not create a cluster, it only changes whether the samplers pass matrices to the likelihood. Note also that independent chains (nrChains in \code{\link{runMCMC}}) are not run in parallel.
+#' If likelihood is an object from \code{\link{createLikelihood}}, the cluster (if any) was created there. Its parallel setting is used if parallel is not given here; a parallel value given here does not create a cluster (with a warning if the likelihood object is not parallel), it only changes whether the samplers pass matrices to the likelihood. Note also that independent chains (nrChains in \code{\link{runMCMC}}) are not run in parallel.
 #'
 #' For errors and non-finite values of the likelihood, see the details of \code{\link{createLikelihood}}; for the prior, see the note in \code{\link{createPrior}}.
 #'
@@ -83,7 +83,7 @@ createBayesianSetup <- function(likelihood,
   # INPUTS CHECKS
   if(is.null(upper) && is.null(lower) && is.null(prior)) stop("Either boundaries or prior density and prior sampler must be provided.")
   # if(!is.null(lower) || !is.null(upper) || !is.null(best)) print("DEPRECATED: lower/upper/best arguments for createBayesianSetup are deprecated and will be removed in a future update. Pass those arguments in the info parameter instead or use createUnformPrior.")
-  if(("prior" %in% class(prior)) && (!is.null(lower) || !is.null(upper))) warning("Prior object and boundary values provided to createBayesiansetup, the latter will be ignored")
+  if(("prior" %in% class(prior)) && (!is.null(lower) || !is.null(upper) || !is.null(best))) warning("Prior object and boundary or best values provided to createBayesiansetup, the latter will be ignored")
   if(("prior" %in% class(prior)) && (!is.null(priorSampler))) warning("Prior object and priorSampler provided to createBayesiansetup, the latter will be ignored")
   
   if(is.null(parallelOptions)) parallelOptions <- list(variables = "all", packages = "all", dlls = "all")
@@ -98,7 +98,10 @@ createBayesianSetup <- function(likelihood,
     priorClass = createPriorDensity(prior)
     
   } else if ("function" %in% class(prior)) {
-    if ("function" %in% class(priorSampler)) priorClass = createPrior(prior, priorSampler)
+    if ("function" %in% class(priorSampler)) {
+      if (!is.null(lower) || !is.null(upper) || !is.null(best)) warning("prior function and priorSampler provided to createBayesianSetup, lower/upper/best will be ignored")
+      priorClass = createPrior(prior, priorSampler)
+    }
     else if (!is.null(lower) && !is.null(upper)) priorClass = createPrior(prior, lower=lower, upper=upper, best=best)
     else stop("If prior is a function, priorSampler or lower/upper is required")
     
@@ -114,6 +117,7 @@ createBayesianSetup <- function(likelihood,
   if ("likelihood" %in% class(likelihood)) {
     likelihoodClass = likelihood
     if (missing(parallel) && !is.null(likelihood$parallel)) parallel = likelihood$parallel # the parallel setting of a likelihood object was ignored
+    else if (!isFALSE(parallel) && isFALSE(likelihood$parallel)) warning("the likelihood object was created with parallel = FALSE; parallel in createBayesianSetup does not change how it evaluates (set parallel in createLikelihood)")
   } else if ("function" %in% class(likelihood)) {
     likelihoodClass = createLikelihood(likelihood, parallel = parallel, parallelOptions = parallelOptions, catchDuplicates = catchDuplicates)
   } else {
@@ -176,7 +180,7 @@ createBayesianSetup <- function(likelihood,
 
 #' Checks if an object is of class 'BayesianSetup'
 #' @author Florian Hartig
-#' @description Internal check used by the samplers: returns a BayesianSetup unchanged, and gives an error if parallel = TRUE is requested but the BayesianSetup was created with parallel = FALSE, or if the input is neither a BayesianSetup nor a function. A function is passed to \code{\link{createBayesianSetup}} without prior or bounds, which gives an error; create the BayesianSetup with \code{\link{createBayesianSetup}} instead.
+#' @description Internal check used by the samplers: returns a BayesianSetup unchanged, and gives an error if parallel = TRUE is requested but the BayesianSetup was created with parallel = FALSE, or if the input is not a BayesianSetup (create it with \code{\link{createBayesianSetup}}).
 #' @param bayesianSetup an object of class BayesianSetup
 #' @param parallel the parallelization requested in the sampler settings; NULL or FALSE skips the check. Only parallel = TRUE is checked against the BayesianSetup.
 #' @return the BayesianSetup, unchanged
@@ -185,14 +189,8 @@ createBayesianSetup <- function(likelihood,
 #' @export
 checkBayesianSetup <- function(bayesianSetup, parallel = F){
   
-  if(inherits(bayesianSetup, "function")){
-    if(is.null(parallel)) parallel = F
-    bayesianSetup = createBayesianSetup(bayesianSetup, parallel = parallel)
-  } 
-  else if(inherits(bayesianSetup, "BayesianSetup")){
-    if(!is.null(parallel)) if(parallel == T & bayesianSetup$parallel == F) stop("parallel = T requested in sampler but BayesianSetup does not support parallelization. See help of BayesianSetup on how to enable parallelization")
-  } 
-  else stop("bayesianSetup must be class BayesianSetup or a function")
+  if(!inherits(bayesianSetup, "BayesianSetup")) stop("bayesianSetup must be of class BayesianSetup; create it with createBayesianSetup()")
+  if(!is.null(parallel)) if(parallel == T & bayesianSetup$parallel == F) stop("parallel = T requested in sampler but BayesianSetup does not support parallelization. See help of BayesianSetup on how to enable parallelization")
   
   return(bayesianSetup)
 }
@@ -216,7 +214,7 @@ checkBayesianSetup <- function(bayesianSetup, parallel = F){
 stopParallel <- function(bayesianSetup){
   
   ## Stop cluster
-  try(parallel::stopCluster(bayesianSetup$likelihood$cl), silent = TRUE)
+  if(!is.null(bayesianSetup$likelihood$cl)) try(parallel::stopCluster(bayesianSetup$likelihood$cl), silent = TRUE) # stopCluster(NULL) unregistered the user's default cluster
   
   ## Remove object
   # pos <- -1

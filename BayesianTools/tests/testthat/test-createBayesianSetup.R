@@ -48,7 +48,7 @@ test_that("createBayesianSetup works with prior function input", {
     bs3 <- createBayesianSetup(likelihood = ll, prior = dens, lower = c(-5, -5), upper = c(5, 5))
   }, NA, label = "density and lower/upper")
   testthat::expect_error({
-    bs4 <- createBayesianSetup(likelihood = ll, prior = dens, priorSampler = samp, lower = c(-5, -5), upper = c(5, 5))
+    testthat::expect_warning(bs4 <- createBayesianSetup(likelihood = ll, prior = dens, priorSampler = samp, lower = c(-5, -5), upper = c(5, 5)), "ignored")
     testthat::expect_true({is.null(bs4$prior$lower) & is.null(bs4$prior$upper) & is.null(bs4$prior$best)})
     testthat::expect_true({is.null(bs4$info$plotLower) & is.null(bs4$info$plotUpper) & is.null(bs4$info$plotBest)})
   }, NA, label = "density, priorSampler, and lower/upper")
@@ -190,4 +190,20 @@ test_that("WAIC() for a single observation and for errors in a point-wise likeli
   l <- createLikelihood(llE)
   expect_message(d <- l$density(rbind(c(0, 0), c(1, 0)), sum = FALSE), "model failed")
   expect_equal(d, cbind(rep(ll1(c(0, 0)), 2), -Inf))
+})
+
+test_that("createBayesianSetup warns about ignored bounds and parallel settings; checkBayesianSetup and stopParallel", {
+  ll <- function(x) sum(dnorm(x, log = TRUE))
+  expect_warning(createBayesianSetup(ll, prior = function(x) sum(dnorm(x, log = TRUE)), priorSampler = function(n = 1) rnorm(2),
+                                     lower = c(-1, -1), upper = c(1, 1)), "lower/upper/best will be ignored")
+  expect_warning(createBayesianSetup(createLikelihood(ll), lower = rep(-10, 2), upper = rep(10, 2), parallel = 2),
+                 "does not change how it evaluates")
+  expect_error(checkBayesianSetup(ll), "must be of class BayesianSetup")
+  # stopParallel() for a setup without cluster leaves the default cluster registered
+  bs <- createBayesianSetup(ll, lower = rep(-10, 2), upper = rep(10, 2))
+  cl <- parallel::makeCluster(1)
+  on.exit({parallel::setDefaultCluster(NULL); parallel::stopCluster(cl)})
+  parallel::setDefaultCluster(cl)
+  stopParallel(bs)
+  expect_identical(parallel::getDefaultCluster(), cl)
 })
