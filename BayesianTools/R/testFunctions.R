@@ -13,7 +13,7 @@
 #'
 #' `testDensityBanana()` is a correlated bivariate normal density (correlation 0.9) of p1 and p2 - (p1^2 + 1). `testDensityInfinity()` is -Inf where the squared distance r^2 = sum(x^2) from the origin has a fractional part below 0.1, i.e. for r^2 < 0.1 and on the rings k <= r^2 < k + 0.1 for k = 1, 2, ...; elsewhere it is 1.
 #' @param x parameter vector: any length for `testDensityNormal()`, length 3 (or a matrix with 3 columns, one parameter vector per row) for `testDensityMultiNormal()`, length 2 for `testDensityInfinity()`
-#' @param p parameter vector of length 2
+#' @param p parameter vector of length 2 (other lengths give an error)
 #' @param sigma either a covariance matrix, or "strongcorrelation", or "no correlation" (see Details)
 #' @return
 #' * `testDensityNormal()`: the summed log density, or with sum = FALSE a vector with one log density per element of x.

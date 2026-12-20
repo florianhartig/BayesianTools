@@ -36,7 +36,7 @@ testDensityInfinity(x, error = F)
 
 \item{throwErrors}{for testing: probability (0 to 1) that this function stops with an error when it is called}
 
-\item{p}{parameter vector of length 2}
+\item{p}{parameter vector of length 2 (other lengths give an error)}
 
 \item{x}{parameter vector: any length for \code{testDensityNormal()}, length 3 (or a matrix with 3 columns, one parameter vector per row) for \code{testDensityMultiNormal()}, length 2 for \code{testDensityInfinity()}}
 

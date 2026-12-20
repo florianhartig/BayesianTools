@@ -17,7 +17,7 @@ DREAMzs(
 
 \item{settings}{list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DREAMzs")}
 
-\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.}
+\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.}
 
 \item{nCR}{number of crossover values CR = 1/nCR, 2/nCR, ..., 1. In each proposal, a chain changes each parameter with probability CR (at least one parameter). If nCR = 1, all parameters are updated jointly.}
 

@@ -18,7 +18,7 @@ createPriorDensity(
 \arguments{
 \item{sampler}{an object of class bayesianOutput or a matrix}
 
-\item{method}{method to generate the prior; "multivariate" (default) is the only option. Other values return NULL without an error.}
+\item{method}{method to generate the prior; "multivariate" (default) is the only option. Other values give an error.}
 
 \item{eps}{a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample}
 

@@ -24,7 +24,7 @@ DEzs(
 
 \item{zUpdateFrequency}{number of generations after which the current population is added to Z (also during the burn-in)}
 
-\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains.}
+\item{iterations}{number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.}
 
 \item{pSnooker}{probability of a snooker update instead of a normal DE proposal}
 
