@@ -3,7 +3,7 @@
 #' @seealso \code{\link{runMCMC}}, \code{\link{DEzs}} for a sampler that evaluates proposals in parallel
 #' @author Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous Twalk run to continue it
-#' @param settings list with the settings described below. Through \code{\link{runMCMC}}, settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "Twalk"); when Twalk() is called directly, the list must contain all settings of the default (see Usage), otherwise the sampler stops with an error.
+#' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "Twalk")
 #' @param iterations number of samples, summed over both walkers: the sampler runs iterations / 2 steps; in each, one randomly chosen walker proposes a move (one posterior evaluation), and both walkers are recorded
 #' @param at parameter of the traverse move
 #' @param aw parameter of the walk move

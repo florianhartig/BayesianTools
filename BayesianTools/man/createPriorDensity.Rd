@@ -2,7 +2,7 @@
 % Please edit documentation in R/classPrior.R
 \name{createPriorDensity}
 \alias{createPriorDensity}
-\title{Fits a density function to a multivariate sample}
+\title{Create a prior from a posterior sample by fitting a multivariate normal}
 \usage{
 createPriorDensity(
   sampler,
@@ -18,7 +18,7 @@ createPriorDensity(
 \arguments{
 \item{sampler}{an object of class bayesianOutput or a matrix}
 
-\item{method}{method to generate prior - default and currently only option is multivariate}
+\item{method}{method to generate the prior; "multivariate" (default) is the only option. Other values return NULL without an error.}
 
 \item{eps}{a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample}
 
@@ -104,12 +104,15 @@ newPrior = createPriorDensity(out, method = "multivariate",
                               upper = c(10,20), best = NULL, scaling = 0.5)
 }
 \seealso{
-\code{\link{createPrior}} \cr
-\code{\link{createBetaPrior}} \cr
-\code{\link{createTruncatedNormalPrior}} \cr
-\code{\link{createUniformPrior}} \cr
-\code{\link{createBayesianSetup}} \cr
+\code{\link{createBayesianSetup}}, which accepts the output of \code{\link{runMCMC}} as prior and calls this function
+
+Other priors:
+\code{\link[=createBetaPrior]{createBetaPrior()}},
+\code{\link[=createPrior]{createPrior()}},
+\code{\link[=createTruncatedNormalPrior]{createTruncatedNormalPrior()}},
+\code{\link[=createUniformPrior]{createUniformPrior()}}
 }
 \author{
 Florian Hartig
 }
+\concept{priors}

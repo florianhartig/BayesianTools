@@ -51,9 +51,9 @@ DREAMzs(
 
 \item{startValue}{either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.}
 
-\item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100; 10 if DREAMzs() is called without a settings argument (see Usage).}
+\item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100.}
 
-\item{message}{logical, determines whether the sampler's progress should be printed. Default TRUE; FALSE if DREAMzs() is called without a settings argument (see Usage).}
+\item{message}{logical, determines whether the sampler's progress should be printed. Default TRUE.}
 }
 \value{
 A list with the elements chains (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), Z (the Z matrix), pCR (the crossover probabilities) and generationsDone. \code{\link{runMCMC}} with sampler = "DREAMzs" returns the result as an object of class mcmcSampler (superclass bayesianOutput).

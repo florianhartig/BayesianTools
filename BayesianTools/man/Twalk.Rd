@@ -14,7 +14,7 @@ Twalk(
 \arguments{
 \item{bayesianSetup}{a BayesianSetup with the posterior density function to be sampled from, or the output of a previous Twalk run to continue it}
 
-\item{settings}{list with the settings described below. Through \code{\link{runMCMC}}, settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "Twalk"); when Twalk() is called directly, the list must contain all settings of the default (see Usage), otherwise the sampler stops with an error.}
+\item{settings}{list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "Twalk")}
 
 \item{iterations}{number of samples, summed over both walkers: the sampler runs iterations / 2 steps; in each, one randomly chosen walker proposes a move (one posterior evaluation), and both walkers are recorded}
 
