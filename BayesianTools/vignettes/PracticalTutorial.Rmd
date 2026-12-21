@@ -7,6 +7,8 @@ output:
     toc: true
     toc_depth: 2
     fig_caption: true
+bibliography: BayesianTools.bib
+link-citations: true
 vignette: >
   %\VignetteIndexEntry{Worked examples}
   %\VignetteEngine{knitr::rmarkdown}
@@ -176,6 +178,10 @@ par(oldpar)
 
 The likelihood runs the model for a parameter vector of all 12 parameters and compares the four outputs with the observations, with one error standard deviation for all of them. NEE is multiplied by 1000 so that its values are on a similar scale as the carbon pools and one error standard deviation is plausible for all outputs; with real data, each output usually needs its own error standard deviation (see [The likelihood](BayesianTools.html#the-likelihood) in the user guide).
 
+::: {.limitation}
+**Several data streams.** Here, the four outputs are data streams of the same size. With real data, the streams often differ greatly in size, e.g. daily NEE from eddy covariance and a few measurements of the carbon pools. If the model and the error model are correct, this imbalance does no harm, and the parameters are still estimated without bias [@cameron2022]. If the model or the data have systematic errors, however, the calibration is pulled towards the stream with the most data, and the parameters can be far from their true values although the posterior is narrow [@oberpriller2021; @cameron2022]. Remedies are to describe the systematic error in the likelihood, e.g. by bias terms [@cameron2022] or a Gaussian process [@oberpriller2021]. Down-weighting the stream with more data is a simple, conservative first step [@oberpriller2021], but @cameron2022 argue against it because it has no basis in probability theory.
+:::
+
 ```{r}
 likelihood <- function(par){
   predicted <- VSEM(par[1:11], PAR)
@@ -263,5 +269,11 @@ The residual checks use simulated observations from the posterior predictive dis
 # Where to go next
 
 To calibrate your own model, the vignette [Interfacing your model with R](InterfacingAModel.html) shows how to connect a model written in another language and how to run it in parallel. The [user guide](BayesianTools.html) describes the samplers, model comparison and updating with new data, and the help pages, starting from `?BayesianTools`, describe all functions.
+
+Published calibrations with BayesianTools include, among others, forest models [@trotsiuk2020gcb; @cailleret2020; @kaber2024], phenology models of wood formation [@delpierre2019], the dynamic vegetation model LPJ-GUESS [@bagnara2019], individual-based models of range dynamics [@malchow2023; @malchow2024] and a trait-based community model [@chalmandrier2021].
+
+# References
+
+<div id="refs"></div>
 
 *Copyright (C) 2016–2026 Florian Hartig and the BayesianTools authors and contributors. BayesianTools is free software, licensed under GPL-3.*

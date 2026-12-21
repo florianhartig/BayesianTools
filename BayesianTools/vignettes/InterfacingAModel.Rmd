@@ -7,6 +7,8 @@ output:
     toc: true
     toc_depth: 2
     fig_caption: true
+bibliography: BayesianTools.bib
+link-citations: true
 vignette: >
   %\VignetteIndexEntry{Interfacing your model with R}
   %\VignetteEngine{knitr::rmarkdown}
@@ -182,7 +184,7 @@ likelihood <- function(par){
 
 ## Optional: create an R package
 
-Putting the functions of steps 1 to 3 into an R package is optional, but has no real downside, and it is easier to start with it than to convert the code later. A package keeps code, documentation and data together and makes it easy to share them and to run them on a cluster. The book "R Packages" by Wickham and Bryan (<https://r-pkgs.org/>) explains how to create one; document the functions with roxygen2.
+Putting the functions of steps 1 to 3 into an R package is optional, but has no real downside, and it is easier to start with it than to convert the code later. A package keeps code, documentation and data together and makes it easy to share them and to run them on a cluster. The book "R Packages" by Wickham and Bryan (<https://r-pkgs.org/>) explains how to create one; document the functions with roxygen2. Examples are rLPJGUESS [@bagnara2019] for the dynamic vegetation model LPJ-GUESS and r3PG [@trotsiuk2020r3pg] for the forest growth model 3-PG; both are used for calibrations with BayesianTools (r3PG in its vignette).
 
 # Speed and parallel computing
 
@@ -218,7 +220,7 @@ There are again two levels for the second option: several parameter vectors with
 Before running a model in parallel, check that it can run as several copies at the same time (see [Thread safety](#thread-safety)).
 
 ::: {.limitation}
-Parallel computing has a communication overhead: distributing the parameters to the cores and collecting the results takes time. For fast models, this can take longer than the model runs themselves. If in doubt, compare the runtime of a short run with and without parallelization before starting a long calibration.
+Parallel computing has a communication overhead: distributing the parameters to the cores and collecting the results takes time. For fast models, this can take longer than the model runs themselves. If in doubt, compare the runtime of a short run with and without parallelization before starting a long calibration. In the comparison of @speich2021, for example, the parallel DEzs was only used for a model with an artificially increased runtime, because for the fast models the serial version was faster.
 :::
 
 The parallel examples below are not run when this vignette is built, because they start clusters of R processes.
@@ -328,5 +330,9 @@ Solutions:
 - Give each copy its own files or working directory, e.g. a folder named after the process ID (`Sys.getpid()`) or the number of the worker, and copy the model executable and input files into it.
 - Use separate R processes, as in an R cluster, instead of threads within one process: each worker of a cluster has its own memory, so a shared library is loaded once per worker.
 - Avoid global variables in the model code, or reset them at the start of each run.
+
+# References
+
+<div id="refs"></div>
 
 *Copyright (C) 2016–2026 Florian Hartig and the BayesianTools authors and contributors. BayesianTools is free software, licensed under GPL-3.*
