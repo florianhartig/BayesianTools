@@ -3,7 +3,7 @@
 #' @description A Sequential Monte Carlo (SMC) sampler with adaptive tempering, resampling and MCMC mutation steps (resample-move), following Speich et al. (2021).
 #'
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
-#' @param initialParticles either the number of particles, which are then drawn from the prior (this requires a prior with a sampler, e.g. from lower / upper in \code{\link{createBayesianSetup}}), a matrix of particles drawn from the prior (rows = particles, columns = parameters), or a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles. In the last case, the tempering starts from this distribution instead of the prior. Use more particles (several thousand) for many parameters, multimodal or very informative posteriors; "DE" needs at least 6, "Metropolis" at least 2 particles. An initial density must be positive wherever the posterior is positive; otherwise the intermediate distributions and logZ are biased.
+#' @param initialParticles either the number of particles, which are then drawn from the prior (this requires a prior with a sampler, e.g. from lower / upper in \code{\link{createBayesianSetup}}), a matrix of particles drawn from the prior (rows = particles, columns = parameters), a list with elements \code{particles} (matrix) and \code{density}, a function returning the log density of the distribution the particles were drawn from, for a matrix of particles (the tempering then starts from this distribution instead of the prior), or the output of an earlier run, to add new data to that calibration (see details). Use more particles (several thousand) for many parameters, multimodal or very informative posteriors; "DE" needs at least 6, "Metropolis" at least 2 particles. An initial density must be positive wherever the posterior is positive; otherwise the intermediate distributions and logZ are biased.
 #' @param ess.limit target effective sample size after each reweighting step, as a fraction of the number of particles, in (0, 1). The next tempering exponent is chosen so that the effective sample size drops to this value. Larger values (e.g. 0.9) give more, smaller tempering steps and more likelihood evaluations; smaller values fewer iterations, but a higher risk of particle degeneracy.
 #' @param resamplingSteps number of MCMC mutation steps after each resampling. 0 turns the mutation off. Increase it for high-dimensional or strongly correlated posteriors, in particular when the acceptance rate is low.
 #' @param lastMutateSteps number of additional mutation steps on the posterior after the last iteration, to increase the diversity of the final particles.
@@ -35,22 +35,20 @@
 #'
 #' \strong{When to use:} the posterior is evaluated for all particles at once, so the SMC is well suited for parallel computing (create the bayesianSetup with \code{parallel = TRUE}, or with \code{parallel = "external"} and a likelihood that takes a matrix of parameters, rows = particles, see the examples). It copes with multimodal posteriors and estimates the marginal likelihood. For models that cannot be run in parallel and have a unimodal posterior, MCMC samplers such as \code{\link{DEzs}} are often more efficient.
 #'
-#' \strong{Updating with new data:} to add new data to an earlier calibration without starting again from the prior, use the old posterior as prior, the likelihood of the new data only, and the old sample as initial particles:
-#' \preformatted{posteriorAsPrior = function(setup, draws){
-#'   force(setup); force(draws)
-#'   createPrior(density = function(x) setup$posterior$density(x),
-#'   sampler = function(n = 1) draws[sample(nrow(draws), n, replace = TRUE), , drop = FALSE],
-#'   lower = setup$prior$lower, upper = setup$prior$upper)
-#' }
-#' newSetup = createBayesianSetup(newLikelihood, prior = posteriorAsPrior(oldSetup, oldSample))
-#' out = smcSampler(newSetup, initialParticles = oldSample)}
-#' where oldSample are roughly independent draws of the old posterior, e.g. \code{getSample(oldOut, numSamples = 1000)} for an MCMC run, or the particles of an earlier SMC run. The tempering then covers only the new data. This is exact, assumes that old and new data are independent given the parameters, and needs the likelihood of the old data (with only the old sample, see \code{\link{createPriorDensity}}). For a sequence of updates, newSetup and the particles of out become oldSetup and oldSample of the next update; building the prior inside a function that forces its arguments, as above, keeps a reference to the right setup when the variables are overwritten in a loop (otherwise the prior would refer to the new setup and the run fails). Each density evaluation then runs the likelihoods of all earlier data, which costs about as much as one evaluation with all data; the saving is that only the new data are tempered. \code{info$logZ} estimates the log marginal likelihood of the new data given the old.
+#' \strong{Updating with new data:} to add new data to an earlier calibration, pass its output as initial particles and a setup with only the likelihood of the new data:
+#' \preformatted{newSetup = createBayesianSetup(newLikelihood, lower = lower, upper = upper)
+#' out2 = smcSampler(newSetup, initialParticles = out1)}
+#' The output out1 contains the setup of the earlier run (out1$setup). The sampler uses its posterior, i.e. the old prior times the likelihood of the old data, as start distribution and multiplies it into the prior of newSetup; that prior must be uniform (only lower / upper, containing all particles of the earlier run), so that it does not change the result. The tempering then covers only the new data, which saves tempering steps compared to a run with all data. The result is exact and assumes that old and new data are independent given the parameters.
+#'
+#' Note that the likelihood of the old data is not avoided: it is evaluated internally, together with the new likelihood, for every particle in every step, so each step costs about as much as with all data. The old setup must therefore still work (e.g. its data must be available, and a parallel cluster must not be stopped). For a sequence of updates, pass out2 as initial particles of the next update; out2$setup contains the whole chain, so each density evaluation runs the likelihoods of all earlier data. If this becomes too slow, or the old likelihood cannot be evaluated any more, the old posterior can be replaced by an approximation with \code{\link{createPriorDensity}} of the old sample.
+#'
+#' The initial particles are the particles of an SMC run, or 1000 equally spaced draws of an MCMC run; an MCMC run should be converged, with an effective sample size of at least about 1000. For runs with several chains, the draws of all chains are used. \code{info$logZ} estimates the log marginal likelihood of the new data given the old; \code{\link{marginalLikelihood}} of out2 refers to the setup of out2, whose prior is the unnormalized old posterior, and does not estimate this quantity.
 #'
 #' \strong{Checking a run} (rules of thumb): the acceptance rates (\code{info$acceptance}) should not be close to 0, otherwise the particles are hardly moved (increase \code{resamplingSteps} or reduce \code{proposalScale}). Few unique particles after resampling (\code{info$survivingParticles}) indicate too few particles. Repeat the run with another seed: if the posterior summaries or \code{logZ} differ noticeably, increase the number of particles or \code{resamplingSteps}.
 #'
 #' \strong{Importance resampling} (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved. This replaces the former settings \code{iterations = 1, resampling = FALSE}.
 #'
-#' \strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}; with an unnormalized prior from which the initial particles are drawn, logZ is the log marginal likelihood divided by the integral of that prior, which in the updating recipe above gives the log marginal likelihood of the new data given the old. The estimate has a Monte Carlo error, which can be judged by repeating the run, and is biased downwards for small numbers of particles. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
+#' \strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}; with an unnormalized prior, logZ is the log of the marginal likelihood divided by the integral of that prior, and when starting from an earlier run, it is the log marginal likelihood of the new data given the old (see above). The estimate has a Monte Carlo error, which can be judged by repeating the run, and is biased downwards for small numbers of particles. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
 #'
 #' @return an object of class smcSampler, a list with
 #' \item{particles}{the final particles (matrix, rows = particles), see also \code{\link{getSample}}}
@@ -88,6 +86,13 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
   sampling <- match.arg(sampling, c("systematic", "residual", "multinomial"))
 
   setup <- checkBayesianSetup(bayesianSetup)
+  if(inherits(initialParticles, "bayesianOutput")){ # start from an earlier calibration (#88)
+    oldSetup <- if(is.null(initialParticles$setup)) initialParticles[[1]]$setup else initialParticles$setup # lists of runs share one setup
+    initialParticles <- if(inherits(initialParticles, "smcSampler")) initialParticles$particles else getSample(initialParticles, numSamples = 1000)
+    newPrior <- setup$prior$density(initialParticles)
+    if(any(!is.finite(newPrior)) || diff(range(newPrior)) > 1e-8) stop("smcSampler: when starting from an earlier run, the prior of the new setup must be uniform (only lower / upper) and include all particles of that run")
+    setup <- smcUpdateSetup(setup, oldSetup, initialParticles)
+  }
 
   importanceDensity <- setup$prior$density
   if(is.list(initialParticles) && !is.data.frame(initialParticles)){
@@ -103,6 +108,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
   particles <- initialParticles
   N <- nrow(particles)
   disc <- getDiscrete(discrete, setup$numPars, setup$names, particles)
+  fixed <- if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else setup$prior$lower == setup$prior$upper
   if(any(disc) && mutate.method != "DE") stop("smcSampler: the setting discrete is for mutate.method = \"DE\"; for \"Metropolis\" use a proposal with otherDistribution (see createProposalGenerator)")
   if(N < (if(mutate.method == "DE") 6 else 2)) stop("smcSampler: mutate.method = \"DE\" needs at least 6, \"Metropolis\" at least 2 particles")
   post <- smcPosterior(setup, particles)
@@ -110,7 +116,11 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
   imp <- importanceDensity(particles)
   if(any(!is.finite(imp))) stop("smcSampler: initialParticles outside the support of the prior / initial density")
 
-  if(mutate.method == "Metropolis" && is.null(proposal)) proposal <- createProposalGenerator(stats::cov(particles))
+  if(mutate.method == "Metropolis" && is.null(proposal)){
+    covar <- stats::cov(particles)
+    diag(covar)[fixed] <- 1 # avoids a singular covariance; fixed parameters are not moved (see smcMutate)
+    proposal <- createProposalGenerator(covar)
+  }
 
   logw <- rep(-log(N), N)
   beta <- 0
@@ -152,7 +162,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     info$survivingParticles <- c(info$survivingParticles, length(unique(sel)))
 
     # 3) move the particles with MCMC steps on the current intermediate distribution
-    m <- smcMutate(setup, particles, post, imp, importanceDensity, beta, resamplingSteps, mutate.method, proposalScale, proposal, adaptive, b, disc)
+    m <- smcMutate(setup, particles, post, imp, importanceDensity, beta, resamplingSteps, mutate.method, proposalScale, proposal, adaptive, b, disc, fixed)
     particles <- m$particles; post <- m$post; imp <- m$imp; proposal <- m$proposal
     info$acceptance <- c(info$acceptance, mean(m$acceptance))
 
@@ -160,7 +170,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     if(message && beta < 1) progress(beta, post[,1], length(info$exponents))
   }
 
-  m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b, disc)
+  m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b, disc, fixed)
   info$lastAcceptance <- m$acceptance
   if(message) progress(1, m$post[,1], length(info$exponents)) # final line after the last mutation steps
   info$runtime <- proc.time() - ptm # also for direct calls, not only via runMCMC (#152)
@@ -188,7 +198,7 @@ smcResample <- function(logw, method = "systematic"){
 
 
 # MCMC mutation steps that leave p0^(1-beta) * posterior^beta invariant
-smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, steps, method, scale, proposal, adaptive, b, disc){
+smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, steps, method, scale, proposal, adaptive, b, disc, fixed){
 
   N <- nrow(particles)
   d <- ncol(particles)
@@ -209,10 +219,11 @@ smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, step
       idx <- groups[[g]]
       if(method == "Metropolis"){
         prop <- proposal$returnProposalMatrix(particles, scale = scale)
+        prop[, fixed] <- particles[, fixed] # parameters with lower == upper; the proposal stays symmetric
         logHastings <- 0
       } else {
         de <- smcDEProposals(particles[idx, , drop = FALSE], particles[groups[[3 - g]], , drop = FALSE],
-                             gamma = scale * 2.38 / sqrt(2 * d), b = b, disc = disc)
+                             gamma = scale * 2.38 / sqrt(2 * d), b = b, disc = disc, fixed = fixed)
         prop <- de$proposals
         logHastings <- de$logHastings
       }
@@ -234,7 +245,7 @@ smcMutate <- function(setup, particles, post, imp, importanceDensity, beta, step
 # Differential evolution proposals for the rows of x: x_i + gamma * (y_j - y_k) + noise, with distinct
 # j, k from the other particles y; the noise is relative to the sd of y. For 10% of the particles a
 # snooker update (ter Braak & Vrugt, 2008) with its Hastings correction; discrete parameters as in DE (#339)
-smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1, disc = rep(FALSE, ncol(x))){
+smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1, disc = rep(FALSE, ncol(x)), fixed = rep(FALSE, ncol(x))){
   N <- nrow(x)
   d <- ncol(x)
   partners <- t(vapply(seq_len(N), function(i) sample.int(nrow(y), 3L), integer(3)))
@@ -242,18 +253,19 @@ smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1, disc = rep(FALSE, nco
   sdY[!(sdY > 0)] <- 1
   proposals <- x + gamma * (y[partners[,1], , drop = FALSE] - y[partners[,2], , drop = FALSE]) +
     matrix(stats::runif(N * d, -b, b) * rep(sdY, each = N), ncol = d)
+  proposals[, fixed] <- x[, fixed] # parameters with lower == upper are not moved, otherwise every proposal is rejected
   logHastings <- rep(0, N)
 
   snooker <- which(stats::runif(N) < pSnooker)
   for(i in snooker){
     z <- y[partners[i,3], ]
     xz <- x[i, ] - z
-    xz[disc] <- 0
+    xz[disc | fixed] <- 0
     D2 <- max(sum(xz^2), 1e-300)
     projection <- sum((y[partners[i,1], ] - y[partners[i,2], ]) * xz) / D2
     proposals[i, ] <- x[i, ] + stats::runif(1, 1.2, 2.2) * projection * xz
-    D2prop <- max(sum(((proposals[i, ] - z)[!disc])^2), 1e-300)
-    logHastings[i] <- (sum(!disc) - 1) / 2 * (log(D2prop) - log(D2))
+    D2prop <- max(sum(((proposals[i, ] - z)[!(disc | fixed)])^2), 1e-300)
+    logHastings[i] <- (sum(!(disc | fixed)) - 1) / 2 * (log(D2prop) - log(D2))
   }
   if(any(disc)){
     r <- setdiff(seq_len(N), snooker)
@@ -262,6 +274,27 @@ smcDEProposals <- function(x, y, gamma, b, pSnooker = 0.1, disc = rep(FALSE, nco
   list(proposals = proposals, logHastings = logHastings)
 }
 
+
+# setup for adding data to an earlier calibration: the old posterior is multiplied into the prior, so it is
+# the start (importance) density and part of the target, and the prior sampler draws from the old sample. The last result is kept because the SMC evaluates
+# the posterior and the start density for the same particles.
+smcUpdateSetup <- function(setup, oldSetup, draws){
+  force(draws)
+  newPrior <- setup$prior$density
+  oldPosterior <- oldSetup$posterior$density
+  last <- NULL
+  setup$prior$density <- function(x){
+    if(!is.null(last) && identical(x, last$x)) return(last$value)
+    value <- newPrior(x) + oldPosterior(x)
+    last <<- list(x = x, value = value)
+    value
+  }
+  setup$prior$subset <- NULL # fixParameters() would otherwise use the subset of the new prior only
+  # start values of further runs on this setup (e.g. a repeated SMC run) must come from the old posterior
+  setup$prior$sampler <- function(n = NULL) if(is.null(n)) draws[sample.int(nrow(draws), 1), ] else draws[sample.int(nrow(draws), n, replace = TRUE), , drop = FALSE]
+  setup$posterior <- createPosterior(setup$prior, setup$likelihood)
+  setup
+}
 
 # posterior density of a matrix of parameters; NA, NaN and +Inf are treated as -Inf
 smcPosterior <- function(setup, particles){

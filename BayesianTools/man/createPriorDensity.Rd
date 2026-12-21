@@ -59,7 +59,7 @@ This function fits a density estimator to a multivariate (typically a posterior)
 \strong{Recursive updating.} Reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method. For updating a posterior with new data, consider these alternatives, which need no density estimate of the old posterior:
 \enumerate{
 \item If the full dataset is available, to make a single, or infrequent updates, recompute the entire model with the full / updated data.
-\item If the likelihood of the old data is still available: SMC (\code{\link{smcSampler}}) with the old posterior as prior, the likelihood of the new data, and the old sample as initial particles (see section "Updating with new data" in \code{\link{smcSampler}}). The tempering then covers only the new data. The result is exact; repeated updates work the same way.
+\item If the likelihood of the old data is still available: SMC (\code{\link{smcSampler}}) started from the old run, with the likelihood of the new data (see section "Updating with new data" in \code{\link{smcSampler}}). The tempering then covers only the new data. The result is exact; repeated updates work the same way.
 \item Proposal recursive Bayes (Hooten et al. 2021): a Metropolis-Hastings sampler that proposes draws of the old posterior sample, chosen at random, and accepts them with the likelihood ratio of the new data only (see the example). It needs no density estimate and only the likelihood of the new data, assuming that old and new data are independent given the parameters. It can only return values contained in the old sample, so the old sample must be large, and with informative new data few proposals are accepted and the result contains few distinct values.
 }
 }
