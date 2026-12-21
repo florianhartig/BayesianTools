@@ -137,7 +137,7 @@ Separate runs, e.g. run in parallel, can be combined with `createMcmcSamplerList
 
 ## Summaries and plots
 
-`summary()` prints the number of chains (for DEzs, the internal chains of all runs), the samples used, rejection rate, effective sample size and runtime; for each parameter the MAP (maximum a posteriori) estimate, the median and the 95% credible interval; the DIC; and, for several independent chains, the psrf and the correlations of the parameters. It also returns these values invisibly as a list, e.g. `s <- summary(out)` and then `s$parameters`. `print()` lists the available methods.
+`summary()` prints the number of chains (for the DE and DREAM samplers, the internal chains of all runs), the samples used, rejection rate, effective sample size and runtime; for each parameter the MAP (maximum a posteriori) estimate, the median and the 95% credible interval; the DIC; and, for several independent chains, the psrf and the correlations of the parameters. It also returns these values invisibly as a list, e.g. `s <- summary(out)` and then `s$parameters`. `print()` lists the available methods.
 
 ```{r, fig.width = 6, fig.height = 6, fig.cap = "Correlation plot of the first calibration: marginal posterior densities (diagonal), pairwise samples (lower triangle) and correlation coefficients (upper triangle). Intercept and slope are strongly correlated, because wind speed was not centered."}
 correlationPlot(out)
@@ -174,7 +174,7 @@ The likelihood is a function of the parameter vector that returns the log likeli
 
 ## The prior
 
-The prior has four parts: a log density function, an optional function that draws samples from the prior, lower and upper limits, and further information such as best values and parameter names. All samplers draw their start values from the prior sampler unless start values are given (the DE and DREAM samplers also their archive of past states, the SMC its initial particles). The prior can be created in several ways:
+The prior has four parts: a log density function, an optional function that draws samples from the prior, lower and upper limits, and further information such as best values and parameter names. All samplers draw their start values from the prior sampler unless start values are given (DEzs and DREAMzs also their archive of past states, the SMC its initial particles). The prior can be created in several ways:
 
 ```{r, echo = FALSE}
 knitr::kable(data.frame(
