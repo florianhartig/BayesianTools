@@ -229,7 +229,7 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
 
 
 #' Draw from a multivariate normal distribution with a decomposed covariance
-#' @description Draws from a multivariate normal distribution with mean 0 and covariance t(R) \%*\% R, as Z \%*\% R with standard normal Z.
+#' @description Draws from a multivariate normal distribution with mean 0 and covariance `t(R) %*% R`, as `Z %*% R` with standard normal Z.
 #' @param n number of draws
 #' @param R square matrix, e.g. from \code{\link{factorMatrice}}
 #' @return A matrix with n rows and ncol(R) columns.
@@ -240,7 +240,7 @@ getRmvnorm <- function(n=1, R){
 }
 
 #' Decompose a covariance matrix for drawing normal proposals
-#' @description Decomposes a covariance matrix sigma into a matrix R with t(R) \%*\% R = sigma, used by \code{\link{getRmvnorm}} to draw normal proposals.
+#' @description Decomposes a covariance matrix sigma into a matrix R with `t(R) %*% R = sigma`, used by \code{\link{getRmvnorm}} to draw normal proposals.
 #' @param sigma covariance matrix
 #' @param method either "eigen", "svd" or "chol" (pivoted Cholesky decomposition)
 #' @return The matrix R. "eigen" and "svd" warn if sigma is numerically not positive definite.

@@ -809,7 +809,7 @@ If the likelihood of the old data can still be evaluated, the SMC sampler (see [
 ```{r, results = "hide"}
 setupNew <- createBayesianSetup(likelihoodPart(second), lower = c(-50, -20, 0.1), upper = c(250, 20, 100),
                                 names = c("intercept", "wind", "sd"))
-outSMC <- runMCMC(setupNew, sampler = "SMC", settings = list(initialParticles = out1))
+outSMC <- runMCMC(setupNew, sampler = "SMC", settings = list(initialParticles = out1, message = FALSE))
 ```
 
 ```{r}

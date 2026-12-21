@@ -63,7 +63,7 @@ updateDelta <- function(delta, xOld, X, CR, nCR){
 #' @param logfitness_X posterior values of the current states (chains x 3)
 #' @param lpHist log posterior of each chain in every generation so far (generations x chains)
 #' @param iter current generation
-#' @details A chain is an outlier if the mean log posterior over the last 50 \% of its generations is below
+#' @details A chain is an outlier if the mean log posterior over the last 50% of its generations is below
 #' Q1 - 2 * IQR of these means over all chains (Vrugt et al. 2009). The current state, posterior values and
 #' log posterior history of an outlier chain are replaced by those of the chain with the highest current posterior.
 #' @return list with X, logfitness_X and lpHist
