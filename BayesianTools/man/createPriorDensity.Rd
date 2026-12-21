@@ -2,7 +2,7 @@
 % Please edit documentation in R/classPrior.R
 \name{createPriorDensity}
 \alias{createPriorDensity}
-\title{Create a prior from a posterior sample by fitting a multivariate normal}
+\title{Create a prior from a posterior sample by fitting a density}
 \usage{
 createPriorDensity(
   sampler,
@@ -12,13 +12,16 @@ createPriorDensity(
   upper = NULL,
   best = NULL,
   scaling = 1,
+  shrink = TRUE,
+  transform = FALSE,
+  components = 1:5,
   ...
 )
 }
 \arguments{
 \item{sampler}{an object of class bayesianOutput or a matrix}
 
-\item{method}{method to generate the prior; "multivariate" (default) is the only option. Other values give an error.}
+\item{method}{"multivariate" (default): a multivariate normal with the mean and covariance of the sample. "mixture": a mixture of multivariate normals, fitted by the EM algorithm, with the number of components chosen from \code{components} by BIC.}
 
 \item{eps}{a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample}
 
@@ -28,80 +31,82 @@ createPriorDensity(
 
 \item{best}{vector with "best" values of parameter for the new prior; if NULL, (lower + upper) / 2, or the mean of the sample (within the bounds) where this is not finite}
 
-\item{scaling}{optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior.}
+\item{scaling}{optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior. For "mixture", the sample is stretched around its mean by this factor before fitting. With transform = TRUE, scaling applies on the transformed scale.}
+
+\item{shrink}{if TRUE (default), the correlations of the sample are shrunk towards zero by an amount estimated from the sample (see Details); FALSE uses the sample covariance as it is, as in BayesianTools 0.2.0 and earlier}
+
+\item{transform}{if TRUE, parameters with finite bounds are transformed to an unbounded scale (logit for two finite bounds, log for one) before fitting, and the density includes the Jacobian of the transformation. Recommended if the posterior is skewed or has much mass near a bound. All sample values must then lie strictly inside the bounds.}
+
+\item{components}{for method = "mixture", the numbers of components to compare by BIC; only numbers K with at least 10 draws per component and parameter (nrow(sample) / K >= 10 * ncol(sample)) are used}
 
 \item{...}{parameters to pass on to the getSample function. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
-An object of class prior (see \code{\link{createPrior}}) with a truncated multivariate normal density and sampler. Without lower and upper, the bounds are -Inf and Inf. If best is not given, the best values are (lower + upper) / 2, or the means of the sample (within the bounds) where a bound is infinite.
+An object of class prior (see \code{\link{createPrior}}) with a density normalised on the box between lower and upper and a sampler. Without lower and upper, the bounds are -Inf and Inf. If best is not given, the best values are (lower + upper) / 2, or the means of the sample (within the bounds) where a bound is infinite.
 }
 \description{
-Fits a multivariate normal distribution (mean and covariance of the sample, truncated to lower and upper) to a sample, typically a posterior sample from \code{\link{runMCMC}}, and returns it as a prior object with density and sampler (package tmvtnorm). This turns the posterior of one analysis into the prior of a new one.
+Fits a density to a sample, typically a posterior sample from \code{\link{runMCMC}}, and returns it as a prior object with density and sampler, truncated to lower and upper and normalised. This turns the posterior of one analysis into the prior of a new one.
 }
 \details{
 This function fits a density estimator to a multivariate (typically a posterior) sample. The main purpose is to summarize a posterior sample as a pdf, in order to include it as a prior in a new analysis, for example when new data becomes available, or to calculate a partial Bayes factor (see \code{\link{marginalLikelihood}}).
 
-The only density estimator implemented is the multivariate normal, so information is lost if the posterior is not approximately multivariate normal, which is likely with weak data. More generally, reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method.
+\strong{Estimators.} The default multivariate normal loses information if the posterior is not approximately multivariate normal. \code{transform = TRUE} captures skewness from bounds, e.g. for positive parameters close to zero, at no extra cost and in any dimension. \code{method = "mixture"} can represent multimodal or curved posteriors in low dimensions (up to about 20 parameters with 10^4 draws); in more dimensions, BIC usually selects one component, i.e. the multivariate normal. Fitting a mixture to 10^4 draws takes seconds to a few minutes. No density estimator reliably represents non-normal dependence between many parameters (about 50 or more) with the sample sizes of typical MCMC runs; simulations comparing estimators for 5 to 1000 parameters are summarised at \url{https://github.com/florianhartig/BayesianTools/blob/master/Development/Issues/88.md}.
 
-For that reason, it is usually recommended to not update the posterior with this option, but rather:
+\strong{Shrinkage.} With shrink = TRUE, the covariances (not the variances) are multiplied by 1 - lambda, where lambda is estimated from the sample as in Schaefer & Strimmer (2005). For samples much larger than the number of parameters, lambda is small for correlated parameters, but with many parameters the density can still change noticeably; for independent parameters, lambda is large (close to 1 for ten or more parameters). When the sample is not much larger than the number of parameters, the sample covariance is nearly singular and the shrunk covariance gives a much better density. In simulations, shrinkage was at most slightly worse than the sample covariance. For "mixture", shrinkage applies only to the one-component fit.
+
+\strong{Normalisation and sampler.} The density is normalised on the box between lower and upper. For normal components, the normalising constant is calculated once when the prior is created (with \code{\link[mvtnorm]{pmvnorm}}, which takes seconds for some tens of bounded parameters and allows at most 1000 parameters with finite bounds near the sample; bounds far from the sample, where the normal has less than 10^-12 mass outside, need no calculation). With transform = TRUE, no truncation is needed. The sampler draws from the normal or mixture and rejects draws outside the bounds; it warns if less than 1\\% of the fitted density lies between the bounds, and the function stops if less than 10^-6 does. Lower must be smaller than upper for all parameters. The mixture is not suited for discrete parameters: fits in which a component collapses onto single values are discarded.
+
+\strong{Recursive updating.} Reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method. For updating a posterior with new data, consider these alternatives, which need no density estimate of the old posterior, or only as a proposal:
 \enumerate{
-\item If the full dataset is available, to make a single, or infrequent updates, recompute the entire model with the full / updated data
-\item For frequent updates, consider using SMC instead of MCMC sampling. SMC sampling doesn't require an analytical summary of the posterior.
+\item If the full dataset is available, to make a single, or infrequent updates, recompute the entire model with the full / updated data.
+\item SMC (\code{\link{smcSampler}}) with \code{initialParticles = list(particles = newPrior$sampler(1000), density = newPrior$density)}, where newPrior is the result of this function, and a setup with the original prior and the likelihood of all data. The tempering starts from the fitted density, which approximates the old posterior; it only serves as importance density, so its approximation error does not bias the result. The particles must be drawn from this density, not taken from the old sample.
+\item Proposal recursive Bayes (Hooten et al. 2021): a Metropolis-Hastings sampler that proposes draws of the old posterior sample, chosen at random, and accepts them with the likelihood ratio of the new data only (see the example). It needs no density estimate and only the likelihood of the new data, assuming that old and new data are independent given the parameters. It can only return values contained in the old sample, so the old sample must be large, and with informative new data few proposals are accepted and the result contains few distinct values.
 }
 }
 \examples{
 set.seed(123)
 
-# The BT package includes a number of convenience functions to specify
-# prior distributions, including createUniformPrior, createTruncatedNormalPrior
-# etc. If you want to specify a prior that corresponds to one of these
-# distributions, you should use these functions, e.g.:
+# Old data: posterior of a model with two parameters, the second positive
+ll1 <- function(x) sum(dnorm(c(1.2, 0.8, 1.1) - x[1], sd = x[2], log = TRUE))
+setup1 <- createBayesianSetup(ll1, lower = c(-10, 0.01), upper = c(10, 10))
+out1 <- runMCMC(setup1, settings = list(iterations = 6000, message = FALSE))
 
-prior <- createUniformPrior(lower = c(0,0), upper = c(0.4,5))
+# The posterior as new prior: multivariate normal (default), and with the
+# bounded second parameter transformed, which captures its skewness
+newPrior <- createPriorDensity(out1, lower = c(-10, 0.01), upper = c(10, 10))
+newPriorT <- createPriorDensity(out1, lower = c(-10, 0.01), upper = c(10, 10),
+                                transform = TRUE)
+newPriorT$density(c(1, 0.5))
+newPriorT$sampler(3)
 
-prior$density(c(2, 3)) # outside of limits -> -Inf
-prior$density(c(0.2, 2)) # within limits, -0.6931472
+# New data, analysed with the old posterior as prior
+ll2 <- function(x) sum(dnorm(c(1.0, 1.3) - x[1], sd = x[2], log = TRUE))
+setup2 <- createBayesianSetup(ll2, prior = newPriorT)
+out2 <- runMCMC(setup2, settings = list(iterations = 6000, message = FALSE))
 
-# All default priors include a sampling function, i.e. you can create
-# samples from the prior via
-prior$sampler()
-
-# if you want to specify a prior that does not have a default function, 
-# you should use the createPrior function, which expects a density and 
-# optionally a sampler function:
-
-density = function(par){
-  d1 = dunif(par[1], -2,6, log =TRUE)
-  d2 = dnorm(par[2], mean= 2, sd = 3, log =TRUE)
-  return(d1 + d2)
+# Proposal recursive Bayes (Hooten et al. 2021) needs no density estimate:
+# draws of the old posterior are proposed at random and accepted with the
+# likelihood ratio of the new data only
+old <- getSample(out1)
+chain <- matrix(NA, 5000, 2)
+current <- old[1, ]
+llCurrent <- ll2(current)
+for (i in 1:5000) {
+  proposal <- old[sample.int(nrow(old), 1), ]
+  llProposal <- ll2(proposal)
+  if (log(runif(1)) < llProposal - llCurrent) {
+    current <- proposal
+    llCurrent <- llProposal
+  }
+  chain[i, ] <- current
 }
-
-# Sampler function needs to create a sample from the prior distribution
-sampler = function(){
-  d1 = runif(1, -2,6)
-  d2 = rnorm(1, mean= 2, sd = 3)
-  return(c(d1,d2))
+summary(getSample(out2))
+summary(chain)
 }
+\references{
+Schaefer, J., & Strimmer, K. (2005). A shrinkage approach to large-scale covariance matrix estimation and implications for functional genomics. Statistical Applications in Genetics and Molecular Biology, 4(1). \doi{10.2202/1544-6115.1175}
 
-prior <- createPrior(density = density, sampler = sampler, 
-                     lower = c(-10,-20), upper = c(10,20), best = NULL)
-
-# note that createPrior supports additional truncation by lower and upper
-
-
-# To use a prior in an MCMC, include it in a BayesianSetup 
-
-ll <- function(x) sum(dnorm(x, log = TRUE)) # multivariate normal ll
-bayesianSetup <- createBayesianSetup(likelihood = ll, prior = prior)
-
-settings = list(iterations = 100)
-out <- runMCMC(bayesianSetup = bayesianSetup, settings = settings)
-
-# use createPriorDensity to create a new (estimated) prior from MCMC output
-
-newPrior = createPriorDensity(out, method = "multivariate",
-                              eps = 1e-10, lower = c(-10,-20), 
-                              upper = c(10,20), best = NULL, scaling = 0.5)
+Hooten, M. B., Johnson, D. S., & Brost, B. M. (2021). Making recursive Bayesian inference accessible. The American Statistician, 75(2), 185-194. \doi{10.1080/00031305.2019.1665584}
 }
 \seealso{
 \code{\link{createBayesianSetup}}, which accepts the output of \code{\link{runMCMC}} as prior and calls this function

@@ -182,3 +182,93 @@ test_that("createPriorDensity(): best is finite without bounds; other methods gi
   expect_equal(unname(createPriorDensity(out, lower = c(1, 1))$best), c(1, 1)) # mean below the lower bound
   expect_error(createPriorDensity(out, method = "other"), "multivariate")
 })
+
+# #88 / #340: createPriorDensity() without tmvtnorm, shrinkage, transform and mixture
+test_that("createPriorDensity(shrink = FALSE) gives the densities and draws of tmvtnorm 1.7 (d = 2)", {
+  set.seed(1)
+  x <- cbind(rnorm(400, 1, 2), rnorm(400) + 0.5 * seq(-1, 1, length.out = 400))
+  p <- createPriorDensity(x, lower = c(-1, -2), upper = c(4, Inf), shrink = FALSE)
+  # reference values from BayesianTools 0.2.0 (tmvtnorm::dtmvnorm / rtmvnorm)
+  expect_identical(p$density(rbind(c(0, 0), c(1, 1), c(3.5, -1.5))), c(-2.4913338335015331, -2.7960713880396559, -3.9745464762938196))
+  set.seed(2)
+  expect_identical(p$sampler(2), matrix(c(-0.6597726246959148, 1.991284733896155, 0.12021233777178911, -0.72859907454357586), 2))
+})
+
+test_that("createPriorDensity(): density is deterministic and uses no random numbers", {
+  set.seed(1)
+  x <- matrix(rnorm(4000), ncol = 4) %*% chol(diag(4) + 0.5)
+  p <- createPriorDensity(x, lower = rep(-1, 4), upper = rep(2, 4))
+  seed <- .Random.seed
+  d1 <- p$density(c(0, 0, 0, 0))
+  expect_identical(.Random.seed, seed)
+  expect_identical(p$density(c(0, 0, 0, 0)), d1)
+})
+
+test_that("createPriorDensity(): densities are normalised on the bounds and match the sampler", {
+  set.seed(1)
+  x2 <- cbind(rgamma(2000, 1.2), rnorm(2000))
+  x2[, 2] <- x2[, 2] + 0.5 * x2[, 1]
+  xb <- cbind(c(rnorm(1000, -2, 0.5), rnorm(1000, 2, 0.5)), rnorm(2000))
+  integral <- function(p, lo, up) integrate(function(a) sapply(a, function(ai) integrate(function(b) exp(p$density(cbind(ai, b))), lo[2], up[2])$value), lo[1], up[1])$value
+  lo <- c(0, -5); up <- c(15, 10)
+  expect_equal(integral(createPriorDensity(x2, lower = lo, upper = up), lo, up), 1, tolerance = 1e-3)
+  expect_equal(integral(createPriorDensity(x2, lower = lo, upper = up, transform = TRUE), lo, up), 1, tolerance = 1e-3)
+  pm <- createPriorDensity(xb, method = "mixture", lower = c(-3, -2), upper = c(4, 3))
+  expect_equal(integral(pm, c(-3, -2), c(4, 3)), 1, tolerance = 1e-3)
+  # sampler: inside the bounds, and its marginal distribution equals that of the density
+  for(p in list(createPriorDensity(x2, lower = lo, upper = up, transform = TRUE), pm)){
+    s <- p$sampler(4000)
+    expect_true(all(s >= rep(p$lower, each = 4000) & s <= rep(p$upper, each = 4000)))
+    a <- seq(p$lower[1], p$upper[1], length.out = 400) # marginal CDF of the density on a grid
+    m <- sapply(a, function(ai) integrate(function(b) exp(p$density(cbind(ai, b))), p$lower[2], p$upper[2])$value)
+    cdf <- approxfun(a, c(0, cumsum((m[-1] + m[-400]) / 2 * diff(a))), rule = 2)
+    expect_gt(suppressWarnings(ks.test(s[1:500, 1], cdf)$p.value), 0.001)
+  }
+  # 4 parameters: uniform Monte Carlo integral over the box
+  x4 <- matrix(rnorm(8000), ncol = 4) %*% chol(diag(4) + 0.5)
+  p4 <- createPriorDensity(x4, lower = rep(-1, 4), upper = rep(2, 4))
+  u <- matrix(runif(4e4, -1, 2), ncol = 4)
+  f <- exp(p4$density(u)) * 3^4
+  expect_lt(abs(mean(f) - 1), 3 * sd(f) / sqrt(length(f)))
+})
+
+test_that("createPriorDensity(method = \"mixture\") selects the number of components", {
+  set.seed(1)
+  xg <- matrix(rnorm(3000), ncol = 3)
+  expect_equal(createPriorDensity(xg, method = "mixture")$density(c(0, 0, 0)), createPriorDensity(xg)$density(c(0, 0, 0)))
+  expect_equal(createPriorDensity(xg, method = "mixture", components = 1)$density(c(1, 0, 0)), createPriorDensity(xg)$density(c(1, 0, 0)))
+  xb <- cbind(c(rnorm(1000, -2, 0.5), rnorm(1000, 2, 0.5)), rnorm(2000))
+  test <- cbind(c(rnorm(500, -2, 0.5), rnorm(500, 2, 0.5)), rnorm(1000))
+  expect_gt(mean(createPriorDensity(xb, method = "mixture")$density(test)) - mean(createPriorDensity(xb)$density(test)), 0.3)
+})
+
+test_that("createPriorDensity(): shrinkage keeps the density finite for samples not larger than the number of parameters", {
+  set.seed(1)
+  x <- matrix(rnorm(40 * 50), ncol = 50)
+  expect_true(is.finite(createPriorDensity(x)$density(rep(0, 50))))
+  expect_gt(createPriorDensity(x)$density(rep(0, 50)), createPriorDensity(x, shrink = FALSE)$density(rep(0, 50)))
+  pc <- createPriorDensity(cbind(rnorm(100), 1, rnorm(100))) # constant parameter
+  expect_true(is.finite(pc$density(c(0, 1, 0))))
+})
+
+test_that("createPriorDensity(transform = TRUE) needs sample values strictly inside the bounds", {
+  x <- cbind(runif(100), runif(100))
+  expect_error(createPriorDensity(x, lower = c(0.5, 0), upper = c(1, 1), transform = TRUE), "strictly inside")
+  p <- createPriorDensity(x, lower = c(0, 0), upper = c(1, 1), transform = TRUE)
+  expect_equal(p$density(c(0, 0.5)), -Inf)
+  expect_equal(p$density(c(1.2, 0.5)), -Inf)
+})
+
+test_that("createPriorDensity(): fixed parameters, bounds without mass and discrete parameters give clear results", {
+  set.seed(1)
+  expect_error(createPriorDensity(cbind(rnorm(100), 1), lower = c(-3, 1), upper = c(3, 1)), "smaller than upper")
+  expect_error(createPriorDensity(matrix(rnorm(200), ncol = 2), lower = c(50, 50), upper = c(60, 60)), "less than 1e-6")
+  xd <- cbind(sample(1:3, 2000, TRUE), rnorm(2000))
+  pd <- createPriorDensity(xd, method = "mixture")
+  set.seed(5)
+  expect_identical(createPriorDensity(xd, method = "mixture")$density(c(2, 0)), pd$density(c(2, 0))) # k-means starts use a fixed seed
+  expect_gt(pd$density(c(2.5, 0)), -10) # no components collapsed onto the discrete values
+  expect_gt(createPriorDensity(cbind(0.01 * xd[, 1], xd[, 2]), method = "mixture")$density(c(0.025, 0)), -10) # also for values closer than eps allows
+  expect_error(createPriorDensity(matrix(rnorm(2000), ncol = 2), lower = c(9, 9), upper = c(10, 10)), "less than 1e-6")
+  expect_true(is.finite(createPriorDensity(matrix(sample(c(0, 1), 2000, TRUE)), method = "mixture")$density(0.5)))
+})

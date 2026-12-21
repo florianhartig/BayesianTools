@@ -108,12 +108,9 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
     free <- lower < upper # fixed parameters are not sampled
     pool <- NULL
     smcPending <- function() any(free) && is.null(pool) # TRUE as long as drawing would start the SMC run
-    buildPool <- function(){
+    # fixed seed, global random number state restored: the pool does not depend on, and does not change, the random numbers of the session
+    buildPool <- function() withSeed({
       message("createPrior: no sampler provided, sampling from the prior density by SMC (about 6*10^4 to 5*10^5 density evaluations, seconds to minutes, approximate); provide a sampler to createPrior() to avoid this")
-      # fixed seed, global random number state restored: the pool does not depend on, and does not change, the random numbers of the session
-      oldSeed <- if (exists(".Random.seed", globalenv(), inherits = FALSE)) get(".Random.seed", globalenv())
-      on.exit(if (is.null(oldSeed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", oldSeed, globalenv()))
-      set.seed(1, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
       # a density that always fails or returns a vector gives its own error, not an SMC failure
       v <- lapply(1:5, function(i) tryCatch(density(runif(length(lower), lower, upper)), error = function(e) e))
       failed <- vapply(v, inherits, NA, "error")
@@ -126,7 +123,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       full <- matrix(lower, nrow(x), length(lower), byrow = TRUE)
       full[, free] <- x
       full
-    }
+    })
     smcDraw <- function(n){
       if (!any(free)) return(matrix(lower, n, length(lower), byrow = TRUE))
       if (is.null(pool)) pool <<- buildPool()
@@ -290,72 +287,240 @@ getPriorLength <- function(...){
 }
 
 
-#' Create a prior from a posterior sample by fitting a multivariate normal
-#' 
-#' @description Fits a multivariate normal distribution (mean and covariance of the sample, truncated to lower and upper) to a sample, typically a posterior sample from \code{\link{runMCMC}}, and returns it as a prior object with density and sampler (package tmvtnorm). This turns the posterior of one analysis into the prior of a new one.
-#' 
+#' Create a prior from a posterior sample by fitting a density
+#'
+#' @description Fits a density to a sample, typically a posterior sample from \code{\link{runMCMC}}, and returns it as a prior object with density and sampler, truncated to lower and upper and normalised. This turns the posterior of one analysis into the prior of a new one.
+#'
 #' @author Florian Hartig
 #' @export
-#' @param sampler an object of class bayesianOutput or a matrix 
-#' @param method method to generate the prior; "multivariate" (default) is the only option. Other values give an error.
+#' @param sampler an object of class bayesianOutput or a matrix
+#' @param method "multivariate" (default): a multivariate normal with the mean and covariance of the sample. "mixture": a mixture of multivariate normals, fitted by the EM algorithm, with the number of components chosen from \code{components} by BIC.
 #' @param eps a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample
 #' @param lower vector with lower bounds of parameter for the new prior, independent of the input sample
 #' @param upper vector with upper bounds of parameter for the new prior, independent of the input sample
 #' @param best vector with "best" values of parameter for the new prior; if NULL, (lower + upper) / 2, or the mean of the sample (within the bounds) where this is not finite
-#' @param scaling optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior. 
+#' @param scaling optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior. For "mixture", the sample is stretched around its mean by this factor before fitting. With transform = TRUE, scaling applies on the transformed scale.
+#' @param shrink if TRUE (default), the correlations of the sample are shrunk towards zero by an amount estimated from the sample (see Details); FALSE uses the sample covariance as it is, as in BayesianTools 0.2.0 and earlier
+#' @param transform if TRUE, parameters with finite bounds are transformed to an unbounded scale (logit for two finite bounds, log for one) before fitting, and the density includes the Jacobian of the transformation. Recommended if the posterior is skewed or has much mass near a bound. All sample values must then lie strictly inside the bounds.
+#' @param components for method = "mixture", the numbers of components to compare by BIC; only numbers K with at least 10 draws per component and parameter (nrow(sample) / K >= 10 * ncol(sample)) are used
 #' @param ... parameters to pass on to the getSample function. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
-#' 
+#'
 #' @details This function fits a density estimator to a multivariate (typically a posterior) sample. The main purpose is to summarize a posterior sample as a pdf, in order to include it as a prior in a new analysis, for example when new data becomes available, or to calculate a partial Bayes factor (see \code{\link{marginalLikelihood}}).
-#' 
-#' The only density estimator implemented is the multivariate normal, so information is lost if the posterior is not approximately multivariate normal, which is likely with weak data. More generally, reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method. 
-#'  
-#' For that reason, it is usually recommended to not update the posterior with this option, but rather:
-#' 
-#' 1. If the full dataset is available, to make a single, or infrequent updates, recompute the entire model with the full / updated data
-#' 
-#' 2. For frequent updates, consider using SMC instead of MCMC sampling. SMC sampling doesn't require an analytical summary of the posterior. 
-#' 
-#' @return An object of class prior (see \code{\link{createPrior}}) with a truncated multivariate normal density and sampler. Without lower and upper, the bounds are -Inf and Inf. If best is not given, the best values are (lower + upper) / 2, or the means of the sample (within the bounds) where a bound is infinite.
-#' 
+#'
+#' \strong{Estimators.} The default multivariate normal loses information if the posterior is not approximately multivariate normal. \code{transform = TRUE} captures skewness from bounds, e.g. for positive parameters close to zero, at no extra cost and in any dimension. \code{method = "mixture"} can represent multimodal or curved posteriors in low dimensions (up to about 20 parameters with 10^4 draws); in more dimensions, BIC usually selects one component, i.e. the multivariate normal. Fitting a mixture to 10^4 draws takes seconds to a few minutes. No density estimator reliably represents non-normal dependence between many parameters (about 50 or more) with the sample sizes of typical MCMC runs; simulations comparing estimators for 5 to 1000 parameters are summarised at \url{https://github.com/florianhartig/BayesianTools/blob/master/Development/Issues/88.md}.
+#'
+#' \strong{Shrinkage.} With shrink = TRUE, the covariances (not the variances) are multiplied by 1 - lambda, where lambda is estimated from the sample as in Schaefer & Strimmer (2005). For samples much larger than the number of parameters, lambda is small for correlated parameters, but with many parameters the density can still change noticeably; for independent parameters, lambda is large (close to 1 for ten or more parameters). When the sample is not much larger than the number of parameters, the sample covariance is nearly singular and the shrunk covariance gives a much better density. In simulations, shrinkage was at most slightly worse than the sample covariance. For "mixture", shrinkage applies only to the one-component fit.
+#'
+#' \strong{Normalisation and sampler.} The density is normalised on the box between lower and upper. For normal components, the normalising constant is calculated once when the prior is created (with \code{\link[mvtnorm]{pmvnorm}}, which takes seconds for some tens of bounded parameters and allows at most 1000 parameters with finite bounds near the sample; bounds far from the sample, where the normal has less than 10^-12 mass outside, need no calculation). With transform = TRUE, no truncation is needed. The sampler draws from the normal or mixture and rejects draws outside the bounds; it warns if less than 1\% of the fitted density lies between the bounds, and the function stops if less than 10^-6 does. Lower must be smaller than upper for all parameters. The mixture is not suited for discrete parameters: fits in which a component collapses onto single values are discarded.
+#'
+#' \strong{Recursive updating.} Reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method. For updating a posterior with new data, consider these alternatives, which need no density estimate of the old posterior, or only as a proposal:
+#'
+#' 1. If the full dataset is available, to make a single, or infrequent updates, recompute the entire model with the full / updated data.
+#'
+#' 2. SMC (\code{\link{smcSampler}}) with \code{initialParticles = list(particles = newPrior$sampler(1000), density = newPrior$density)}, where newPrior is the result of this function, and a setup with the original prior and the likelihood of all data. The tempering starts from the fitted density, which approximates the old posterior; it only serves as importance density, so its approximation error does not bias the result. The particles must be drawn from this density, not taken from the old sample.
+#'
+#' 3. Proposal recursive Bayes (Hooten et al. 2021): a Metropolis-Hastings sampler that proposes draws of the old posterior sample, chosen at random, and accepts them with the likelihood ratio of the new data only (see the example). It needs no density estimate and only the likelihood of the new data, assuming that old and new data are independent given the parameters. It can only return values contained in the old sample, so the old sample must be large, and with informative new data few proposals are accepted and the result contains few distinct values.
+#'
+#' @references Schaefer, J., & Strimmer, K. (2005). A shrinkage approach to large-scale covariance matrix estimation and implications for functional genomics. Statistical Applications in Genetics and Molecular Biology, 4(1). \doi{10.2202/1544-6115.1175}
+#'
+#' Hooten, M. B., Johnson, D. S., & Brost, B. M. (2021). Making recursive Bayesian inference accessible. The American Statistician, 75(2), 185-194. \doi{10.1080/00031305.2019.1665584}
+#'
+#' @return An object of class prior (see \code{\link{createPrior}}) with a density normalised on the box between lower and upper and a sampler. Without lower and upper, the bounds are -Inf and Inf. If best is not given, the best values are (lower + upper) / 2, or the means of the sample (within the bounds) where a bound is infinite.
+#'
 #' @family priors
 #' @seealso \code{\link{createBayesianSetup}}, which accepts the output of \code{\link{runMCMC}} as prior and calls this function
-#' @example /inst/examples/createPrior.R
-createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lower = NULL, upper = NULL, best = NULL, scaling = 1, ...){
-  
-  if(method != "multivariate") stop("method must be \"multivariate\"") # other methods returned NULL
-  x = getSample(sampler, ...)
+#' @example /inst/examples/createPriorDensityHelp.R
+createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lower = NULL, upper = NULL, best = NULL, scaling = 1, shrink = TRUE, transform = FALSE, components = 1:5, ...){
 
-  if(method == "multivariate"){
-    nPars = ncol(x)
-    covar = cov(x) * scaling^2
-    covar = covar + diag(eps * pmax(diag(covar), 1), nPars) # on the diagonal only and relative to large variances, so that a singular covariance becomes positive definite
-    mean = apply(x, 2, mean)
-    getPriorLength(mean, lower, upper) # checks the lengths of lower / upper
-    if(!is.null(lower)) lower = rep(lower, length.out = nPars)
-    if(!is.null(upper)) upper = rep(upper, length.out = nPars)
-    if(is.null(lower)) lower = rep(-Inf, length = length(mean))
-    if(is.null(upper)) upper = rep(Inf, length = length(mean))
-    if(is.null(best)){ # the mean (within the bounds) where (lower + upper) / 2 is not finite, which gave NaN
-      best = (lower + upper) / 2
-      best[!is.finite(best)] = pmin(pmax(mean, lower), upper)[!is.finite(best)]
-    }
-    
+  if(!isTRUE(method %in% c("multivariate", "mixture"))) stop("method must be \"multivariate\" or \"mixture\"") # other methods returned NULL
+  x = getSample(sampler, ...)
+  nPars = ncol(x)
+  mean = apply(x, 2, mean)
+  getPriorLength(mean, lower, upper) # checks the lengths of lower / upper
+  if(!is.null(lower)) lower = rep(lower, length.out = nPars)
+  if(!is.null(upper)) upper = rep(upper, length.out = nPars)
+  if(is.null(lower)) lower = rep(-Inf, length = length(mean))
+  if(is.null(upper)) upper = rep(Inf, length = length(mean))
+  if(any(lower >= upper)) stop("createPriorDensity: lower must be smaller than upper for all parameters") # as tmvtnorm, which stopped for lower == upper
+  if(is.null(best)){ # the mean (within the bounds) where (lower + upper) / 2 is not finite, which gave NaN
+    best = (lower + upper) / 2
+    best[!is.finite(best)] = pmin(pmax(mean, lower), upper)[!is.finite(best)]
+  }
+
+  if(transform){
+    tr = boundTransform(lower, upper)
+    if(any((sweep(x, 2, lower, "<=") | sweep(x, 2, upper, ">="))[, tr$ix])) stop("createPriorDensity: with transform = TRUE, all sample values must lie strictly inside lower and upper")
+    fit = fitSampleDensity(tr$forward(x), method, eps, scaling, shrink, components, rep(-Inf, nPars), rep(Inf, nPars))
     density = function(par){
-      dens = tmvtnorm::dtmvnorm(x = par, mean = mean, sigma = covar, log = T, lower = lower, upper = upper)
-      return(dens)
+      if(any(par <= lower & tr$ix | par >= upper & tr$ix)) return(-Inf)
+      fit$density(tr$forward(par)) + tr$logJacobian(par)
     }
-    
-    sampler = function(n=1){
-      par <- tmvtnorm::rtmvnorm(n = n, mean = mean, sigma = covar, lower = lower, upper = upper, algorithm = "rejection")
+    sampler = function(n = 1){
+      par = tr$backward(fit$sampler(n))
       if (n == 1) par = as.vector(par)
       return(par)
     }
-
-    out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper, best = best)
-    return(out)
+  } else {
+    fit = fitSampleDensity(x, method, eps, scaling, shrink, components, lower, upper)
+    density = fit$density
+    sampler = fit$sampler
   }
+
+  out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper, best = best)
+  return(out)
 }
 
+# Fits a normal (one component) or a normal mixture to the sample x and returns its log density and sampler, truncated to lower / upper.
+# For one component without shrinkage, density and sampler give the same values and use the same random numbers as tmvtnorm::dtmvnorm(log = TRUE) and
+# tmvtnorm::rtmvnorm(algorithm = "rejection") with tmvtnorm 1.7, except that the normalising constant is calculated once (#340).
+fitSampleDensity <- function(x, method, eps, scaling, shrink, components, lower, upper){
+  n = nrow(x); nPars = ncol(x)
+  normalFit <- function(){
+    covar = cov(x) * scaling^2
+    if(shrink && nPars > 1) covar = shrinkCovariance(x, covar)
+    covar = covar + diag(eps * pmax(diag(covar), 1), nPars) # on the diagonal only and relative to large variances, so that a singular covariance becomes positive definite
+    list(w = 1, mean = list(apply(x, 2, mean)), sigma = list(covar))
+  }
+  fit = normalFit()
+  if(method == "mixture"){
+    components = components[n / components >= 10 * nPars]
+    if(any(components > 1)){
+      bic <- function(f) -2 * sum(logMixture(xs, f)) + (length(f$w) * (nPars + nPars * (nPars + 1) / 2) + length(f$w) - 1) * log(n)
+      xs = sweep(sweep(x, 2, fit$mean[[1]]) * scaling, 2, fit$mean[[1]], "+") # stretched by scaling around the mean
+      fits = c(if(1 %in% components) list(fit), withSeed(lapply(components[components > 1], function(K) fitNormalMixture(xs, K, eps)))) # k-means starts: deterministic, session random numbers unchanged
+      fits = Filter(Negate(is.null), fits)
+      if(length(fits) > 0) fit = fits[[which.min(sapply(fits, bic))]]
+    }
+  }
+  fit$dec = lapply(fit$sigma, chol)
+  logZ = log(sum(fit$w * mapply(normalBoxMass, fit$mean, fit$sigma, MoreArgs = list(lower = lower, upper = upper))))
+  alpha = exp(logZ)
+  if(!(alpha >= 1e-6)) stop("createPriorDensity: less than 1e-6 of the fitted density lies between lower and upper, too little for the rejection sampler; check the bounds, or use transform = TRUE")
+
+  density = function(par){
+    if(any(!is.finite(par)) || any(par < lower | par > upper)) return(-Inf)
+    logMixture(matrix(par, nrow = 1), fit) - logZ
+  }
+  sampler = function(n = 1){ # rejection sampling as in tmvtnorm::rtmvnorm(algorithm = "rejection")
+    if (alpha <= 0.01) warning(sprintf("createPriorDensity: only a fraction %s of the fitted density lies between lower and upper, so the rejection sampler is slow; consider transform = TRUE", signif(alpha, 3)))
+    Y = matrix(NA, n, nPars); numSamples = n; numAccepted = 0
+    while(numSamples > 0){
+      nproposals = ifelse(numSamples / alpha > 1e6, numSamples, ceiling(max(numSamples / alpha, 10)))
+      if(length(fit$w) == 1) X = mvtnorm::rmvnorm(nproposals, mean = fit$mean[[1]], sigma = fit$sigma[[1]])
+      else {
+        k = sample.int(length(fit$w), nproposals, replace = TRUE, prob = fit$w)
+        X = matrix(NA, nproposals, nPars)
+        for(j in unique(k)) X[k == j, ] = mvtnorm::rmvnorm(sum(k == j), mean = fit$mean[[j]], sigma = fit$sigma[[j]])
+      }
+      ind = rowSums(X < rep(lower, each = nproposals) | X > rep(upper, each = nproposals)) == 0
+      if(sum(ind) == 0) next
+      numNeeded = min(sum(ind), numSamples)
+      Y[(numAccepted + 1):(numAccepted + numNeeded), ] = X[which(ind)[1:numNeeded], ]
+      numAccepted = numAccepted + sum(ind)
+      numSamples = numSamples - sum(ind)
+    }
+    if (n == 1) Y = as.vector(Y)
+    return(Y)
+  }
+  list(density = density, sampler = sampler)
+}
+
+# log density of a normal mixture (fit with w, mean, sigma, dec = chol(sigma)) for the rows of X; for one component as in mvtnorm::dmvnorm
+logMixture <- function(X, fit){
+  if(is.null(fit$dec)) fit$dec = lapply(fit$sigma, chol)
+  L = sapply(seq_along(fit$w), function(k){
+    tmp = backsolve(fit$dec[[k]], t(X) - fit$mean[[k]], transpose = TRUE)
+    -sum(log(diag(fit$dec[[k]]))) - 0.5 * ncol(X) * log(2 * pi) - 0.5 * colSums(tmp^2)
+  })
+  if(length(fit$w) == 1) return(as.vector(L))
+  L = sweep(matrix(L, nrow(X)), 2, log(fit$w), "+")
+  m = apply(L, 1, max)
+  m + log(rowSums(exp(L - m)))
+}
+
+# Gaussian mixture with K components fitted by EM, started from k-means on the standardised sample; NULL if a component collapses
+fitNormalMixture <- function(x, K, eps, maxit = 200){
+  n = nrow(x); nPars = ncol(x)
+  v = apply(x, 2, var)
+  cl = tryCatch(stats::kmeans(scale(x, scale = sqrt(v) + (v == 0)), K, nstart = 5, iter.max = 50)$cluster, error = function(e) NULL) # standardised: parameter scales can differ by orders of magnitude
+  if(is.null(cl)) return(NULL) # e.g. fewer distinct values than components
+  R = outer(cl, 1:K, "==") * 1
+  llOld = -Inf
+  for(it in 1:maxit){
+    nk = colSums(R)
+    if(any(nk < nPars + 1)) return(NULL)
+    fit = list(w = nk / n,
+               mean = lapply(1:K, function(k) colSums(x * R[, k]) / nk[k]),
+               sigma = lapply(1:K, function(k) crossprod(sweep(x, 2, colSums(x * R[, k]) / nk[k]) * sqrt(R[, k])) / nk[k]))
+    if(any(sapply(fit$sigma, function(S) any(diag(S) < 1e-8 * v)))) return(NULL) # a component collapsed onto (nearly) one value of a parameter, e.g. a discrete one
+    fit$sigma = lapply(fit$sigma, function(S) S + diag(eps * pmax(diag(S), 1), nPars))
+    fit$dec = lapply(fit$sigma, chol)
+    L = sapply(1:K, function(k) log(fit$w[k]) + logMixture(x, list(w = 1, mean = fit$mean[k], dec = fit$dec[k])))
+    ll = apply(L, 1, max) + log(rowSums(exp(L - apply(L, 1, max))))
+    R = exp(L - ll)
+    if(abs(sum(ll) - llOld) < 1e-6 * abs(sum(ll))) break
+    llOld = sum(ll)
+  }
+  fit$dec = NULL
+  fit
+}
+
+# Covariance with the correlations shrunk towards zero, intensity lambda estimated as in Schaefer & Strimmer (2005), variances unchanged
+shrinkCovariance <- function(x, covar){
+  n = nrow(x)
+  s = sqrt(diag(cov(x)))
+  if(n < 3 || all(s == 0)) return(covar)
+  Xs = scale(x, scale = s + (s == 0)) # constant parameters give zero columns
+  R = crossprod(Xs) / (n - 1)
+  varR = n / (n - 1)^3 * (crossprod(Xs^2) - (n - 1)^2 * R^2 / n)
+  off = row(R) != col(R)
+  lambda = if(sum(R[off]^2) > 0) min(1, max(0, sum(varR[off]) / sum(R[off]^2))) else 0
+  covar[off] = (1 - lambda) * covar[off]
+  covar
+}
+
+# Mass of a normal distribution between lower and upper, calculated with a fixed seed that does not change the random numbers of the session
+normalBoxMass <- function(mean, sigma, lower, upper){
+  if(all(!is.finite(c(lower, upper)))) return(1)
+  sd = sqrt(diag(sigma))
+  if(length(mean) > 2 && sum(pnorm(lower, mean, sd) + pnorm(upper, mean, sd, lower.tail = FALSE)) < 1e-12) return(1) # 1 - sum of the marginal tail masses <= mass <= 1
+  b = if(length(mean) > 2) is.finite(lower) | is.finite(upper) else TRUE # the other parameters are integrated out exactly
+  if(sum(b) > 1000) stop("createPriorDensity: more than 1000 parameters with finite bounds close to the sample; use transform = TRUE")
+  withSeed(as.numeric(mvtnorm::pmvnorm(lower = lower[b], upper = upper[b], mean = mean[b], sigma = sigma[b, b, drop = FALSE], algorithm = mvtnorm::GenzBretz(maxpts = 1e6, abseps = 1e-6, releps = 1e-4))))
+}
+
+# Evaluates expr with a fixed seed and restores the random number state of the session afterwards
+withSeed <- function(expr, seed = 1){
+  oldSeed <- if (exists(".Random.seed", globalenv(), inherits = FALSE)) get(".Random.seed", globalenv())
+  on.exit(if (is.null(oldSeed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", oldSeed, globalenv()))
+  set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+  expr
+}
+
+# logit (two finite bounds) or log (one finite bound) transformation of bounded parameters to an unbounded scale; ix marks transformed parameters
+boundTransform <- function(lower, upper){
+  lo = is.finite(lower) & lower < upper; up = is.finite(upper) & lower < upper
+  both = lo & up; onlyLo = lo & !up; onlyUp = up & !lo
+  forward = function(x){
+    X = matrix(x, ncol = length(lower))
+    X[, both] = qlogis(sweep(sweep(X[, both, drop = FALSE], 2, lower[both]), 2, upper[both] - lower[both], "/"))
+    X[, onlyLo] = log(sweep(X[, onlyLo, drop = FALSE], 2, lower[onlyLo]))
+    X[, onlyUp] = log(-sweep(X[, onlyUp, drop = FALSE], 2, upper[onlyUp]))
+    if(is.matrix(x)) X else as.vector(X)
+  }
+  backward = function(y){
+    Y = matrix(y, ncol = length(lower))
+    Y[, both] = sweep(sweep(plogis(Y[, both, drop = FALSE]), 2, upper[both] - lower[both], "*"), 2, lower[both], "+")
+    Y[, onlyLo] = sweep(exp(Y[, onlyLo, drop = FALSE]), 2, lower[onlyLo], "+")
+    Y[, onlyUp] = -sweep(exp(Y[, onlyUp, drop = FALSE]), 2, -upper[onlyUp], "+")
+    if(is.matrix(y)) Y else as.vector(Y)
+  }
+  logJacobian = function(x){ # log |d forward / dx| for a parameter vector
+    u = (x[both] - lower[both]) / (upper[both] - lower[both])
+    - sum(log(u * (1 - u) * (upper[both] - lower[both]))) - sum(log(x[onlyLo] - lower[onlyLo])) - sum(log(upper[onlyUp] - x[onlyUp]))
+  }
+  list(forward = forward, backward = backward, logJacobian = logJacobian, ix = lo | up)
+}
 
 
 #' @rdname print.mcmcSampler

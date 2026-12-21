@@ -16,6 +16,12 @@ Progress bar (#324)
 
 - The MCMC samplers show a progress bar with estimated remaining time, smcSampler() one over the temperature (0 to 1); logs of non-interactive runs (e.g. Rscript) no longer contain carriage returns.
 
+createPriorDensity(): more flexible density, no tmvtnorm (#88, #340)
+
+- New options transform = TRUE (log / logit scale for bounded parameters, for skewed posteriors near a bound) and method = "mixture" (normal mixture chosen by BIC, for multimodal or curved posteriors with up to about 20 parameters); ?createPriorDensity compares three ways of recursive updating.
+- **Changed default:** shrink = TRUE shrinks the correlations of the sample towards zero (Schaefer & Strimmer 2005), which fixes a nearly singular density when the sample is not much larger than the number of parameters and changes the density somewhat also for large samples; shrink = FALSE gives the old fit.
+- The normalising constant of the truncated normal is calculated once instead of by a random estimate at every density call, so with three or more bounded parameters the density is deterministic and much faster. The package tmvtnorm is no longer needed.
+
 Bugfixes
 
 - WAIC() and plotDiagnostic(plotWAIC = TRUE) gave wrong values for a BayesianSetup with parallel = TRUE or a number of cores (also after fixParameters()) and for a likelihood with a single observation; without a cluster, WAIC() stopped if the likelihood gave an error for a posterior sample (#344).
