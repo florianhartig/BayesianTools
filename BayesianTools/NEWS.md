@@ -68,6 +68,7 @@ Other
 - The vignette "Practical examples fitting models with Bayesian Tools" (linear regression and linear mixed model) is now part of the package; the pattern vignettes/*.R in .Rbuildignore, a regular expression, had excluded it from the package by mistake.
 - Help pages reworked: descriptions say what each function does; figures show the workflow, how the samplers work, burn-in, convergence diagnostics, predictive intervals and the prior dependence of the marginal likelihood; the main example checks convergence, and most pages have an example, a return value, links and references with DOIs (#341).
 - Every exported function has an informative title, return value, example and links; the print(), summary() and plot() methods and the test densities each share one help page, and the reference index of the website is grouped by topic; DHARMa (>= 0.3.1) is required (#332).
+- Vignettes reworked with evaluated examples, burn-in defaults and updating with new data; "Practical examples" is now "Worked examples" (#333).
 - **Changed:** summary(): the column with the per-parameter Gelman-Rubin diagnostic is called psrf (was psf) (#332, #341).
 - Smaller fixes in help examples, test densities with a covariance matrix as sigma, plotTimeSeriesResiduals(), createPriorDensity() (eps is added to the variances only, so parameters that are identical in the sample work) and the vignettes (parallelization advice, note on Gibbs updating) (#341).
 

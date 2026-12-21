@@ -1,312 +1,294 @@
 ---
 title: "Interfacing your model with R"
-output: 
+author: "Florian Hartig"
+date: "`r Sys.Date()`"
+output:
   rmarkdown::html_vignette:
     toc: true
+    toc_depth: 2
+    fig_caption: true
 vignette: >
   %\VignetteIndexEntry{Interfacing your model with R}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
-abstract: "This tutorial discusses how to interface models written in other programming languages with R, so that they can be fit with BayesianTools <br>"  
-date: "`r format(Sys.time(), '%d %B, %Y')`"
-author: Florian Hartig
-editor_options: 
+editor_options:
   chunk_output_type: console
 ---
 
-```{r global_options, include=FALSE}
-knitr::opts_chunk$set(fig.width=5, fig.height=5, warning=FALSE, cache = F)
-```
-
-```{r, echo = F, message = F}
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.align = "center",
+  fig.width = 5,
+  fig.height = 5
+)
 set.seed(123)
 ```
 
-# Interfacing a model with BT - step-by-step guide
-
-## Step 1: Create a runModel(par) function
-
-To enable calibration in BT, it's essential to run the model with a specified set of parameters. In fact, BT does not see the model as such, but requires a likelihood function with the interface likelihood(par), where par is a vector, but in this function you will probably then run the model with the parameters par, where par could remain a vector or be transformed into some other format, e.g. data.frame, matrix or list.
-
-What happens next depends on how your model is programmed. The following steps are arranged according to speed and convenience. If your model has not been interfaced with R before, you will most likely have to skip to the last option.
-
-1.  Model in R, or R interface existing
-2.  Model can be compiled and linked as a dll
-3.  Model is in C/C++ and can be interfaced with RCPP
-4.  Model can be compiled as executable and accepts parameters via the command line
-5.  Model can be compiled as executable reads parameters via parameter file
-6.  Model parameters are hard-coded in the executable
-
-### Case 1 - model programmed in R
-
-Typically, no action is required. Ensure that you are able to call your model.
-
-```{r, eval = F}
-runMyModel(par)
+```{css, echo = FALSE, file = "bayesiantools.css"}
 ```
 
-Typically this function will directly return the model outputs, so step 2 can be skipped.
+```{js, echo = FALSE, file = "bayesiantools.js"}
+```
 
-### Case 2 - compiled dll, parameters are set via dll interface
+<div class="abstract">
+**Abstract.** BayesianTools can calibrate any model for which a likelihood function can be written in R. This vignette explains how to connect a model that is written in another programming language or runs as an external program: how to run it from R with a given parameter vector, how to read its output back, and how to build the likelihood from it. The second part shows how to make the calibration faster, by optimizing the model and by evaluating it in parallel, either within a sampler or by running several samplers at the same time, and what limits parallel computing.
+</div>
 
-If your model is already in the form of a DLL, or if you can prepare it as such, use the function [dyn.load()](https://stat.ethz.ch/R-manual/R-devel/library/base/html/dynload.html) to link R to your model.
+# Connecting a model
 
-```{r, eval = F}
-dyn.load(model)
+BayesianTools does not see the model itself. It needs a likelihood function `likelihood(par)` that takes a parameter vector and returns the log likelihood. Inside this function, the model is run with the parameters `par`, which may be transformed into another format, e.g. a list or a parameter file, and its output is compared to the data. Connecting a model therefore takes three steps: run the model from R (step 1), read its output back (step 2), and build the likelihood (step 3).
 
-runMyModel(par){
-  out = # model call here 
-  # process out
-  return(out)
+## Step 1: Run the model from R
+
+How to run the model from R depends on how it is programmed. The table lists the usual cases, from the fastest and most convenient to the slowest; if your model has never been run from R, you will most likely have to start with one of the last cases.
+
+```{r, echo = FALSE}
+knitr::kable(data.frame(
+  Case = 1:6,
+  Model = c("written in R, or has an R interface", "compiled as a shared library (dll / so)",
+            "written in C or C++", "executable, reads parameters from the command line",
+            "executable, reads parameters from a file", "executable, parameters fixed in the code"),
+  `Run from R with` = c("a direct call", "dyn.load() and .C() / .Call()", "the package Rcpp",
+                        "system() or system2()", "write the file, then system()", "change the code first (cases 2 to 5)"),
+  `Output returned` = c("directly", "directly", "directly", "via standard output or files", "usually via files", ""),
+  check.names = FALSE),
+  caption = "Ways to run a model from R, ordered by speed and convenience.")
+```
+
+**Case 1: model written in R.** Usually nothing needs to be done. Make sure that you can call the model as a function of the parameters, e.g. `runMyModel(par)`, which returns the model output, so that step 2 can be skipped.
+
+**Case 2: compiled shared library.** If the model is a shared library (dll on Windows, so on Linux), or can be compiled as one, `dyn.load()` loads it into R, and its functions are called with `.C()` or `.Call()`. The model code must export the functions and variables that R needs, which depends on the programming language. The output is usually returned directly, so step 2 can be skipped.
+
+```{r, eval = FALSE}
+dyn.load("model.dll")
+
+runMyModel <- function(par){
+  out <- .C("runModel", as.double(par), output = double(100))
+  out$output
 }
 ```
 
-If you implement this process, you will also usually return the output directly via the `dll` and not write to a file, which means that step 2 can be skipped.
+**Case 3: model written in C or C++.** The package Rcpp provides a safe and flexible interface between R and C++, which is more powerful than the command line or a shared library. Some changes of the model code are usually needed, and solving technical problems requires experience with C++. The output, e.g. a data frame, is returned directly. The model VSEM of BayesianTools is an example: its C++ code is in the folder `src` of the package and is called by the function `VSEM()`.
 
-The problem with this approach is that you have to code the interface to your `dll`, which in most programming languages technically means setting your variables as external or something like that, so that they can be accessed from outside. The specifics of how this works will vary depending on the programming language being used.
+**Case 4: executable with parameters on the command line.** If the model accepts parameters via the command line, the R function only needs to write this call. If the model writes its output to the standard output, `system(..., intern = TRUE)` returns it as a character vector, which is converted in the same function. If the model writes files, proceed with step 2. If `system()` causes problems, try `system2()`.
 
-### Case 3 - model programmed in C / C++, interfaced with RCPP
-
-RCPP provides a highly flexible platform to interface between R and C/C++. RCPP provides a secure and powerful way to connect to R if your model is coded in C/C++ (much more flexible than using the command line or a `dll`).
-
-Nevertheless, code adjustments may be necessary for the interface, and beginners may find it challenging to resolve any technical issues. Attempting to interface an existing C/C++ model without prior experience using RCPP or at least substantial experience with C/C++ is not advisable.
-
-In addition, step 2 can be skipped if you are implementing this, as you will usually return the output directly via the `dll`, rather than writing to a file.
-
-### Case 4 - compiled executable, parameters set via command line (std I/O)
-
-If your model is written in a compiled or interpreted language and accepts parameters via std I/O, wrapping is usually nothing more than writing the system call in an R function. For example
-
-```{r, eval = F}
-runMyModel(par){
-  
-  # Create here a string with what you would write to call the model from the command line
+```{r, eval = FALSE}
+runMyModel <- function(par){
+  # the call as it would be written on the command line
   systemCall <- paste("model.exe", par[1], par[2])
-  
-  out = system(systemCall,  intern = TRUE) # intern indicates whether to capture the output of the command as an R character vector
-  
-  # write here to convert out in the apprpriate R classes
-  
+  out <- system(systemCall, intern = TRUE)
+  # convert out into numbers here
 }
 ```
 
-Note: If you encounter difficulties with the system command, try system2. If the model provides the output via std.out, you can catch and convert it and skip step 2. If your model writes the output to a file, proceed to step 2.
+**Case 5: executable with a parameter file.** Many models read their parameters from a file. A good approach is to create a template of the parameter file, in which each calibrated parameter is replaced by a unique placeholder string, and to replace these strings with `gsub()` before each run. For xml files, the package xml2 can change the values directly.
 
-### Case 5 - compiled model, parameters set via parameter file or in any other method
+```{r, eval = FALSE}
+writeParameters <- function(par, template = "parameters_template.txt", file = "parameters.txt"){
+  x <- readLines(template)
+  for (i in seq_along(par)) x <- gsub(paste0("@PAR", i, "@"), par[i], x)
+  writeLines(x, file)
+}
 
-Many models use parameter files to read parameters. For this case, you want to do something like the following example
-
-```{r, eval = F}
-runMyModel(par, returnData = NULL){
-  
+runMyModel <- function(par){
   writeParameters(par)
-  
-  system("Model.exe")
-  
-  if(! is.null(returnData)) return(readData(returnData)) # The readData function will be defined later
-  
-}
-
-writeParameters(par){
-  
-  # e.g.
-  # read template parameter fil
-  # replace strings in template file
-  # write parameter file 
+  system("model.exe")
 }
 ```
 
-For some problems, it may be useful to create a setup function, as in the example below.
+If the model is run for several sites or settings, a setup function that creates `runMyModel()` and `readData()` for each of them keeps the code tidy (a function factory). This also helps with parallel computing, see below.
 
-```{r, eval = F}
-setUpModel <- function(parameterTemplate, site, localConditions){
-  
-  # create the runModel, readData functions (see later) here
-  
-  return(list(runModel, readData))
-  
+```{r, eval = FALSE}
+setUpModel <- function(parameterTemplate, site){
+  runMyModel <- function(par){ ... }
+  readData <- function(){ ... }
+  list(runMyModel = runMyModel, readData = readData)
 }
 ```
 
-The way you write a parameter function depends on the file format you are using for the parameters. Usually, creating a template parameter file is recommended as a starting point, and then the parameters can be changed as required.
+**Case 6: parameters fixed in the code.** The code must be changed so that the parameters can be set from outside, as in one of the previous cases. For models in C or C++, Rcpp (case 3) is usually the best choice.
 
--   If your parameter file is in an *.xml format*, check out the xml functions in R.
--   If your parameter file is in a *general text format*, the best option may be to create a template parameter file, place a unique string at the locations of the parameters that you want to replace, and then use string replace functions in R, e.g. [grep](https://stat.ethz.ch/R-manual/R-devel/library/base/html/grep.html) to replace this string.
+## Step 2: Read back the output
 
-### Case 6 - compiled model, parameters cannot be changed
+If the model returns its output directly (cases 1 to 3, or case 4 via standard output), this step can be skipped. Otherwise, write a function that reads the output files of the model and returns the outputs needed for the calibration, in the same format as the data, e.g. a data frame with the same columns as the observations. Complex models produce many outputs, so it is often useful to read only those that are compared to data, possibly with separate functions for different types of output.
 
-To achieve one of the previous options, you must change your model code. If the model is in C/C++, the best alternative is to go directly to RCPP.
-
-## Step 2: Read back data
-
-If your model returns the output directly (which is highly preferable), you can skip this step.
-
-If you have a simple model, you might consider using the `runMyModel` function to return the model's output directly. This is suitable for cases 1 and 4, namely, models that are already in R, or receive parameters via the command line.
-
-In contrast, more complex models generate a large number of outputs. However, usually you do not need all of them. Therefore, it is more useful to create one or multiple separate `readData` or `getData` functions. The only two cases I will consider here are
-
--   via dll / RCPP
--   via file outputs
-
-*Model is a dll* If the model is a `dll` file, it would probably be best to implement appropriate `getData` functions in the source code that can then be called from R. If your model is in C and in a `dll`, interfacing it via RCPP would probably be easier because you can return R dataframes and other data structures directly.
-
-*Model writes file output* If the model generates file output, create a `getData` function that reads the model outputs and returns the data in the desired format, typically the same format you would use to represent your field data.
-
-```{r, eval = F}
-getData(type = X){
-  
-  read.csv(xxx)
-  
-  # do some transformation 
-  
-  # return data in desidered format   
+```{r, eval = FALSE}
+readData <- function(file = "output.csv"){
+  out <- read.csv(file)
+  out[, c("date", "NEE", "LAI")] # the outputs that are compared to data
 }
 ```
 
-### Testing the approach
+## Step 3: Build the likelihood
 
-You should now see an example from R that looks like this
+The likelihood runs the model, reads its output, and compares it to the data. Before calibrating, check that the model runs with a given parameter vector and that the output looks as expected. As an example, we use the ecosystem model VSEM, which is part of BayesianTools; for your model, replace `VSEM()` by `runMyModel()` and, if needed, `readData()`.
 
-```{r, eval = F}
-par = c(1,2,3,4 ..)
+```{r, fig.width = 6, fig.height = 4, fig.cap = "Net ecosystem exchange (NEE) simulated by VSEM with the default parameters for 365 days (line), and the simulated observations with normal errors (points)."}
+library(BayesianTools)
+PAR <- VSEMcreatePAR(1:365)
+refPars <- VSEMgetDefaults()
 
-runMyModel(par)
-
-output <- getData(type = DesiredType)
-
-plot(output)
+# simulated observations: model output with the default parameters plus normal errors
+predicted <- VSEM(refPars$best, PAR)
+observed <- predicted[, "NEE"] + rnorm(365, sd = 0.001)
+plot(observed, xlab = "Day", ylab = "NEE")
+lines(predicted[, "NEE"])
 ```
 
-## Step 3 (optional) - creating an R package from your code
-
-Although the final step is optional, we recommend doing it from the beginning because there is really no downside. You can work with R code in multiple files that can be run manually or incorporated into an R package directly. Creating and managing R packages is a straightforward process and makes it simpler to share your code, as everything, including help guides, is in one package. To create an R package, please refer to the tutorial [here](http://biometry.github.io/APES/R/R70-PackageDevelopment.html). Please remember to write good documentation using Roxygen.
-
-# Speed optimization and parallelization
-
-Runtime is often a concern when performing sensitivity analyses or calibrations. Ensure that your model has been optimized for maximum speed before parallelization.
-
-## Easy things
-
--   Are you compiling with maximum optimization (e.g. -O3 in cpp)
--   If there is a spin-up phase, consider increasing the time step during that phase.
--   Consider increasing the time step in general.
--   Are you producing unnecessary outputs that could be turned off to reduce hard disk I/O, which is often slow?
-
-## Difficult things
-
--   Make the model directly callable (RCPP or dll) to avoid harddisk I/O
--   Is it possible to reduce the initialization time (not only for spin-up, but also for reading the forcings / drivers) by not terminating the model executable after each run, but keeping it "waiting" for a new run?
--   Code optimization: did you use a profiler? Read up on code optimization
--   Check for unnecessary calculations in your code / introduce compiler flags where appropriate
-
-## Parallelization
-
-One way to speed up the runtime of your model is to run it on multiple cores (CPUs). To do so, you have two choices:
-
-1.  Parallelize the model itself
-2.  Parallelize the model call so that BT can perform multiple model evaluations in parallel.
-
-Which of the two makes more sense depends a lot on your problem. Parallelizing the model itself will be especially interesting for very large models that could not otherwise be calibrated with MCMCs. However, this approach typically requires writing parallel C/C++ code and advanced programming skills, which is why we will not discuss it further here.
-
-The usual advice in parallel computing anyway is to parallelize the outer loops first to minimize the communication overhead, which would suggest starting with parallelizing the model evaluations. This is also much easier to program. Even within that, there are two levels of parallelization possible:
-
-1.  Parallelize the call of multiple MCMC / SMC samplers.
-2.  Parallelize within the MCMC / SMC samplers
-
-Currently, BT only supports parallelization within MCMCs / SMCs, but it easy to also implement between sampler parallelization by hand. Both approaches are describe below.
-
-### Within sampler parallelization
-
-Within-sampler parallelization is particularly useful for algorithms that can use a large number of cores in parallel, such as sensitivity analysis or SMC sampling. For MCMCs, the amount of parallelization that can be used depends on the settings and the algorithm. In general, MCMCs are, as the name implies, Markovian, i.e., they set up a chain of sequential model evaluations, and these calls cannot be fully parallelized. However, the population MCMCs DEzs and DREAMzs evaluate the proposals of all internal chains as a matrix, which is evaluated in parallel if the BayesianSetup is created with parallelization, either on an R cluster created by BT or by your own parallelized likelihood (for the samplers, the options and a figure, see the Details of `?createBayesianSetup`, Parallelization).
-
-How to do this? A first requirement is that your model is wrapped in an R function (see Step 1 above). Once that is the case, R provides a number of ways to run functions in parallel. The easiest is to use the parallel package that comes with the R core. Other packages can be found on the Internet and in the CRAN task view at [High Performance Computing](https://CRAN.R-project.org/view=HighPerformanceComputing)
-
-As an example, suppose we have the following very simple model:
+The likelihood below calibrates the first three parameters of VSEM; the others stay at their default values. Writing it as a function of all parameters and then fixing some with `fixParameters()` is an alternative.
 
 ```{r}
-mymodel<-function(x){
-  output<-0.2*x+0.1^x
-  return(output)
+likelihood <- function(par){
+  x <- refPars$best
+  x[1:3] <- par
+  predicted <- VSEM(x, PAR)[, "NEE"] # run the model
+  sum(dnorm(observed, mean = predicted, sd = 0.001, log = TRUE))
 }
+likelihood(refPars$best[1:3])
+
+setup <- createBayesianSetup(likelihood, lower = refPars$lower[1:3], upper = refPars$upper[1:3],
+                             names = rownames(refPars)[1:3])
 ```
 
-To start a parallel computation, we must first create a cluster object. Here we start a cluster with 2 CPUs.
+The setup can now be calibrated with `runMCMC()`, see the vignette "BayesianTools user guide"; the vignette "Worked examples" calibrates VSEM with more parameters and shows its predictions.
 
-```{r, eval = F}
+## Optional: create an R package
 
+Putting the functions of steps 1 to 3 into an R package is optional, but has no real downside, and it is easier to start with it than to convert the code later. A package keeps code, documentation and data together and makes it easy to share them and to run them on a cluster. The book "R Packages" by Wickham and Bryan (<https://r-pkgs.org/>) explains how to create one; document the functions with roxygen2.
+
+# Speed and parallel computing
+
+Calibrations and sensitivity analyses run the model many times, so its runtime matters. Before you parallelize, make the model itself as fast as possible.
+
+## Making the model faster
+
+Simple measures:
+
+- Compile with optimization (e.g. `-O3` for C/C++).
+- If the model has a spin-up phase, consider a larger time step during spin-up, or in general.
+- Switch off outputs that are not needed. Writing files is slow.
+
+Measures that take more work:
+
+- Call the model directly (Rcpp or shared library) instead of via files.
+- Reduce the time to start the model and read its drivers, e.g. by keeping the model running between parameter sets instead of starting the executable for each run.
+- Use a profiler to find the slow parts of the code, and remove unnecessary calculations.
+
+## Levels of parallelization
+
+A model can be run on several cores (CPUs) in two ways:
+
+1. The model itself runs in parallel. This is useful for very large models, but usually requires parallel C/C++ code; we do not discuss it here.
+2. BayesianTools runs several model evaluations at the same time. This is easier, and parallelizing the outer loops first minimizes the communication overhead.
+
+There are again two levels for the second option: several parameter vectors within one sampler are evaluated in parallel, or several samplers run at the same time. Both are shown below.
+
+::: {.limitation}
+Parallel computing has a communication overhead: distributing the parameters to the cores and collecting the results takes time. For fast models, this can take longer than the model runs themselves. If in doubt, compare the runtime of a short run with and without parallelization before starting a long calibration.
+:::
+
+The parallel examples below are not run when this vignette is built, because they start clusters of R processes.
+
+## Parallel evaluation within a sampler
+
+MCMC samplers create a chain of states, in which each step depends on the previous one, so they cannot be fully parallelized. The samplers SMC, DEzs and DREAMzs, however, propose a matrix of parameter vectors, one row per particle or internal chain, and this matrix can be evaluated in parallel. This is set by the argument `parallel` of `createBayesianSetup()`; the options and the samplers are described in the Details of `?createBayesianSetup`, section Parallelization.
+
+**Built-in parallelization.** With `parallel = TRUE` (all cores but one) or a number of cores, BayesianTools creates an R cluster and evaluates the rows of the matrix on it. The argument `parallelOptions` selects the packages, objects and DLLs that are loaded on the workers. The model must be thread-safe (see below). DEzs and DREAMzs evaluate one proposal per internal chain, i.e. 3 at a time with the default start values; to use n cores, start them with n internal chains (`startValue = n`). The SMC evaluates all particles at once and can use any number of cores.
+
+```{r, eval = FALSE}
+n <- 4 # number of cores
+x <- 1:10
+likelihood <- function(param) sum(dnorm(x, mean = param, log = TRUE))
+bayesianSetup <- createBayesianSetup(likelihood, parallel = n, lower = -5, upper = 5,
+                                     parallelOptions = list(variables = "x", packages = NULL, dlls = NULL))
+
+# n internal chains, so that n proposals are evaluated at the same time
+out <- runMCMC(bayesianSetup, settings = list(iterations = 1000, startValue = n))
+
+stopParallel(bayesianSetup) # stop the cluster when done
+```
+
+The same mechanism is available outside of a BayesianSetup: `generateParallelExecuter()` turns a model function into a function that evaluates a matrix of parameters on a cluster, e.g. for a sensitivity analysis.
+
+**External parallelization.** With `parallel = "external"`, the likelihood receives the whole matrix (one row per parameter vector) and must return a vector with one likelihood value per row. You can then parallelize in any way you like, e.g. with your own cluster or by submitting jobs to an HPC system. The likelihood must also accept a single parameter vector, because some samplers and functions such as `DIC()` pass single vectors.
+
+```{r, eval = FALSE}
 library(parallel)
-cl <- makeCluster(2)
+cl <- makeCluster(n)
 
-runParallel<- function(parList){
-  parSapply(cl, parList, mymodel)
+likelihood <- function(param) sum(dnorm(1:10, mean = param, log = TRUE))
+clusterExport(cl, varlist = "likelihood")
+
+parallelLikelihood <- function(param){
+  if (!is.matrix(param)) return(likelihood(param)) # a single parameter vector
+  parApply(cl = cl, X = param, MARGIN = 1, FUN = likelihood)
 }
 
-runParallel(c(1,2))
+bayesianSetup <- createBayesianSetup(parallelLikelihood, lower = -10, upper = 10, parallel = "external")
+
+# n internal chains, so that n proposals are evaluated at the same time
+out <- runMCMC(bayesianSetup, sampler = "DEzs", settings = list(iterations = 1000, startValue = n))
 
 stopCluster(cl)
 ```
 
-You could use this principle to build your own parallelized likelihood. However, something very similar to the previous loop is automated in `BayesianTools`. You can create a parallel model evaluation function directly with the `generateParallelExecuter` function, or alternatively directly in the `createBayesianSetup` function.
+**Parallel model.** If the model itself runs in parallel, e.g. it distributes its calculations to a cluster, keep the default `parallel = FALSE`: BayesianTools then passes one parameter vector at a time to the likelihood, and the parallelization happens within the model.
 
-```{r, eval = F}
-library(BayesianTools)
-parModel <- generateParallelExecuter(mymodel, parallel = 2)$parallelFun
-```
+## Running several samplers in parallel
 
-If your model is thread-safe, you should be able to run it out of the box. Therefore, I recommend using the hand-coded parallelization only if your model is not thread-safe.
+Convergence diagnostics require several independent chains, and these can run at the same time, each on one core. The model then does not need to be parallelized at all. The runs are combined afterwards with `createMcmcSamplerList()`, which gives the same object as a run with `nrChains > 1`. In its simplest form, the runs are made one after the other or in separate R sessions:
 
-### Running several MCMCs in parallel
-
-In addition to within-chain parallelization, you can also run multiple MCMCs in parallel and later combine them into a single `mcmcSamplerList`.
-
-```{r}
-library(BayesianTools)
-
+```{r, results = "hide"}
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")
 bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
 
-settings = list(iterations = 200)
-
-# run the several MCMCs chains either in seperate R sessions, or via R parallel packages
-out1 <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
-out2 <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
-
-res <- createMcmcSamplerList(list(out1, out2))
-plot(res)
+settings <- list(iterations = 3000, message = FALSE)
+out1 <- runMCMC(bayesianSetup, settings = settings)
+out2 <- runMCMC(bayesianSetup, settings = settings)
+out <- createMcmcSamplerList(list(out1, out2))
 ```
 
-If you run the MCMCs on parallel workers, the likelihood must be available on each worker. A likelihood function that refers to external data as a closure may fail with "object not found" on the workers (see issue #275). A solution is to build the likelihood and the `bayesianSetup` inside the worker, e.g. with a factory function that takes the data as an argument. Each worker runs one MCMC (`nrChains = 1`), and the results are combined afterwards with `createMcmcSamplerList`.
+```{r, fig.width = 6, fig.height = 6, fig.cap = "Trace plots and marginal densities of two runs of DEzs, combined with createMcmcSamplerList()."}
+plot(out)
+```
 
-```{r, eval = F}
-library(BayesianTools)
-library(doParallel)
-library(foreach)
+On a cluster, each worker runs one sampler. The likelihood must be available on each worker. A likelihood that uses data from the global environment of the main R session fails on the workers with "object not found". The solution is a factory function that creates the likelihood for given data inside the worker:
 
-x <- c(1, 2, 3) # external data
+```{r, eval = FALSE}
+library(parallel)
+x <- c(1, 2, 3) # data
 
 # factory function that creates the likelihood for given data
-ll_factory <- function(my_x) {
-  function(param) sum(dnorm(param - my_x, log = TRUE))
-}
+makeLikelihood <- function(data) function(param) sum(dnorm(param - data, log = TRUE))
 
 cl <- makeCluster(3)
-registerDoParallel(cl)
-
-results <- foreach(i = 1:3, .packages = "BayesianTools") %dopar% {
-  # inside the worker: rebuild the likelihood so that it finds the data
-  ll <- ll_factory(x)
+invisible(clusterEvalQ(cl, library(BayesianTools)))
+clusterSetRNGStream(cl, 1)
+results <- parLapply(cl, 1:3, function(i, data, makeLikelihood){
+  ll <- makeLikelihood(data)
   bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
-  runMCMC(bayesianSetup, sampler = "DEzs", settings = list(iterations = 1000, nrChains = 1))
-}
-
+  runMCMC(bayesianSetup, sampler = "DEzs", settings = list(iterations = 1000))
+}, data = x, makeLikelihood = makeLikelihood)
 stopCluster(cl)
 
 out <- createMcmcSamplerList(results)
 summary(out)
 ```
 
-### Thread safety
+The same works with the packages foreach and doParallel, or with job schedulers of HPC systems; the results of each run can be saved with `saveRDS()` and combined later.
 
-Thread safety generally means that you can run multiple instances of your code on your hardware. There are several things that can limit thread safety, such as
+## Thread safety
 
--   Writing output to a file (multiple threads can write to the same file at the same time)
+A model is thread-safe if several copies of it can run at the same time on one computer without interfering with each other. Parallel evaluation requires thread safety. Typical problems are:
+
+- Several copies write to or read from the same files, e.g. parameter or output files with fixed names, or temporary files.
+- Several copies change the same global or static variables, e.g. in a shared library, which is loaded only once per R process.
+- The model changes the working directory, which applies to the whole R process.
+
+Solutions:
+
+- Give each copy its own files or working directory, e.g. a folder named after the process ID (`Sys.getpid()`) or the number of the worker, and copy the model executable and input files into it.
+- Use separate R processes, as in an R cluster, instead of threads within one process: each worker of a cluster has its own memory, so a shared library is loaded once per worker.
+- Avoid global variables in the model code, or reset them at the start of each run.
