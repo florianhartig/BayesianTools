@@ -18,11 +18,11 @@ navbar:
     vignettes:
       text: Vignettes
       menu:
-      - text: BayesianTools (main vignette)
+      - text: BayesianTools user guide
         href: articles/BayesianTools.html
       - text: Interfacing your model with R
         href: articles/InterfacingAModel.html
-      - text: Practical examples fitting models
+      - text: Worked examples
         href: articles/PracticalTutorial.html
     publications:
       text: Publications

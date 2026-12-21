@@ -50,7 +50,7 @@ exp(M1$ln.ML) / ( exp(M1$ln.ML) + exp(M2$ln.ML))
 
 \dontrun{ 
 #############################################################
-# Fractional Bayes factor
+# Partial Bayes factor (training sample)
 
 # Motivation: ML is very dependent on the prior, which is a problem if you 
 # have uninformative priors. you can see this via rerunning the upper  
@@ -77,7 +77,7 @@ exp(M1$ln.ML - M2$ln.ML)
 
 # it has therefore been suggested that ML should not be calculated on uninformative priors. But
 # what to do if there are no informative priors?
-# one option is to calculate the fractional BF, which means that one splits the data in half,
+# one option is to calculate the partial BF, which means that one splits the data in half,
 # uses the first half to fit the model, and then use the posterior as a new (now informative)
 # prior for the ML - let's do this for the previous case
 
@@ -136,7 +136,7 @@ M1 = marginalLikelihood(out1, start = 1000)
 out2 <- runMCMC(bayesianSetup = setUp2)
 M2 = marginalLikelihood(out2, start = 1000)
 
-### Calculating the fractional Bayes factor
+### Calculating the partial Bayes factor
 
 exp(M1$ln.ML - M2$ln.ML)
 

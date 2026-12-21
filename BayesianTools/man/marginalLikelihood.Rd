@@ -32,7 +32,7 @@ marginalLikelihood() returns the log ML (element ln.ML); exponentiate it for thi
 
 \figure{marginalLikelihoodPrior.png}{A likelihood with two uniform priors that both cover it. The marginal likelihood, the average likelihood over the prior, is 0.17 for the narrow prior and 0.05 for the wide prior, although the posterior is nearly the same.}
 
-Because of this dependence on the prior (see section "Model comparison methods"), it has been suggested not to use the ML for model averaging or selection with uninformative priors. If you have no informative priors, an option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection (see the examples, fractional Bayes factor).
+Because of this dependence on the prior (see section "Model comparison methods"), it has been suggested not to use the ML for model averaging or selection with uninformative priors. If you have no informative priors, an option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection (partial Bayes factor, see the examples). The fractional Bayes factor, which uses a fraction of the likelihood of all data instead, is shown in \code{vignette("BayesianTools", package = "BayesianTools")}.
 
 Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.
 
@@ -108,7 +108,7 @@ exp(M1$ln.ML) / ( exp(M1$ln.ML) + exp(M2$ln.ML))
 
 \dontrun{ 
 #############################################################
-# Fractional Bayes factor
+# Partial Bayes factor (training sample)
 
 # Motivation: ML is very dependent on the prior, which is a problem if you 
 # have uninformative priors. you can see this via rerunning the upper  
@@ -135,7 +135,7 @@ exp(M1$ln.ML - M2$ln.ML)
 
 # it has therefore been suggested that ML should not be calculated on uninformative priors. But
 # what to do if there are no informative priors?
-# one option is to calculate the fractional BF, which means that one splits the data in half,
+# one option is to calculate the partial BF, which means that one splits the data in half,
 # uses the first half to fit the model, and then use the posterior as a new (now informative)
 # prior for the ML - let's do this for the previous case
 
@@ -194,7 +194,7 @@ M1 = marginalLikelihood(out1, start = 1000)
 out2 <- runMCMC(bayesianSetup = setUp2)
 M2 = marginalLikelihood(out2, start = 1000)
 
-### Calculating the fractional Bayes factor
+### Calculating the partial Bayes factor
 
 exp(M1$ln.ML - M2$ln.ML)
 

@@ -10,6 +10,7 @@ marginalPlotDensity(
   xrange = NULL,
   col = c("#FC006299", "#00BBAA30"),
   singlePanel = TRUE,
+  panels = NULL,
   ...
 )
 }
@@ -23,6 +24,8 @@ marginalPlotDensity(
 \item{col}{vector of two colors, for posterior and prior}
 
 \item{singlePanel}{logical, determining whether the parameter should be plotted in a single panel or each in its own panel}
+
+\item{panels}{optional vector c(rows, columns) with the arrangement of the panels if singlePanel = FALSE; NULL chooses one with getPanels()}
 }
 \description{
 Plot marginals as densities

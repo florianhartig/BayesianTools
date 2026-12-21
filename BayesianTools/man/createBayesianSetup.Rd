@@ -85,7 +85,7 @@ If likelihood is an object from \code{\link{createLikelihood}}, the cluster (if 
 
 For errors and non-finite values of the likelihood, see the details of \code{\link{createLikelihood}}; for the prior, see the note in \code{\link{createPrior}}.
 
-For more details on parallelization, see the section on likelihoods in the main vignette and the section on parallelization in the vignette on interfacing models.
+For examples of parallelization, see the section "Speed and parallel computing" in vignette("InterfacingAModel", package = "BayesianTools").
 }
 \examples{
 ll <- function(x) sum(dnorm(x, log = TRUE))

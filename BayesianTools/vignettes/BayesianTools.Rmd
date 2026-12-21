@@ -1,741 +1,827 @@
 ---
-title: "Reference Manual for the BayesianTools R package"
-output: 
+title: "BayesianTools user guide"
+author: "Florian Hartig, Francesco Minunno, Stefan Paul"
+date: "`r Sys.Date()`"
+output:
   rmarkdown::html_vignette:
     toc: true
+    toc_depth: 2
+    fig_caption: true
+bibliography: BayesianTools.bib
+link-citations: true
 vignette: >
-  %\VignetteIndexEntry{Reference Manual for the BayesianTools R package}
+  %\VignetteIndexEntry{BayesianTools user guide}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
-abstract: "The BayesianTools (BT) package supports model analysis (including sensitivity analysis and uncertainty analysis), Bayesian model calibration, as well as model selection and multi-model inference techniques for system models." 
-date: "`r format(Sys.time(), '%d %B, %Y')`"
-editor_options: 
-  markdown: 
-    wrap: 72
+editor_options:
   chunk_output_type: console
 ---
 
-```{r global_options, include=FALSE}
-knitr::opts_chunk$set(fig.width=5, fig.height=5, warning=FALSE, cache = F)
-```
-
-```{r, echo = F, message = F}
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.align = "center",
+  fig.width = 5,
+  fig.height = 5
+)
+# chunk option fold = "<label>": the code is shown in a folded block, the output stays visible
+knitr::opts_hooks$set(fold = function(options){ options$collapse <- FALSE; options })
+sourceHook <- knitr::knit_hooks$get("source")
+knitr::knit_hooks$set(source = function(x, options){
+  x <- sourceHook(x, options)
+  if (is.null(options$fold)) x else paste0("\n<details><summary>", options$fold, "</summary>\n", x, "\n</details>\n")
+})
+library(BayesianTools)
 set.seed(123)
 ```
+
+```{css, echo = FALSE, file = "bayesiantools.css"}
+```
+
+```{js, echo = FALSE, file = "bayesiantools.js"}
+```
+
+<div class="abstract">
+**Abstract.** BayesianTools provides general-purpose MCMC and SMC samplers, together with plots, convergence diagnostics, model comparison and prediction functions, for Bayesian statistics with any model for which a likelihood can be written in R. Its focus is the calibration of complex system models, such as ecological or environmental process models, which are often slow and have correlated or poorly identified parameters. This guide explains the workflow from the definition of the posterior to the interpretation of the results, the samplers and their settings, Bayesian model comparison and the updating of a calibration with new data.
+</div>
 
 # Quick start
 
-The purpose of this first section is to give you a quick overview of the most important functions of the BayesianTools (BT) package. For a more detailed description, see the following sections; the settings, defaults and options of each function are described in its help page.
+An analysis with BayesianTools has this form:
 
-```{r, echo = FALSE, out.width = "100%", fig.cap = "The BT workflow: prior and likelihood are combined into a BayesianSetup, runMCMC() samples from it, the output is checked for convergence (and the run continued if needed), and then used for summaries, model comparison, predictions, or as the prior of a new calibration. See ?BayesianTools for the main functions of each step."}
-knitr::include_graphics("../man/figures/workflow.png")
+```{r, eval = FALSE}
+library(BayesianTools)
+setup <- createBayesianSetup(likelihood, lower = lower, upper = upper) # posterior = likelihood x prior
+out <- runMCMC(setup)                                                    # sample from the posterior
+plot(out)                                                                # check convergence
+summary(out)                                                             # summarize the posterior
 ```
 
-## Install, load and cite the package
+**How to use the documentation.** New users read the chapter [Running an MCMC](#running-an-mcmc), which goes through these steps with a real example, and then the vignette [Worked examples](PracticalTutorial.html), which shows complete analyses of a regression, a mixed model and a dynamic ecosystem model. The other chapters of this guide describe the BayesianSetup, the samplers, model comparison and updating in more detail. The vignette [Interfacing your model with R](InterfacingAModel.html) explains how to connect a model written in another language and how to make a calibration faster, e.g. by parallel computing. The help pages, starting from `?BayesianTools`, describe all functions and settings.
 
-If you haven't installed the package yet, either run
+## Installation and citation
 
-```{r, eval = F}
+The released version is installed from CRAN with
+
+```{r, eval = FALSE}
 install.packages("BayesianTools")
 ```
 
-Or follow the instructions on <https://github.com/florianhartig/BayesianTools> to install a development or an older version.
+Development versions and older versions can be installed as described on <https://github.com/florianhartig/BayesianTools>. To cite the package, use
 
-Loading and citation
-
-```{r}
-library(BayesianTools)
+```{r, eval = FALSE}
 citation("BayesianTools")
 ```
 
-Note: BayesianTools calls a number of secondary packages. Of particular importance is `coda`, which is used in a number of plots and summary statistics. If you use a lot of summary statistics and diagnostic plots, it would be nice to cite coda as well!
+Many plots and diagnostics of BayesianTools use the package coda [@plummer2006]; please cite it as well if you rely on them. MCMC and SMC samplers are stochastic, so results change slightly from run to run. Set the random seed with `set.seed()` to make an analysis reproducible, and record the versions of R and the packages with `sessionInfo()`.
 
-Pro Tip: If you are running a stochastic algorithm such as MCMC, you should always set or record your random seed to make your results reproducible (otherwise the results will change slightly each time you run the code).
+# Running an MCMC
+
+This chapter goes through a complete calibration with an MCMC.
+
+In Bayesian statistics, the result of a calibration is the posterior distribution of the parameters: their probability given the data. It combines the prior, the knowledge about the parameters before seeing the data, with the likelihood, the probability of the data given the parameters: posterior is proportional to likelihood x prior.
+
+For complex models, the posterior cannot be calculated directly. A Markov chain Monte Carlo (MCMC) sampler instead draws samples from it: starting from a random point, it proposes new parameter values and accepts or rejects them depending on their posterior density, so that the chain of accepted values visits each region of the parameter space in proportion to its posterior probability. With enough samples, any property of the posterior, such as means, credible intervals or correlations, can be estimated from them.
+
+The figure shows the steps of an analysis with BayesianTools. Prior and likelihood are combined into a BayesianSetup, `runMCMC()` samples from the posterior, the samples are checked for convergence (and the run is continued if needed), and the result is used for summaries, model comparison, predictions, or as the prior of a new calibration. `?BayesianTools` lists the main functions of each step.
+
+```{r workflow, echo = FALSE, out.width = "100%", fig.cap = "The BayesianTools workflow: prior and likelihood are combined into a BayesianSetup, runMCMC() samples from it, the output is checked for convergence and then used for summaries, model comparison, predictions or as the prior of a new calibration."}
+knitr::include_graphics("../man/figures/workflow.png")
+```
+
+The sections of this chapter follow these steps:
+
+1. define the posterior, i.e. likelihood and prior, in a BayesianSetup;
+2. run the sampler with `runMCMC()`;
+3. check that the chains have converged and remove the burn-in;
+4. summarize and use the samples.
+
+## Likelihood, prior and the BayesianSetup
+
+As an example, we fit a linear regression to the `airquality` data, which come with R: ozone concentration depends on wind speed. The model has three parameters: intercept and slope of the regression and the standard deviation of the residuals. The likelihood is written as an R function of the parameter vector that returns the log likelihood, i.e. the logarithm of the probability of the data given the parameters.
 
 ```{r}
-set.seed(123)
+dat <- airquality[!is.na(airquality$Ozone), ]
+
+likelihood <- function(par){
+  pred <- par[1] + par[2] * dat$Wind
+  sum(dnorm(dat$Ozone, mean = pred, sd = par[3], log = TRUE))
+}
 ```
 
-In a real application, recording the session info would be helpful in ensuring reproducibility.
-
-```{r, eval = F}
-sessionInfo()
-```
-
-This session information includes the version number of R and all loaded packages.
-
-## The Bayesian Setup
-
-The central object in the `BT` package is the `BayesianSetup`. This class contains the information about the model to be fit (likelihood), and the priors for the model parameters.
-
-The `createBayesianSetup` function generates a `BayesianSetup` object. The function requires a log likelihood and a log prior (optional) as arguments. It then automatically creates the posterior and various convenience functions for the samplers.
-
-Advantages of the `BayesianSetup` include 
-
-  1. support for automatic parallelization 
-  2. functions are wrapped in try-catch statements to avoid crashes during long MCMC evaluations 
-  3. and the posterior checks if the parameter is outside the prior first, in which case the likelihood is not evaluated (makes the algorithms faster for slow likelihoods).
-
-Either a prior or lower and upper values must be provided. If no explicit prior is specified, but lower and upper values are given, a standard uniform prior with the respective bounds is created, including the option to sample from this prior, which is useful for SMC and obtaining initial values. This option is used in the following example, which creates a multivariate normal likelihood density and a uniform prior for 3 parameters.
+`createBayesianSetup()` combines the likelihood with a prior into the posterior. Here, `lower` and `upper` define uniform priors between these values, i.e. all values between them are equally likely a priori; other priors are described in the chapter [Understanding the BayesianSetup](#understanding-the-bayesiansetup).
 
 ```{r}
-ll <- generateTestDensityMultiNormal(sigma = "no correlation")
-bayesianSetup = createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
+setup <- createBayesianSetup(likelihood, lower = c(-50, -20, 0.1), upper = c(250, 20, 100),
+                             names = c("intercept", "wind", "sd"))
 ```
 
-A more detailed description of the `BayesianSetup` will follow below.
+## Running the sampler
 
-**Hint:** For an example of how to run these steps for a dynamic ecological model, see `?VSEM`.
+`runMCMC()` runs a sampler on the BayesianSetup. The sampler is chosen with the argument `sampler`, by default "DEzs", which works well for most problems (see the chapter [Samplers](#samplers)). Its settings are given as a list: `iterations` sets the length of the run, and `nrChains = 3` makes three independent runs, which are needed to check convergence.
 
-## Run MCMC and SMC functions
-
-After setup, you may want to run a calibration. The `runMCMC` function serves as the main wrapper for all other implemented `MCMC`/`SMC` functions. It always requires the following arguments:
-
--   bayesianSetup (alternatively, the log target function)
--   sampler name
--   list with settings for each sampler - if settings is not specified, the default value will be applied
-
-The settings that apply to all samplers and their defaults are listed in `?runMCMC`; the further settings of each sampler are described in its help page (e.g. `?Metropolis`, `?DEzs`, `?smcSampler`).
-
-**Which sampler to choose?** The BT package provides a large class of different MCMC samplers, and it depends on the particular application which one is most suitable. For example, choosing `sampler = "Metropolis"` calls a versatile Metropolis-type MCMC with options for covariance adjustment, delayed rejection, tempering and Metropolis-within-Gibbs sampling. When in doubt about the choice of MCMC sampler, we recommend using the default "DEzs". This is also the default in the `runMCMC()` function. For a short guide to the samplers, see the sampler table under "Samplers" in the details of `?runMCMC` and the chapter on MCMC samplers below.
-
-
-```{r}
-iter = 1000
-settings = list(iterations = iter, message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
+```{r, results = "hide"}
+out <- runMCMC(setup, sampler = "DEzs", settings = list(iterations = 6000, nrChains = 3))
 ```
 
-The returned object is of class `mcmcSampler`, superclass  `bayesianOutput` and contains the BayesianSetup, the sampler and the MCMC chain. We can continue sampling from the posterior via
+Two kinds of chains appear in the output. `nrChains` sets the number of independent runs, which start from different points and are compared to check convergence. In addition, each run of DEzs, like the other DE and DREAM samplers, consists of several internal chains, by default three, which exchange information to propose new values (see [Differential evolution and DREAM samplers](#differential-evolution-and-dream-samplers)). `iterations` counts the posterior evaluations of all internal chains of a run together, so each internal chain has 6000 / 3 = 2000 steps (called generations). The plots and `summary()` show all 3 x 3 = 9 chains ("Nr. Chains: 9").
 
-```{r}
-out2 <- runMCMC(bayesianSetup = out)
-```
+## Convergence and burn-in
 
-In this case, the sampling continues with the same parameters as before, which means that we will sample for another 1000 iterations, as if the first run had been longer: the burn-in is not applied again unless a new burnin is given in settings. However, you can change all parameters in settings at this point. 
+### Trace plots and burn-in
 
-If you want to extract the MCMC chain from such an output, you can use the `getSample()` function. The `getSample()` function allows to specify which parameters to extract, start and end points (e.g. to discard burn-in), thinning, and can return the chain either as a matrix or as a coda object. Note that the `getSample()` function is also used by most downstream function and its parameters can thus be provided in `...` in those downstream functions. By default (`start = "autoburnin"`), they discard the first half of each chain of a run without burn-in (setting `burnin = 0`, the default), see section "Burn-in and iteration labels" in `?getSample`; `start = 1` uses the whole chain.
+An MCMC starts at a random point of the prior and needs a number of iterations, the burn-in, before its samples represent the posterior. Trace plots show the samples of each chain against the iteration (the left panel of each row) and their density (right panel). In the plot below, all three chains move quickly from their start values to the same range.
 
-As an example how to use getSample, we'll extract the first parameter of both the shorter and the longer MCMC chain, including the burn-in, and plot them
-
-```{r}
-opar = par(mfrow=c(2,1))
-
-plot(getSample(out, start = 1, whichParameters = 1), type = "l", ylab = "par1", xlab = "iteration")
-plot(getSample(out2, start = 1, whichParameters = 1) , type = "l", ylab = "par1", xlab = "iteration")
-
-par(opar)
-```
-
-
-## Convergence checks for MCMCs
-
-Before interpreting the results, MCMCs should be checked for convergence. We recommend the Gelman-Rubin convergence diagnostics, which are the standard used in most publications. The Gelman-Rubin diagnostics requires running multiple MCMCs (we recommend 3-5).
-
-For all samplers, you can conveniently perform multiple runs using the `nrChains` argument. Alternatively, for runtime reasons, you can combine the results of three independent `runMCMC()` runs with `nrChains = 1` using `createMcmcSamplerList()`
-
-```{r, echo = T}
-settings = list(iterations = iter, nrChains = 3, message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-
-```
-
-The result is an object of `mcmcSamplerList`, which should allow you to do everything you can do with an `mcmcSampler` object (sometimes with slightly different output).
-
-Basic convergence is checked via so-called trace plots, which show the 3 MCMC chains in different colors.
-
-```{r}
+```{r trace, fig.width = 6, fig.height = 6, fig.cap = "Trace plots (left) and marginal densities (right) of the three chains of the regression example. The dashed line marks the start of the samples used by default (start = 'autoburnin')."}
 tracePlot(out) # identical to plot(out)
 ```
 
-The trace plot is examined for major problems (chains look different, systematic trends) and to decide on the burn-in, i.e. the point at which the MCMC has reached the sampling range (i.e. the chains no longer systematically go in one direction). The dashed line marks where the default `start = "autoburnin"` begins: as this run had no burn-in, all functions that extract samples discard the first half of each chain unless `start` is given. Here, the chains have basically reached the sampling range immediately, so a shorter burn-in would do; below, `start = 100` discards only the first 100 samples where it is given.
+::: {.result}
+**Burn-in defaults.** If a run has no burn-in (setting `burnin = 0`, the default of `runMCMC()`), all functions that use the samples, e.g. `summary()` or `marginalPlot()`, discard the first half of each chain by default (`start = "autoburnin"`). To use other samples, set `start`, e.g. `summary(out, start = 500)` (see [Extracting samples](#extracting-samples)). Section "Burn-in and iteration labels" in `?getSample` lists the exceptions. The trace plot marks with a dashed line where `start = "autoburnin"` begins, so that you can check whether the default discards enough; if it discards more than needed, as in the run above, `start` can be set to a smaller value.
+:::
 
-```{r, echo = FALSE, out.width = "100%", fig.cap = "Burn-in and start = 'autoburnin'. Left: a run with burnin = 0 starts far from the posterior; the default start = 'autoburnin' discards the first half of the recorded samples. Right: a run with burnin = 200 did not record the burn-in, so all samples are used. See section 'Burn-in and iteration labels' in ?getSample."}
+```{r burninfig, echo = FALSE, out.width = "100%", fig.cap = "Burn-in and start = 'autoburnin'. Left: a run with burnin = 0 starts far from the posterior; the default start = 'autoburnin' discards the first half of the recorded samples. Right: a run with burnin = 200 did not record the burn-in, so all samples are used."}
 knitr::include_graphics("../man/figures/getSampleBurnin.png")
 ```
 
-If the trace plots look good, we can look at the Gelman-Rubin convergence diagnostics, after discarding the burn-in. The diagnostic compares the variance between and within the chains (potential scale reduction factor, psrf); values close to 1 indicate that the chains sample the same distribution.
+### Gelman-Rubin diagnostics
 
-```{r, echo = FALSE, out.width = "100%", fig.cap = "Gelman-Rubin diagnostics. Left: three chains stay in different regions, so the variance between chains is much larger than within chains (psrf = 6.1). Right: the chains overlap (psrf = 1.02). See ?gelmanDiagnostics."}
+The Gelman-Rubin diagnostic compares the variance between and within independent chains [@gelman1992; @brooks1998]. Its potential scale reduction factor (psrf) is close to 1 if all chains sample the same distribution; the threshold 1.1 is often used, but @vehtari2021 showed that the psrf can fall below 1.1 before the chains have converged and recommend a stricter criterion (see `?gelmanDiagnostics`). Values above the threshold indicate that the chains should be run longer. The multivariate psrf (mpsrf) summarizes all parameters.
+
+```{r gelmanfig, echo = FALSE, out.width = "100%", fig.cap = "Gelman-Rubin diagnostics. Left: three chains stay in different regions, so the variance between chains is much larger than within chains (psrf = 6.1). Right: the chains overlap (psrf = 1.02)."}
 knitr::include_graphics("../man/figures/gelmanDiagnostics.png")
 ```
 
-```{r}
-gelmanDiagnostics(out, plot = T, start = 100)
+```{r, fig.width = 6, fig.height = 4, fig.cap = "Gelman plot of the regression example: the psrf (shrink factor) of each parameter, computed for an increasing number of samples, approaches 1. The dashed line is the upper bound of its 95% confidence interval."}
+gelmanDiagnostics(out, plot = TRUE)
 ```
 
-Values close to 1 for each parameter and for the mpsrf suggest convergence; see `?gelmanDiagnostics` for thresholds.
+If the chains have not converged, the run can be continued: `runMCMC()` with the output of a previous run samples further from its last state, as if the first run had been longer, with the same settings unless new settings are given. The result contains the old and the new samples, so it can replace the old output:
 
-## Summarize the outputs
-
-If we are happy with the convergence, we can plot and summarize the generated samples from the console with the `summary()` function (`print()` lists the available methods).
-
-```{r}
-print(out)
-summary(out, start = 100)
+```{r, results = "hide"}
+out <- runMCMC(out)
 ```
 
-`summary()` also returns the reported values invisibly as a list, e.g. `s <- summary(out)` and then `s$parameters`.
+If the chains do not converge even in longer runs:
 
-You can also use built-in `plot()` functions from the package for visualization. The `marginalPlot()` can be either plotted as density plots (default setting) or as violin plots (see "?marginalPlot").
+- check the trace plots for chains that stay in different regions, which indicates several modes of the posterior or chains stuck at poor start values;
+- look for strong correlations between parameters (see [Summaries and plots](#summaries-and-plots)), which slow down most samplers; reparameterizing, e.g. centering predictors, helps;
+- check the likelihood and the prior, e.g. with a sensitivity analysis (see [Checking the likelihood](#checking-the-likelihood)), for flat regions, steps or failed model runs;
+- try another sampler or more internal chains (see [Samplers](#samplers)).
+
+Separate runs, e.g. run in parallel, can be combined with `createMcmcSamplerList()`, and SMC runs with `createSmcSamplerList()` (see the vignette [Interfacing your model with R](InterfacingAModel.html) and `?createSmcSamplerList`).
+
+Convergence diagnostics can show that chains have not converged, but they cannot prove convergence: chains that all miss a mode of the posterior can look converged. `plotDiagnostic(out)` gives a further check: for MCMC output, it recomputes the psrf (for several chains), the DIC, optionally the WAIC (`plotWAIC = TRUE`, which needs a likelihood with argument `sum`) and the quantiles of each parameter for an increasing number of samples. If these values still drift at the end of the run, the run is too short. Independent runs from different start values, e.g. from the prior (the default), make it more likely that a problem shows up.
+
+## Summaries and plots
+
+Once the chains have converged, the samples describe the posterior. Everything we want to know about the parameters is estimated from them: point estimates, uncertainties, correlations and predictions. `summary()` gives an overview:
 
 ```{r}
+summary(out)
+```
+
+It shows
+
+- the number of chains, the samples per chain after the burn-in, the rejection rate, the effective sample size (the number of independent samples the correlated samples are worth) and the runtime. The DE samplers reject most proposals, often more than 70%; this is normal for these samplers, and the efficiency of a run should be judged by the effective sample size rather than by the rejection rate;
+- for each parameter the psrf, the MAP (maximum a posteriori, the sample with the highest posterior density), the median, and the 2.5% and 97.5% quantiles, which delimit the 95% credible interval, the range that contains the parameter with a posterior probability of 95%;
+- the DIC (see [Bayesian model comparison](#bayesian-model-comparison)), the multivariate psrf, and the correlations between the parameters.
+
+The estimates are close to the maximum likelihood estimates of `lm(Ozone ~ Wind, data = airquality)`, because the uniform priors are much wider than the posterior. `summary()` also returns these values invisibly as a list, e.g. `s <- summary(out)` and then `s$parameters`.
+
+The plots show the posterior in more detail. `correlationPlot()` shows the pairwise relations of the parameters. Strong correlations mean that the data constrain only a combination of parameters, e.g. that a higher intercept can be compensated by a steeper negative slope. They are common in process models, make sampling harder, and are a reason to report the joint posterior rather than only the marginal intervals of each parameter.
+
+```{r, fig.width = 6, fig.height = 6, fig.cap = "Correlation plot of the regression example: marginal posterior densities (diagonal), pairwise samples (lower triangle) and correlation coefficients (upper triangle). Intercept and slope are strongly correlated, because wind speed was not centered."}
 correlationPlot(out)
-marginalPlot(out, prior = TRUE)
 ```
 
-Additional functions that may be used on all samplers are model selection scores, including the Deviance Information Criterion (DIC) and the marginal likelihood (see later section for details on calculating the Bayes factor), alongside the Maximum A Posteriori (MAP) value. A set of methods are available for calculation of marginal likelihood (refer to `?marginalLikelihood`).
+`marginalPlot()` shows the posterior density of each parameter. By default, it adds the prior (`prior = FALSE` omits it), so that one can see how much the data have informed each parameter: a posterior that is about as wide as the prior shows a parameter that the data hardly constrain. `type = "v"` draws violin plots instead of densities, which is more compact for many parameters.
+
+```{r, fig.width = 7, fig.height = 3.5, fig.cap = "Marginal posterior and prior densities of the regression example. The uniform priors are much wider than the posteriors."}
+marginalPlot(out, prior = TRUE, panels = c(1, 3))
+```
+
+## Extracting samples
+
+`getSample()` extracts the samples as a matrix or, with `coda = TRUE`, as a coda object. Its arguments select the parameters (`whichParameters`), the first and last samples (`start`, `end`), the thinning (`thin`) or a number of samples (`numSamples`). Most output functions pass further arguments on to `getSample()`, e.g. `summary(out, start = 500)` or `marginalPlot(out, whichParameters = 2)`.
 
 ```{r}
-marginalLikelihood(out)
-DIC(out)
-MAP(out)
+s <- getSample(out, numSamples = 1000)
+dim(s)
 ```
 
-To extract part of the sampled parameter values, you can use the following process:
-
-```{r, eval = F}
-getSample(out, start = 100, end = NULL, thin = 5, whichParameters = 1:2)
-```
-
-
-# BayesianSetup Reference
-
-## Reference on creating likelihoods
-
-The likelihood should be provided as a log density function.
-
-```{r, eval = F}
-ll = logDensity(x)
-```
-
-See options for parallelization below. We will use a simple 3-d multivariate normal density for this demonstration.
+The samples of all chains are stacked into one matrix with one row per sample; `getSample(out, coda = TRUE)` keeps the chains apart, as needed by the diagnostics of coda. The samples can be used to calculate the posterior distribution of any derived quantity, by computing it for each sample. For example, the predicted mean ozone concentration at a wind speed of 15 mph:
 
 ```{r}
-ll <- generateTestDensityMultiNormal(sigma = "no correlation")
-bayesianSetup = createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
+pred15 <- s[, "intercept"] + s[, "wind"] * 15
+round(quantile(pred15, c(0.025, 0.5, 0.975)), 1)
 ```
 
-### Parallelization of the likelihood evaluations
+For model predictions, `getPredictiveDistribution()` runs a model for each sample, `getCredibleIntervals()` calculates quantiles of the result, and `getPredictiveIntervals()` and `plotTimeSeriesResults()` combine these steps and add the observation error; see the VSEM example in the vignette [Worked examples](PracticalTutorial.html). `GOF()` calculates standard goodness-of-fit measures of observed against predicted values.
 
-Likelihoods are often costly to compute. If this is the case for you, you should think about parallelization possibilities. Only the samplers SMC, DEzs and DREAMzs evaluate their proposals as a matrix whose rows are evaluated in parallel as set by the argument `parallel` of `createBayesianSetup()` (figure; for the samplers and the options of `parallel` and `parallelOptions`, see the Details of `?createBayesianSetup`, Parallelization). Parallelization can also be used through the BayesianSetup with the functions of the sensitivity package.
+Some functions help to work with samples from several sources. `mergeChains()` stacks the samples of several outputs into one matrix. `convertCoda()` turns a coda object, e.g. from another MCMC software, into an output of BayesianTools, so that most of its plots and diagnostics can be used.
 
-```{r, echo = FALSE, out.width = "100%", fig.cap = "Parallel evaluation of the likelihood. Left, parallel = TRUE, 'auto' or a number of cores: the rows of the proposal matrix are distributed to the workers of an R cluster. Right, parallel = 'external': the whole matrix is passed to the likelihood, which runs the rows in parallel itself. See ?createBayesianSetup."}
-knitr::include_graphics("../man/figures/parallelOptions.png")
+# Understanding the BayesianSetup
+
+Every sampler is run on a BayesianSetup, which we created for the regression example with `createBayesianSetup()`. This chapter describes its two parts, the likelihood and the prior, in more detail, and how to check them before sampling. Besides combining them into the posterior and adding the information the samplers need, the setup
+
+1. checks first whether a parameter is inside the prior, and evaluates the likelihood only if it is, which saves time for slow models;
+2. catches errors of the likelihood, which are then treated as a posterior of zero instead of stopping a long run;
+3. evaluates the likelihood in parallel if requested. The samplers SMC, DEzs and DREAMzs propose several parameter vectors at once, which can then be evaluated on several cores; the vignette [Interfacing your model with R](InterfacingAModel.html) shows how (argument `parallel` of `createBayesianSetup()`).
+
+## The likelihood
+
+The likelihood is a function of the parameter vector that returns the log likelihood. For a model that makes predictions, it has two parts: the model, which predicts the observations from the parameters, and an error model, which describes how the observations scatter around the predictions. In the regression example, the error model is a normal distribution whose standard deviation is a parameter of its own and is calibrated together with the regression parameters. When writing a likelihood, consider:
+
+- Observations with different units or scales, e.g. several outputs of a process model, usually need an error standard deviation each, or a scaling to a common scale.
+- If the model fails or gives impossible predictions for some parameters, the likelihood should return `-Inf`, i.e. a posterior of zero. Errors that stop the likelihood are treated in the same way (see above), but catching known failures explicitly makes the likelihood easier to check.
+
+For the common case of independent normal errors with one standard deviation, `likelihoodIidNormal(predicted, observed, sd)` returns the summed log density, so the likelihood of the example could also be written as `likelihoodIidNormal(par[1] + par[2] * dat$Wind, dat$Ozone, par[3])`. Residuals of time series, e.g. of a process model run with daily data, are often autocorrelated: a high residual today makes a high residual tomorrow more likely. Treating them as independent overstates the information in the data and gives too narrow posteriors. `likelihoodAR1()` gives the likelihood for residuals that follow a first-order autoregressive process, with the autocorrelation `a` as an additional argument, which can be made a parameter and calibrated as well.
+
+
+Further options:
+
+- For `WAIC()`, the likelihood needs an additional argument `sum`; with `sum = FALSE`, it returns the log likelihood of each data point instead of their sum (see [Bayesian model comparison](#bayesian-model-comparison)).
+- `?createLikelihood` lists further options of the likelihood, and `fixParameters()` fixes some parameters of a setup at given values and calibrates only the others.
+- Step 3 of the vignette [Interfacing your model with R](InterfacingAModel.html) builds the likelihood for a model run outside of R, and the VSEM example in [Worked examples](PracticalTutorial.html) one for a process model with several outputs.
+
+### Checking the likelihood
+
+Before running a sampler, evaluate the likelihood at plausible values, to check that it returns a finite value and how long one evaluation takes:
+
+```{r}
+setup$likelihood$density(c(100, -5, 25))
 ```
 
-#### 1. Built-in parallelization:
+We also recommend looking at how the posterior responds to each parameter. `plotSensitivity()` varies one parameter at a time over its prior range, keeps the others at their best values (by default the centre of the prior range, or the argument `best` of `createBayesianSetup()`), and plots the log posterior. Flat lines show parameters that the data hardly constrain around these values, and steps, spikes or `-Inf` values hint at problems of the model or the likelihood. The analysis is cheap compared to a sampler run (20 evaluations per parameter), but it looks only along lines through one point, so it shows neither correlations between the parameters nor the behaviour far from the best values.
 
-In-built parallelizing is the easiest way to use parallel computing: set `parallel = TRUE` (all cores but one) or a number of cores, and the proposals are evaluated on an R cluster. This will not work if several copies of your likelihood cannot run at the same time, e.g. because they write to the same file.
-
-#### 2. External parallelization
-
-The second option is to use external parallelization. Here, parallelization is attempted in the user-defined likelihood function. To use external parallelization, set `parallel = "external"`; the likelihood function must then take a matrix of proposals (one row per proposal, one column per parameter) and return a vector of likelihood values, and it must also accept a single parameter vector, because some samplers and functions such as `DIC()` pass single vectors. This is the most likely option to use if you have a complicated setup (file I/O, HPC cluster) that cannot be treated with the standard R parallelization. In simple terms, using external parallelization involves the following steps
-
-```{r, eval = FALSE}
-## Definition of likelihood function
-likelihood <- function(matrix){
-	# A single parameter vector may also arrive: if (is.vector(matrix)) matrix <- matrix(matrix, nrow = 1)
-	# Calculate likelihood in parallel
-	# Return vector of likelihood values
-}
-
-## Create Bayesian Setup
-BS <- createBayesianSetup(likelihood, parallel = "external", ...)
-
-## Run MCMC
-runMCMC(BS, sampler = "SMC", ...)
+```{r, fig.width = 6, fig.height = 6, fig.cap = "One-factor-at-a-time sensitivity analysis of the regression example: the log posterior along each parameter, with the other parameters at the given best values (vertical lines). Each panel has its own y scale (equalScale = FALSE)."}
+setupBest <- createBayesianSetup(likelihood, lower = c(-50, -20, 0.1), upper = c(250, 20, 100),
+                                 best = c(100, -5, 25), names = c("intercept", "wind", "sd"))
+invisible(plotSensitivity(setupBest, equalScale = FALSE)) # the values are also returned
 ```
 
-#### 3. Multi-core and cluster calculations
 
-If you want to run your calculations on a cluster there are several ways to do it.
+## The prior
 
-In the first case, you want to parallelize n internal chains (not independent runs) on n cores. The argument `parallel = T` in `createBayesianSetup()` uses all cores but one, but DEzs and DREAMzs evaluate one proposal per internal chain at a time, i.e. at most 3 in parallel with the default 3 internal chains. To use n cores with DEzs or DREAMzs, set `parallel = n` and start them with n internal chains (`startValue = n`). The SMC evaluates all particles at once and can use any number of cores.
+The prior has four parts: a log density function, an optional function that draws samples from the prior, lower and upper limits, and further information such as best values and parameter names. All samplers draw their start values from the prior sampler unless start values are given (DEzs and DREAMzs also their archive of past states, the SMC its initial particles). The prior can be created in several ways (table).
 
-```{r, eval = FALSE}
-## n = Number of cores
-n = 2
-x <- c(1:10)
-likelihood <- function(param) return(sum(dnorm(x, mean = param, log = T)))
-bayesianSetup <- createBayesianSetup(likelihood, parallel = n, lower = -5, upper = 5)
-
-## startValue = n: n internal chains, so that n proposals are evaluated in parallel
-out <- runMCMC(bayesianSetup, settings = list(iterations = 1000, startValue = n))
+```{r, echo = FALSE}
+knitr::kable(data.frame(
+  Function = c("createBayesianSetup(lower, upper)", "createUniformPrior()", "createBetaPrior()",
+               "createTruncatedNormalPrior()", "createPrior()", "createPriorDensity()"),
+  Prior = c("uniform between lower and upper", "uniform, with best values", "beta, rescaled to [lower, upper]",
+            "normal, truncated at lower and upper", "user-defined density and sampler",
+            "multivariate normal fitted to a sample, e.g. a previous posterior")),
+  caption = "Functions to create a prior. All return an object of class prior, which is passed to createBayesianSetup() with the argument prior.")
 ```
 
-In the second case, you want to parallelize n internal chains on n cores with an external parallelized likelihood function. This works for the same samplers as in the previous case.
-
-```{r, eval = FALSE}
-### Create cluster with n cores
-cl <- parallel::makeCluster(n)
-
-## Definition of the likelihood
-likelihood  <- function(X) sum(dnorm(c(1:10), mean = X, log = T))
-
-## Definition of the likelihood which will be calculated in parallel. Instead of the parApply function, we could also define a costly parallelized likelihood
-## A single parameter vector (not a matrix) is evaluated directly
-pLikelihood <- function(param) {
-  if (!is.matrix(param)) return(likelihood(param))
-  parallel::parApply(cl = cl, X = param, MARGIN = 1, FUN = likelihood)
-}
-
-## export functions, dlls, libraries
-# parallel::clusterEvalQ(cl, library(BayesianTools))
-parallel::clusterExport(cl, varlist = "likelihood")
-
-## create BayesianSetup
-bayesianSetup <- createBayesianSetup(pLikelihood, lower = -10, upper = 10, parallel = 'external')
-
-## For this case we want to parallelize the internal chains, therefore we create a n row matrix with startValues
-settings = list(iterations = 100, nrChains = 1, startValue = bayesianSetup$prior$sampler(n))
-
-## runMCMC
-out <- runMCMC(bayesianSetup, settings = settings, sampler = "DEzs")
-
-## stop the cluster when done
-parallel::stopCluster(cl)
-```
-
-In another case, the model itself runs in parallel, e.g. it distributes its own calculations to a cluster. Start your cluster and export your model, the required libraries, and dlls. The likelihood then evaluates one parameter vector at a time, so keep the default `parallel = FALSE` in `createBayesianSetup()`: BT passes single parameter vectors to the likelihood, and the parallelization happens within the model.
-
-```{r, eval = FALSE}
-### Create cluster with n cores
-cl <- parallel::makeCluster(n)
-
-## export your model
-# parallel::clusterExport(cl, varlist = "complexModel")
-
-## Definition of the likelihood
-likelihood  <- function(param) {
-  # ll <- complexModel(param)
-  # return(ll)
-} 
-
-## create BayesianSetup and settings
-bayesianSetup <- createBayesianSetup(likelihood, lower = -10, upper = 10)
-settings = list(iterations = 100, nrChains = 1)
-
-## runMCMC
-out <- runMCMC(bayesianSetup, settings = settings)
-
-## stop the cluster when done
-parallel::stopCluster(cl)
-```
-
-In the last case, you can parallelize over whole chain calculations. However, the likelihood itself is not parallelized. Each chain is run on one core, and the likelihood is calculated on that core.
-
-```{r, eval = FALSE}
-### Definition of likelihood function
-x <- c(1:10)
-likelihood <- function(param) return(sum(dnorm(x, mean = param, log = T)))
-
-## Create BayesianSetup and settings
-bayesianSetup <- createBayesianSetup(likelihood, lower = -10, upper = 10, parallel = F)
-settings = list(iterations = 100000)
-
-## Start cluster with n cores for n chains and export BayesianTools library
-cl <- parallel::makeCluster(n)
-parallel::clusterEvalQ(cl, library(BayesianTools))
-
-## calculate parallel n chains, for each chain the likelihood will be calculated on one core
-out <- parallel::parLapply(cl, 1:n, fun = function(X, bayesianSetup, settings) runMCMC(bayesianSetup, settings = settings, sampler = "DEzs"), bayesianSetup, settings)
-
-## Combine the chains
-out <- createMcmcSamplerList(out)
-
-## stop the cluster when done
-parallel::stopCluster(cl)
-```
-
-**Note: Even though parallelization can significantly reduce the computation time, it is not always useful because of the so-called communication overhead (computational time for distributing and retrieving information from the parallel cores). For models with low computational cost, this procedure may take more time than the actual evaluation of the likelihood. If in doubt, do a small run-time comparison before starting your large sampling.**
-
-## Reference on creating priors
-
-The prior in the `BayesianSetup` consists of four parts
-
--   A log density function
--   An (optional) sampling function (must be a function without
-    parameters, that returns a draw from the prior)
--   lower / upper boundaries
--   Additional info - best values, names of the parameters, ...
-
-This information can be passed by first creating an extra object, via `createPrior`, or via the `createBayesianSetup` function.
-
-### Creating priors
-
-You have 4 options to create a prior
-
-#### Set lower/upper values
-
-A bounded flat prior and the corresponding sampling function will be created
-
-#### Pre-defined priors
-
-BT contains three default prior functions 
-
-```{r, eval = F}
-createBetaPrior(a, b, lower, upper)
-createUniformPrior(lower, upper, best)
-createTruncatedNormalPrior(mean, sd, lower, upper)
-```
-
-These cover many cases. Note that the beta prior is defined on [0,1] by default; with lower and upper it is rescaled to [lower, upper]. The figures show the shapes these priors can take; for the arguments, see `?createBetaPrior`, `?createUniformPrior` and `?createTruncatedNormalPrior`.
-
-```{r, echo = FALSE, out.width = "60%", fig.cap = "Beta priors between lower = 0 and upper = 1: a = 1, b = 1 gives a uniform prior, a = 2, b = 5 puts most mass near the lower limit, a = 10, b = 3 near the upper limit."}
+```{r priorbeta, echo = FALSE, out.width = "60%", fig.cap = "Beta priors between lower = 0 and upper = 1: a = 1, b = 1 gives a uniform prior, a = 2, b = 5 puts most mass near the lower limit, a = 10, b = 3 near the upper limit."}
 knitr::include_graphics("../man/figures/priorBeta.png")
 ```
 
-```{r, echo = FALSE, out.width = "60%", fig.cap = "Truncated normal prior with mean = 0, sd = 1, lower = -1 and upper = 2 (solid), compared to the normal distribution with the same mean and sd (dashed). The prior is zero outside the limits and scaled up between them, so that it integrates to one."}
+```{r priortnorm, echo = FALSE, out.width = "60%", fig.cap = "Truncated normal prior with mean = 0, sd = 1, lower = -1 and upper = 2 (solid), compared to the normal distribution with the same mean and sd (dashed). The prior is zero outside the limits and scaled up between them, so that it integrates to one."}
 knitr::include_graphics("../man/figures/priorTruncatedNormal.png")
 ```
 
-#### Creating user-defined priors
+**Choosing priors.** Uniform priors between plausible limits are a common choice for the calibration of process models. They should be wide enough not to cut off the posterior, which can be checked with `marginalPlot(prior = TRUE)`, but not unrealistically wide, because the limits also determine where the samplers start, and the marginal likelihood used for model comparison depends on them. Standard deviations need a positive lower limit. The prior can also summarize the posterior of an earlier calibration, see [Updating a calibration with new data](#updating-a-calibration-with-new-data). Informative priors express knowledge from earlier studies, measurements or the literature. As an example, assume that earlier studies suggested that wind has only a small effect, expressed by a normal prior with mean 0 and standard deviation 2 for the slope; for intercept and standard deviation, normal priors with large standard deviations are nearly uniform within the limits.
 
-When creating a user-defined prior, the following information can/should be passed to `createPrior`
-
--   A log density function, as a function of a parameter vector x, same syntax as the likelihood
--   Additionally, you should consider providing a function that samples from the prior, because many samplers (SMC, DE, DREAM) can make use of this function for initial conditions. If you use one of the pre-defined priors, the sampling function is already implemented. If you provide a density and finite lower / upper, but no sampler, createPrior() generates one, which is slow for slow densities (see the argument sampler in `?createPrior`)
--   lower / upper boundaries (can be set on top of any prior, to create truncation)
--   Additional info - best values, names of the parameters, ...
-
-#### Creating a prior from a previous MCMC sample
-
-The following example from the help file illustrates the process
-
-```{r}
-# Create a BayesianSetup
-ll <- generateTestDensityMultiNormal(sigma = "no correlation")
-bayesianSetup = createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
-
-settings = list(iterations = 2500,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, settings = settings)
-
-
-newPrior = createPriorDensity(out, method = "multivariate", eps = 1e-10, lower = rep(-10, 3), upper =  rep(10, 3), best = NULL)
-bayesianSetup <- createBayesianSetup(likelihood = ll, prior = newPrior)
-
-settings = list(iterations = 1000,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, settings = settings)
+```{r, results = "hide"}
+priorInf <- createTruncatedNormalPrior(mean = c(100, 0, 25), sd = c(1000, 2, 1000),
+                                       lower = c(-50, -20, 0.1), upper = c(250, 20, 100))
+setupInf <- createBayesianSetup(likelihood, prior = priorInf, names = c("intercept", "wind", "sd"))
+outInf <- runMCMC(setupInf, settings = list(iterations = 6000, message = FALSE))
 ```
 
-# MCMC sampler reference
+```{r, fig.width = 7, fig.height = 3.5, fig.cap = "Marginal posterior and prior densities of the regression example with an informative prior for the slope of wind. The posterior of the slope lies between the prior and the estimate with uniform priors."}
+marginalPlot(outInf, prior = TRUE, panels = c(1, 3))
+```
 
-## The different MCMC samplers
+The posterior median of the slope is `r round(median(getSample(outInf)[, 2]), 2)`, compared to `r round(median(getSample(out)[, 2]), 2)` with uniform priors: the prior pulls the estimate towards 0, and the data pull it away.
 
-Note: Please recall, that every sampler can be accessed through the `runMCMC()` function. For a general introduction of how to run a MCMC sampling and how to generate the `BayesianSetup`-object, we refer to [The Bayesian Setup] and [Run MCMC and SMC functions]. Also please note, that every result should be checked for convergence before interpretation (see [Convergence checks for MCMCs]).
-
-For simplicity, we will define a fixed number of iterations.
+A user-defined prior needs a log density function of the parameter vector. You should also provide a sampling function, because several samplers use it. If you give finite limits but no sampler, `createPrior()` creates one by sequential Monte Carlo, which needs many evaluations of the density and gives only approximately independent draws (see `?createPrior`). Limits can be added to any prior and truncate it; a user-defined density is then not renormalized, which matters only for the marginal likelihood (see [Marginal likelihood and Bayes factor](#marginal-likelihood-and-bayes-factor)).
 
 ```{r}
-iter = 10000
+priorDensity <- function(par) dnorm(par[1], mean = 0, sd = 10, log = TRUE) + dexp(par[2], rate = 1, log = TRUE)
+priorSampler <- function(n = 1) cbind(rnorm(n, mean = 0, sd = 10), rexp(n, rate = 1))
+prior <- createPrior(density = priorDensity, sampler = priorSampler, lower = c(-100, 0), upper = c(100, 20))
 ```
-### The Metropolis MCMC class
 
-The `BayesianTools` package is able to run a large number of Metropolis-Hastings (MH) based algorithms. All of these samplers can be accessed by specifying `sampler = "Metropolis"` in the `runMCMC()`. The figure shows how the variants propose new states; their settings are described in `?Metropolis`.
+# Samplers
 
-```{r, echo = FALSE, out.width = "100%", fig.cap = "Proposals of the Metropolis variants on a correlated 2-d posterior. Metropolis: a proposal is drawn from a fixed normal distribution around the current state. AM: the covariance of this distribution is adapted to the past samples. DR: after a rejected proposal, a second, smaller proposal is tried. Gibbs: only a subset of the parameters is changed in a step."}
+Samplers differ in how they propose new parameter values. This determines how quickly they converge for a given posterior, whether they can evaluate their proposals in parallel, and how much tuning they need. This chapter helps to choose a sampler and then describes each of them with its settings.
+
+## Choosing a sampler
+
+All samplers are run with `runMCMC()`, with the name of the sampler in the argument `sampler` and its settings as a list in `settings`. The settings common to all MCMC samplers (`iterations`, `burnin`, `thin`, `nrChains`, `startValue`, ...) and their defaults are listed in `?runMCMC`; the further settings of each sampler are described in the sections below and in its help page, and `applySettingsDefault(sampler = "...")` returns all of them. `getPossibleSamplerTypes()` lists the available samplers. If in doubt, use the default "DEzs", which needs no tuning, adapts to correlated posteriors and can evaluate its proposals in parallel.
+
+```{r, echo = FALSE}
+knitr::kable(data.frame(
+  Sampler = c("Metropolis, AM, DR, DRAM", "DE, DEzs", "DREAM, DREAMzs", "Twalk", "SMC"),
+  Proposal = c("normal around the current state; AM adapts its covariance, DR tries a second, smaller step",
+               "difference of two other chains (DE) or two past states (DEzs)",
+               "as DE / DEzs, but changes only a random subset of the parameters",
+               "two walkers with four moves",
+               "particles moved from the prior to the posterior"),
+  `Use for` = c("unimodal posteriors of moderate dimension; user-defined proposals",
+                "default; correlated posteriors; parallel likelihoods (DEzs)",
+                "many parameters; parallel likelihoods (DREAMzs)",
+                "no tuning needed",
+                "parallel likelihoods; multimodal posteriors; marginal likelihood"),
+  Help = c("?Metropolis", "?DE, ?DEzs", "?DREAM, ?DREAMzs", "?Twalk", "?smcSampler"),
+  check.names = FALSE),
+  caption = "Samplers of BayesianTools and what they are suited for. All are run with runMCMC().")
+```
+
+No sampler is best for all posteriors. The comparison below runs each sampler with its default settings on three 3-dimensional test posteriors: a normal distribution without correlations, one with correlations of 0.9 between all parameters (correlated parameters are a typical difficulty in the calibration of process models), and a bimodal distribution with two equally probable modes (figure).
+
+The results (table) show two typical patterns. The Metropolis samplers are efficient for the normal posteriors, because by default they start from the optimum and adapt their proposal to the shape of the posterior there, but for the bimodal posterior, the non-adaptive Metropolis and DR stay mostly in one mode, and AM and DRAM switch between the modes only occasionally. Samplers that work with a population of chains or particles can find both modes more reliably; here, DE, DREAM and the SMC had the smallest errors, while DEzs and DREAMzs were not better than AM and DRAM. The SMC with 1000 particles, however, used several times more posterior evaluations than the 6000 of the MCMC runs, so its small errors are not directly comparable.
+
+The comparison uses one random seed and short runs, so the exact numbers will change between runs.
+
+```{r, echo = FALSE, fig.width = 7, fig.height = 2.6, fig.cap = "The three test posteriors of the comparison: true marginal density of the first two of their three parameters (darker colors and contour lines: higher density)."}
+g <- seq(-5, 5, length.out = 151)
+dens2 <- function(x, y, r = 0, m = 0) exp(-((x - m)^2 - 2 * r * (x - m) * (y - m) + (y - m)^2) / (2 * (1 - r^2))) / (2 * pi * sqrt(1 - r^2))
+dens <- list(uncorrelated = outer(g, g, dens2),
+             correlated = outer(g, g, dens2, r = 0.9),
+             bimodal = 0.5 * outer(g, g, dens2, m = 2) + 0.5 * outer(g, g, dens2, m = -2))
+oldpar <- par(mfrow = c(1, 3), mar = c(4, 4, 2, 1))
+for (i in names(dens)) {
+  image(g, g, dens[[i]], col = hcl.colors(50, "Blues 3", rev = TRUE), main = i, xlab = "parameter 1", ylab = "parameter 2")
+  contour(g, g, dens[[i]], add = TRUE, drawlabels = FALSE, nlevels = 6, col = "grey30")
+}
+par(oldpar)
+```
+
+For each posterior and sampler, the table shows the smallest effective sample size (ESS) of the three parameters, i.e. the number of independent samples that the correlated samples of a run are worth, and the largest error of the estimated posterior means (all true means are 0; the posterior standard deviations are 1 for the normal posteriors and 2.24 for the bimodal one). The ESS is not computed for the SMC, whose particles result from resampling. The ESS of a run that stays in one mode is misleading, because it measures only the mixing within that mode.
+
+```{r, fold = "Code of the comparison"}
+sigma <- matrix(0.9, nrow = 3, ncol = 3)
+diag(sigma) <- 1
+posteriors <- list(
+  uncorrelated = generateTestDensityMultiNormal(sigma = "no correlation"),
+  correlated = generateTestDensityMultiNormal(sigma = sigma),
+  bimodal = function(par) log(0.5 * exp(-sum((par - 2)^2) / 2) + 0.5 * exp(-sum((par + 2)^2) / 2)))
+
+samplers <- c("Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk", "SMC")
+compare <- do.call(cbind, lapply(posteriors, function(ll){
+  bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
+  t(sapply(samplers, function(sampler){
+    settings <- if (sampler == "SMC") list(initialParticles = 1000, message = FALSE)
+                else list(iterations = 6000, message = FALSE)
+    out <- runMCMC(bayesianSetup, sampler = sampler, settings = settings)
+    c(ESS = if (sampler == "SMC") NA else round(min(coda::effectiveSize(getSample(out, coda = TRUE)))),
+      error = round(max(abs(colMeans(getSample(out)))), 2))
+  }))
+}))
+colnames(compare) <- paste(rep(names(posteriors), each = 2), c("ESS", "error"))
+knitr::kable(compare, caption = "Samplers with default settings on three 3-d test posteriors: smallest effective sample size (ESS) and largest absolute error of the posterior means. Runs of 6000 iterations (SMC: 1000 particles), after the default burn-in.")
+```
+
+To test a sampler or a likelihood, BayesianTools provides test densities with known properties (`testDensityNormal()`, `testDensityBanana()`, `generateTestDensityMultiNormal()`, see `?testDensities`), and `calibrationTest()`, which checks a sampler and a likelihood by simulation-based calibration: parameters drawn from the prior are used to simulate data, and their ranks within the posteriors fitted to these data should be uniformly distributed.
+
+The following sections explain the principle of each sampler, how it is used in BayesianTools, its settings and when to change them. The examples run the samplers on the correlated normal posterior of the comparison.
+
+```{r}
+bayesianSetup <- createBayesianSetup(likelihood = posteriors$correlated, lower = rep(-10, 3), upper = rep(10, 3))
+```
+
+```{r, include = FALSE}
+# table of sampler-specific settings with their defaults (for the sections below)
+settingsTable <- function(samplers, meaning, caption){
+  value <- function(sampler, setting){
+    s <- applySettingsDefault(sampler = sampler)
+    if (!setting %in% names(s)) return("-")
+    if (is.null(s[[setting]])) "NULL" else paste(deparse(s[[setting]]), collapse = "")
+  }
+  tab <- data.frame(Setting = names(meaning), check.names = FALSE)
+  for (sm in samplers) tab[[sm]] <- sapply(names(meaning), value, sampler = sm)
+  tab$Meaning <- meaning
+  knitr::kable(tab, caption = caption, row.names = FALSE)
+}
+```
+
+## Metropolis samplers
+
+**Principle.** The Metropolis-Hastings algorithm [@metropolis1953; @hastings1970] builds a chain step by step. In each step, it proposes a new parameter vector, by default drawn from a normal distribution around the current one. If the proposal has a higher posterior density than the current state, it is always accepted; otherwise it is accepted with a probability equal to the ratio of the two densities, and if it is rejected, the chain stays where it is. This rule makes the chain visit each region in proportion to its posterior probability. How efficiently it does so depends on the proposal distribution: if it is too narrow, the chain moves in small steps and needs long to explore the posterior; if it is too wide, most proposals are rejected. With correlated parameters, a proposal of the same width in all directions is too wide in some directions and too narrow in others.
+
+The variants address this problem (figure). The adaptive Metropolis [AM, @haario2001] adapts the covariance of the proposal to the samples collected so far. Delayed rejection [DR, @green2001] tries a second, smaller proposal after a rejection, and DRAM combines both [@haario2006]. Metropolis-within-Gibbs updates change only a subset of the parameters in each step, and tempering flattens the posterior at the start of the run, so that the chain moves more easily [tempering: @belisle1992; @geyer2011].
+
+```{r metropolisfig, echo = FALSE, out.width = "100%", fig.cap = "Proposals of the Metropolis variants on a correlated 2-d posterior. Metropolis: a proposal is drawn from a fixed normal distribution around the current state. AM: the covariance of this distribution is adapted to the past samples. DR: after a rejected proposal, a second, smaller proposal is tried. Gibbs: only a subset of the parameters is changed in a step."}
 knitr::include_graphics("../man/figures/samplerMetropolis.png")
 ```
 
-The subsequent code shows the default settings of the MH sampler.
+**Use in BayesianTools.** `sampler = "Metropolis"` runs the basic algorithm; "AM", "DR" and "DRAM" are shortcuts that switch on adaptation, delayed rejection or both (see the defaults in the table). By default (`optimize = TRUE`), the sampler first searches the maximum of the posterior with `optim()`, starts the chain there and uses the curvature of the posterior at the maximum (the inverse of the negative Hessian) as covariance of the proposal. This is why these samplers did well on the normal posteriors of the comparison. The optimization starts from a random draw from the prior. Without optimization, the chain starts at such a draw, and the proposal has a standard deviation of 1/50 of the prior range for each parameter. In both cases, the proposal is scaled by $2.38 / \sqrt{d}$ for $d$ parameters (see `?createProposalGenerator`). Other proposals, e.g. for discrete parameters, can be created with `createProposalGenerator()` and passed in the setting `proposalGenerator`.
 
-```{r}
-applySettingsDefault(sampler = "Metropolis")
+```{r, results = "hide"}
+# adaptive Metropolis without optimization, adaptation from iteration 1000 on
+out <- runMCMC(bayesianSetup, sampler = "Metropolis",
+               settings = list(iterations = 3000, optimize = FALSE, adapt = TRUE,
+                               adaptationNotBefore = 1000, message = FALSE))
+# Metropolis-within-Gibbs: change one parameter (probability 2/3) or two (1/3)
+out <- runMCMC(bayesianSetup, sampler = "Metropolis",
+               settings = list(iterations = 3000, gibbsProbabilities = c(1, 0.5, 0), message = FALSE))
+# tempering: acceptance increased at the start of the run
+out <- runMCMC(bayesianSetup, sampler = "Metropolis",
+               settings = list(iterations = 3000, temperingFunction = function(x) 5 * exp(-0.01 * x) + 1,
+                               message = FALSE))
 ```
 
-Here are some examples of how to apply different settings. Activate individual options or combinations as demonstrated.
-
-### Standard MH MCMC
-
-The following settings run the standard Metropolis Hastings MCMC.
-
-References: Hastings, W. K. (1970). Monte carlo sampling methods using markov chains and their applications. Biometrika 57 (1), 97-109.
-
-Metropolis, N., A. W. Rosenbluth, M. N. Rosenbluth, A. H. Teller, and E. Teller (1953). Equation of state calculations by fast computing machines. The journal of chemical physics 21 (6), 1087 - 1092.
-
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter, adapt = F, DRlevels = 1, gibbsProbabilities = NULL, temperingFunction = NULL, optimize = F, message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-plot(out) 
+```{r, echo = FALSE}
+settingsTable(c("Metropolis", "AM", "DR", "DRAM"), c(
+  optimize = "optimize start value and proposal covariance before sampling",
+  adapt = "adapt the proposal covariance to the past samples",
+  adaptationInterval = "iterations between adaptations",
+  adaptationNotBefore = "iteration at which the adaptation starts",
+  DRlevels = "levels of delayed rejection (2 = one second try)",
+  proposalScaling = "scaling of the proposal at each delayed rejection level",
+  gibbsProbabilities = "relative probabilities of changing 1, 2, ... parameters at once",
+  temperingFunction = "temperature as a function of the iteration",
+  proposalGenerator = "user-defined proposal, see ?createProposalGenerator"),
+  caption = "Settings of the Metropolis samplers in addition to the common settings, with their defaults.")
 ```
 
-#### Standard MH MCMC, prior optimization
+**Recommendations.**
 
-Prior to the sampling process, this `sampler` employs an optimization step. The purpose of optimization is to improve the initial values and the covariance of the proposal distribution.
+- The Metropolis samplers suit posteriors that are unimodal and roughly normal, and problems that need a user-defined proposal.
+- The optimization is useful if the posterior has one clear maximum. It can need many posterior evaluations, which matters for slow models, and for a multimodal posterior it can start the chain in a minor mode; then set `optimize = FALSE`.
+- Without optimization, or if the posterior is far from normal, use AM or DRAM. Start the adaptation (`adaptationNotBefore`) only after the chain has reached the posterior, because samples from the burn-in give a wrong covariance.
+- A rejection rate (see `summary()`) close to 1 indicates proposals that are too wide, a rate close to 0 proposals that are too narrow.
 
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter, adapt = F, DRlevels = 1, gibbsProbabilities = NULL, temperingFunction = NULL, optimize = T, message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-plot(out) 
-```
+::: {.limitation}
+`DRlevels` can be at most 2 (one delayed rejection step), and Gibbs updates cannot be combined with delayed rejection. Gibbs updates are inefficient for correlated parameters.
+:::
 
-#### Adaptive MCMC, prior optimization
+## Differential evolution and DREAM samplers
 
-The adaptive Metropolis sampler (AM) uses the information already obtained during the sampling process to improve (or adapt) the proposal function. The `BayesianTools` package adjusts the covariance of the proposal distribution by utilizing the history of the chain.
+**Principle.** Differential evolution MCMC [DE, @terbraak2006] runs a population of chains and uses it to learn the shape of the posterior. For each chain, the proposal is its current state plus the difference between the states of two other, randomly chosen chains, multiplied by a jump factor and optionally with random noise (figure). Because the differences between members of the population reflect the spread and the correlations of the posterior, the proposals automatically have a suitable size and direction, without tuning. Each proposal is accepted or rejected with the Metropolis rule. The jump factor is $|f| / \sqrt{2d}$ for $d$ parameters, with $|f| = 2.38$ by default, the value recommended by @terbraak2006 for normal posteriors. Occasional jumps with a factor close to 1 move a chain by the full distance between two population members, which allows jumps between modes of similar shape. These jumps, and a population that starts spread over the prior, help the DE samplers to find both modes of the bimodal posterior in the comparison.
 
-References: Haario, H., E. Saksman, and J. Tamminen (2001). An adaptive metropolis algorithm. Bernoulli , 223-242.
+DE needs enough chains to span the parameter space, by default 3 per parameter. DEzs [@terbraak2008] draws the two states from an archive of past states (the Z matrix) instead of the current population, so that 3 chains suffice even for many parameters. It adds snooker updates, which move along the line through the current state and a third archived state and help with non-normal posteriors. The DREAM samplers [@vrugt2009] change only a random subset of the parameters in each step, which helps for many parameters. DREAM adapts the probabilities of the subset sizes during an adaptation phase at the start of the run. DREAMzs combines the subset updates with the archive of DEzs; by default, it does not adapt the subset sizes (`pCRupdate = FALSE`), and its adaptation phase only replaces chains that are stuck in regions of low posterior density (outliers).
 
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter, adapt = T, DRlevels = 1, gibbsProbabilities = NULL, temperingFunction = NULL, optimize = T,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-plot(out) 
-```
-
-#### Standard MCMC, prior optimization, delayed rejection
-
-Although rejection is an essential step in an MCMC algorithm, it can also mean that the proposal distribution is (locally) poorly tuned to the target distribution. In a delayed rejection (DR) sampler, a second (or third, etc.) proposal is made before rejection. This proposal is usually drawn from a different distribution, allowing for greater flexibility of the sampler. In the `BayesianTools` package, the number of delayed rejection steps and the scaling of the proposals can be specified. **Note that the current version supports at most `DRlevels = 2`, i.e. one delayed rejection step.**
-
-References: Green, Peter J., and Antonietta Mira. "Delayed rejection in reversible jump Metropolis-Hastings." Biometrika (2001): 1035-1053.
-
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter, adapt = F, DRlevels = 2, gibbsProbabilities = NULL, temperingFunction = NULL, optimize = T,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-plot(out) 
-```
-
-#### Adaptive MCMC, prior optimization, delayed rejection
-
-The Delayed Rejection Adaptive Metropolis (DRAM) sampler is simply a combination of the two previous samplers (DR and AM).
-
-References: Haario, Heikki, et al. "DRAM: efficient adaptive MCMC." Statistics and Computing 16.4 (2006): 339-354.
-
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter, adapt = T, DRlevels = 2, gibbsProbabilities = NULL, temperingFunction = NULL, optimize = T,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-plot(out) 
-```
-
-#### Standard MCMC, prior optimization, Gibbs updating
-
-To reduce the dimensions of the target function, a Metropolis-within-Gibbs sampler can be run with the `BayesianTools` package. This means that only a subset of the parameter vector is updated in each iteration. In the example below, at most two (of the three) parameters are updated at each step, and it is twice as likely to vary one as to vary two.
-
-**Note that Gibbs updating cannot be combined with delayed rejection (`DRlevels = 2`).**
-
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter, adapt = F, DRlevels = 1, gibbsProbabilities = c(1,0.5,0), temperingFunction = NULL, optimize = T,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-plot(out) 
-```
-
-#### Standard MCMC, prior optimization, gibbs updating, tempering
-
-Simulated tempering is closely related to simulated annealing (e.g., Bélisle, 1992) in optimization algorithms. The idea of tempering is to increase the acceptance rate during burn-in. This should lead to a faster initial scanning of the target function. To incorporate this, a tempering function must be provided by the user. The function describes how to influence the acceptance rate during burn-in. In the example below, an exponential decline approaching 1 (= no influence on the acceptance rate) is used.
-
-References: Bélisle, C. J. (1992). Convergence theorems for a class of simulated annealing algorithms on rd. Journal of Applied Probability, 885--895.
-
-C. J. Geyer (2011) Importance sampling, simulated tempering, and umbrella sampling, in the Handbook of Markov Chain Monte Carlo, S. P. Brooks, et al (eds), Chapman & Hall/CRC.
-
-```{r, results = 'hide', eval = F}
-temperingFunction <- function(x) 5 * exp(-0.01*x) + 1
-settings <- list(iterations = iter, adapt = F, DRlevels = 1, gibbsProbabilities = c(1,1,0), temperingFunction = temperingFunction, optimize = T,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Metropolis", settings = settings)
-plot(out) 
-```
-
-### Differential Evolution MCMC
-
-The BT package implements two differential evolution MCMCs. When in doubt, use the DEzs option. The figure shows the proposals of DE, DEzs and DREAM (next section); their settings are described in `?DE`, `?DEzs`, `?DREAM` and `?DREAMzs`.
-
-```{r, echo = FALSE, out.width = "100%", fig.cap = "Proposals of the differential evolution samplers on a correlated 2-d posterior. DE: the current state moves by the scaled difference of two other members of the population. DEzs: the two members are drawn from the past states (Z matrix). Snooker update: the move follows the line through the current state and a third past state. DREAM: only a subset of the parameters is changed."}
+```{r defig, echo = FALSE, out.width = "100%", fig.cap = "Proposals of the differential evolution samplers on a correlated 2-d posterior. DE: the current state moves by the scaled difference of two other members of the population. DEzs: the two members are drawn from the past states (Z matrix). Snooker update: the move follows the line through the current state and a third past state. DREAM: only a subset of the parameters is changed."}
 knitr::include_graphics("../man/figures/samplerDE.png")
 ```
 
-The first is the normal DE MCMC, according to Ter Braak, Cajo JF. "A Markov Chain Monte Carlo version of the genetic algorithm Differential Evolution: easy Bayesian computing for real parameter spaces". Statistics and Computing 16.3 (2006): 239-249. This sampler runs multiple chains in parallel (but not in the sense of parallel computing). The main difference to the Metropolis based algorithms is the generation of the proposal. In general, all samplers use the current position of the chain and add a step in the parameter space to generate a new proposal. While in the Metropolis based sampler this step is usually drawn from a multivariate normal distribution (but any distribution is possible), the DE sampler uses the current position of two other chains to generate the step for each chain. For successful sampling, more internal chains than parameters must be run in parallel; the default is `3*d` internal chains, where `d` is the number of parameters (see `?DE`).
+**Use in BayesianTools.** `sampler = "DEzs"` is the default of `runMCMC()`. For all four samplers, `iterations` counts the posterior evaluations of all internal chains together, and `startValue` sets the number of internal chains or gives their start values as a matrix with one row per chain (see `?DE`). The archive of DEzs and DREAMzs is initialized with draws from the prior, or can be given with the setting `Z`. The internal chains of DEzs and DREAMzs propose all new states at once, so the likelihood can evaluate them in parallel (see the vignette [Interfacing your model with R](InterfacingAModel.html)). Because the internal chains of one run are not independent, convergence is checked with several independent runs (`nrChains`).
 
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DE", settings = settings)
-plot(out) 
+```{r, results = "hide"}
+# DEzs with 5 internal chains and more snooker updates
+out <- runMCMC(bayesianSetup, sampler = "DEzs",
+               settings = list(iterations = 3000, startValue = 5, pSnooker = 0.2, message = FALSE))
+# DREAMzs with adaptation of the subset sizes in the first 10% of the run
+out <- runMCMC(bayesianSetup, sampler = "DREAMzs",
+               settings = list(iterations = 3000, pCRupdate = TRUE, adaptation = 0.1, message = FALSE))
 ```
 
-The second is the Differential Evolution MCMC with snooker update and sampling from past states, according to ter Braak, Cajo JF, and Jasper A. Vrugt. "Differential Evolution Markov Chain with Snooker Updater and Fewer Chains". Statistics and Computing 18.4 (2008): 435-446. This extension covers two differences from the normal DE MCMC. First, it uses a snooker update based on a user-defined probability. Second, past states of other chains are taken into account when generating the proposal. These extensions allow fewer chains (i.e., 3 chains are usually sufficient for up to 200 parameters) and parallel computing, since the current position of each chain depends only on the past states of the other chains.
-
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DEzs", settings = settings)
-plot(out) 
+```{r, echo = FALSE}
+settingsTable(c("DE", "DEzs", "DREAM", "DREAMzs"), c(
+  f = "jump scale; for negative values, the scale is set to 0.98 every 10th generation, to allow jumps between modes",
+  eps = "normal noise on the jump",
+  eps.add = "as eps (the name differs between the samplers)",
+  eps.mult = "random factor on the jump scale",
+  e = "random factor on the jump",
+  pGamma1 = "probability of a jump scale of 1 (jumps between modes)",
+  DEpairs = "number of differences summed",
+  pSnooker = "probability of a snooker update",
+  Z = "initial archive of past states",
+  zUpdateFrequency = "generations between updates of the archive",
+  ZupdateFrequency = "as zUpdateFrequency (the name differs between the samplers)",
+  nCR = "number of crossover values",
+  pCRupdate = "adapt the crossover probabilities",
+  adaptation = "fraction of the run used for adaptation",
+  updateInterval = "generations between crossover updates",
+  discrete = "parameters with whole-number values"),
+  caption = "Settings of the DE and DREAM samplers in addition to the common settings, with their defaults; - means that the sampler does not have this setting. Block updates are described in ?DE.")
 ```
 
-### DREAM sampler
+**Recommendations.**
 
-There are two versions of the DREAM sampler. First, the standard DREAM sampler, see Vrugt, Jasper A., et al. "Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling". International Journal of Nonlinear Sciences and Numerical Simulation 10.3 (2009): 273-290.
+- Use DEzs with its default settings as the first choice for most problems, in particular for correlated parameters and slow models whose likelihood can be evaluated in parallel.
+- Try DREAMzs if DEzs mixes slowly for a posterior with many parameters.
+- Use more internal chains (`startValue`) for multimodal posteriors, or to use more cores when the likelihood is evaluated in parallel.
+- The default settings of the jump factor and the noise rarely need changes; if they are changed, check the result with a run with the defaults.
 
-This sampler is largely based on the DE sampler with some significant changes:
+## T-walk
 
-  1) More than two chains can be used to generate a proposal. 
-  2) Randomized subspace sampling can be used to improve efficiency for high-dimensional posteriors. Each dimension is updated with a crossover probability CR. To speed up the exploration of the posterior, DREAM adjusts the distribution of CR values during the adaptation phase (setting `adaptation`) to favor large jumps over small ones. 
-  3) Outlier chains can be removed during the adaptation phase.
+**Principle.** The t-walk [@christen2010] moves two points, called walkers, through the parameter space. In each step, one of them proposes a move, using the position of the other walker to scale the proposal (figure): the walk move proposes a point near itself, the traverse move a point on the other side of the other walker, and the blow and hop moves points around the other or the own walker, scaled by the distance between the two. Because the proposals depend on the distance between the walkers, their size adapts to the scale of the posterior without tuning.
 
-```{r, results = 'hide', eval = F}
-settings <- list(iterations = iter,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DREAM", settings = settings)
-plot(out) 
-```
-
-The second implementation uses the same extension as the DEzs sampler. Namely sampling from past states and a snooker update. Again, this extension allows the use of fewer chains and parallel computing.
-
-Again, if in doubt, you should prefer "DREAMzs".
-
-```{r, results = 'hide', eval = FALSE}
-settings <- list(iterations = iter,  message = FALSE)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DREAMzs", settings = settings)
-plot(out) 
-```
-
-### T-walk
-
-The t-walk is an MCMC algorithm developed by Christen, J. Andrés, and Colin Fox. "A general purpose sampling algorithm for continuous distributions (the t-walk)". Bayesian Analysis 5.2 (2010): 263-281. The sampler uses two points (walkers) to explore the posterior space. Based on probabilities, four different moves are used to generate proposals for the two points (figure). As with the DE sampler, this procedure does not require tuning of the proposal distribution for efficient sampling in complex posterior distributions. Note that `iterations` counts the samples of both walkers; for the settings, see `?Twalk`.
-
-```{r, echo = FALSE, out.width = "100%", fig.cap = "The four moves of the t-walk on a correlated 2-d posterior. Walk: the moving walker proposes a point near itself. Traverse: it jumps to the other side of the other walker. Blow: the proposal is drawn around the other walker. Hop: the proposal is drawn around the moving walker; blow and hop are scaled by the distance of the walkers."}
+```{r twalkfig, echo = FALSE, out.width = "100%", fig.cap = "The four moves of the t-walk on a correlated 2-d posterior. Walk: the moving walker proposes a point near itself. Traverse: it jumps to the other side of the other walker. Blow: the proposal is drawn around the other walker. Hop: the proposal is drawn around the moving walker; blow and hop are scaled by the distance of the walkers."}
 knitr::include_graphics("../man/figures/samplerTwalk.png")
 ```
 
-```{r, eval = F}
-settings = list(iterations = iter,  message = FALSE) 
+**Use in BayesianTools.** `sampler = "Twalk"` runs the t-walk; `iterations` counts the steps of both walkers. The probabilities of the moves and their parameters can be changed (table); `?Twalk` describes them.
 
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "Twalk", settings = settings)
+```{r, results = "hide"}
+out <- runMCMC(bayesianSetup, sampler = "Twalk", settings = list(iterations = 3000, at = 4, message = FALSE))
 ```
 
-## Non-MCMC sampling algorithms
+```{r, echo = FALSE}
+settingsTable("Twalk", c(
+  at = "parameter of the traverse move",
+  aw = "parameter of the walk move",
+  pn1 = "probability with which each parameter is changed (NULL: on average at most 4)",
+  Ptrav = "probability of traverse moves",
+  Pwalk = "probability of walk moves (NULL: 0.4918)",
+  Pblow = "probability of blow moves (NULL: 0.0082)"),
+  caption = "Settings of the t-walk in addition to the common settings, with their defaults.")
+```
 
-MCMCs sample the posterior space by creating a chain in parameter space. While this allows "learning" from past steps, it does not permit the parallel execution of a large number of posterior values at the same time.
+**Recommendations.** The t-walk needs no tuning, but in the comparison above it had the lowest effective sample size of all samplers for the normal posteriors. It is mainly useful as an independent check of the results of other samplers, and the default settings should rarely be changed.
 
-An alternative to MCMCs are particle filters, aka Sequential Monte-Carlo (SMC) algorithms. See Hartig, F.; Calabrese, J. M.; Reineking, B.; Wiegand, T. & Huth, A. Statistical inference for stochastic simulation models - theory and application Ecol. Lett., 2011, 14, 816-827, and, for model calibration, Speich, M.; Dormann, C. F. & Hartig, F. Sequential Monte-Carlo algorithms for Bayesian model calibration - A review and method comparison Ecol. Model., 2021, 455, 109608.
+## Sequential Monte Carlo
 
-### Sequential Monte Carlo (SMC)
+**Principle.** The simplest way to obtain samples from the posterior is to draw parameters from the prior and keep each with a probability proportional to its likelihood (rejection sampling), or to resample them with weights proportional to the likelihood (importance resampling). This works only if the posterior is not much narrower than the prior; otherwise, very few draws carry almost all the weight. Sequential Monte Carlo (SMC) samplers, which are related to particle filters, therefore move a large population of particles from the prior to the posterior in many small steps [@hartig2011; @speich2021]. The intermediate distributions are prior x likelihood^beta, with beta increasing from 0 (prior) to 1 (posterior). In each iteration, the particles are reweighted for the next value of beta, resampled (particles with high weight are copied, those with low weight drop out) and moved by a number of MCMC steps, which spread the copies out again (figure). Because each iteration evaluates the likelihood for all particles at once, the SMC profits most from parallel computing. The weights also give an estimate of the marginal likelihood, which is used for model comparison.
 
-The implemented SMC moves a population of particles from the prior to the posterior through a sequence of intermediate distributions (figure). In each iteration, the particles are reweighted, resampled, and moved by a number of MCMC steps. The likelihood is evaluated for all particles at once, so the SMC profits from parallel computing (see above). The run also estimates the log marginal likelihood (`out$info$logZ`). See `?smcSampler` for the settings, the information stored in `out$info`, and how to check a run.
-
-```{r, echo = FALSE, out.width = "100%", fig.cap = "SMC sampler. Left: the intermediate distributions between prior (beta = 0) and posterior (beta = 1). Right: in one iteration, the particles are reweighted, resampled (particles with high weight are copied, those with low weight drop out) and moved by MCMC steps."}
+```{r smcfig, echo = FALSE, out.width = "100%", fig.cap = "SMC sampler. Left: the intermediate distributions between prior (beta = 0) and posterior (beta = 1). Right: in one iteration, the particles are reweighted, resampled (particles with high weight are copied, those with low weight drop out) and moved by MCMC steps."}
 knitr::include_graphics("../man/figures/samplerSMC.png")
 ```
 
-```{r, results = 'hide', eval = F}
-settings <- list(initialParticles = 1000)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-plot(out)
+**Use in BayesianTools.** `sampler = "SMC"` runs the SMC sampler. Its settings are the arguments of `smcSampler()` (table); the settings `iterations`, `burnin`, `thin` and `startValue` of the MCMC samplers do not apply. `initialParticles` sets the number of particles, which are drawn from the prior (this requires a prior with a sampler), or gives the particles themselves. The next value of beta is chosen so that the effective sample size of the weights drops to the fraction `ess.limit` of the particles; the number of iterations therefore adapts to how far the posterior is from the prior. The run stores the estimated log marginal likelihood in `out$info$logZ` (see [Bayesian model comparison](#bayesian-model-comparison)); `?smcSampler` describes the other information in `out$info` and how to check a run.
+
+```{r, echo = FALSE}
+f <- formals(smcSampler)
+smcSettings <- c(
+  initialParticles = "number of particles, drawn from the prior, or a matrix of particles",
+  ess.limit = "effective sample size after each reweighting, as a fraction of the particles",
+  resamplingSteps = "MCMC steps after each resampling",
+  lastMutateSteps = "additional MCMC steps at the end",
+  mutate.method = "MCMC kernel of the mutation steps: \"DE\" or \"Metropolis\"",
+  proposalScale = "factor for the step size of the mutation",
+  sampling = "resampling algorithm")
+knitr::kable(data.frame(Setting = names(smcSettings),
+                        Default = sapply(names(smcSettings), function(x) paste(deparse(f[[x]]), collapse = "")),
+                        Meaning = smcSettings),
+             caption = "Main settings of the SMC sampler, with their defaults.", row.names = FALSE)
+```
+
+```{r, results = "hide"}
+# 500 particles, smaller tempering steps, Metropolis kernel for the mutation steps
+out <- runMCMC(bayesianSetup, sampler = "SMC",
+               settings = list(initialParticles = 500, ess.limit = 0.7, mutate.method = "Metropolis", message = FALSE))
+```
+
+```{r}
 out$info$logZ # estimated log marginal likelihood
 ```
 
-Note that using a number for `initialParticles` requires that the `bayesianSetup` includes the option to sample from the prior.
+With `ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0`, the SMC reaches the posterior in one step without MCMC moves, i.e. it performs the simple importance resampling from the prior described above.
 
-### Importance resampling (SIR)
+**Recommendations.**
 
-The simplest option is to sample a large number of parameters from the prior and resample them according to their likelihood (importance resampling). This can be done with the SMC by letting it reach the posterior in one step and switching off the MCMC steps.
+- Use the SMC for slow models whose likelihood can be evaluated in parallel, for multimodal posteriors, and to estimate the marginal likelihood.
+- Use more particles for more parameters or complex posteriors; with too few particles, the estimates have a large Monte Carlo error and the estimate of the log marginal likelihood is biased downwards.
+- A larger `ess.limit` gives more, smaller steps, and more `resamplingSteps` move the particles further after each resampling; both make the result more reliable at the cost of more likelihood evaluations.
+- Repeat the run and compare the results to judge the Monte Carlo error.
 
-```{r, results = 'hide', eval = F}
-settings <- list(initialParticles = 10000, ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0)
-out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "SMC", settings = settings)
-plot(out)
-```
+# Bayesian model comparison
 
-# Bayesian model comparison and averaging
+Often several models could explain the same data, e.g. process models with different structures, regressions with different predictors, or models with different error distributions. Bayesian model comparison asks which of them is best supported by the data. The difficulty is that a model with more parameters usually fits the data better, even if the additional parameters only fit noise. Model comparison therefore weighs the fit of a model against its complexity. It does not check whether any of the models describes the data adequately; that is the task of residual checks, such as those in the VSEM example of the vignette [Worked examples](PracticalTutorial.html).
 
-There are a number of Bayesian methods for model selection and model comparison. The BT implements three of the most common: DIC, WAIC, and the Bayes factor.
+BayesianTools implements two approaches, which answer different questions:
 
--   On the Bayes factor, see Kass, R. E. & Raftery, A. E. Bayes Factors J. Am. Stat. Assoc., Amer Statist Assn, 1995, 90, 773-795
-
--   For an overview of DIC and WAIC, see Gelman, A.; Hwang, J. & Vehtari, A. (2014) Understanding predictive information criteria for Bayesian models. Statistics and Computing, 24, 997-1016-. On DIC, see also the original reference by Spiegelhalter, D. J.; Best, N. G.; Carlin, B. P. & van der Linde, A. (2002) Bayesian measures of model complexity and fit. J. Roy. Stat. Soc. B, 64, 583-639.
-
-The Bayes factor relies on the estimation of marginal likelihoods, which is numerically challenging. The marginal likelihood is the average likelihood over the prior, and therefore depends strongly on the prior, in particular on the width of uninformative priors (figure). `marginalLikelihood()` offers several methods; the default is the method of Chib and Jeliazkov (2001). For the methods, their requirements and limitations, and a comparison with DIC and WAIC, see section "Model comparison methods" in `?marginalLikelihood`.
-
-```{r, echo = FALSE, out.width = "70%", fig.cap = "The marginal likelihood depends on the prior: for the same likelihood, it is 0.17 with the narrow and 0.05 with the wide uniform prior, although the posterior is nearly the same. See ?marginalLikelihood."}
-knitr::include_graphics("../man/figures/marginalLikelihoodPrior.png")
-```
+- Information criteria ask how well a model, with its fitted parameters, would predict new data from the same process. They combine the fit to the data with a penalty for the effective number of parameters. BayesianTools computes the Deviance Information Criterion [DIC, @spiegelhalter2002] and the Watanabe-Akaike Information Criterion [WAIC, see @gelman2014]; lower values are better. Information criteria are the natural choice if the goal is prediction.
+- The Bayes factor [@kass1995] asks how probable the observed data were under each model before the parameters were fitted. It is the ratio of the marginal likelihoods of two models, penalizes complexity automatically (see [Marginal likelihood and Bayes factor](#marginal-likelihood-and-bayes-factor)) and, together with prior probabilities of the models, gives posterior probabilities of the models. It depends strongly on the priors of the parameters.
 
 ## Example
 
-Data linear regression with quadratic and linear effect
+We simulate data with a linear and a weak quadratic effect and compare a model with both effects to a model with only the linear effect. Both likelihoods have the argument `sum`, which `WAIC()` needs.
 
-```{r}
-sampleSize = 30
-x <- (-(sampleSize-1)/2):((sampleSize-1)/2)
-y <-  1 * x + 1*x^2 + rnorm(n=sampleSize,mean=0,sd=10)
-plot(x,y, main="Test Data")
+```{r, fig.width = 4, fig.height = 4, fig.cap = "Simulated data with a linear and a weak quadratic effect."}
+set.seed(1)
+sampleSize <- 30
+x <- (-(sampleSize - 1) / 2):((sampleSize - 1) / 2)
+y <- 1 * x + 0.1 * x^2 + rnorm(n = sampleSize, mean = 0, sd = 10)
+plot(x, y)
 ```
 
-Likelihoods for both
-
 ```{r}
-likelihood1 <- function(param){
-    pred = param[1] + param[2]*x + param[3] * x^2
-    singlelikelihoods = dnorm(y, mean = pred, sd = 1/(param[4]^2), log = T)
-    return(sum(singlelikelihoods))  
+likelihood1 <- function(param, sum = TRUE){
+  pred <- param[1] + param[2] * x + param[3] * x^2
+  ll <- dnorm(y, mean = pred, sd = param[4], log = TRUE)
+  if (sum) sum(ll) else ll
 }
-
-likelihood2 <- function(param){
-    pred = param[1] + param[2]*x 
-    singlelikelihoods = dnorm(y, mean = pred, sd = 1/(param[3]^2), log = T)
-    return(sum(singlelikelihoods))  
+likelihood2 <- function(param, sum = TRUE){
+  pred <- param[1] + param[2] * x
+  ll <- dnorm(y, mean = pred, sd = param[3], log = TRUE)
+  if (sum) sum(ll) else ll
 }
+setUp1 <- createBayesianSetup(likelihood1, lower = c(-20, -5, -5, 0.01), upper = c(20, 5, 5, 100))
+setUp2 <- createBayesianSetup(likelihood2, lower = c(-20, -5, 0.01), upper = c(20, 5, 100))
 ```
 
-Posterior definitions
+```{r, results = "hide"}
+settings <- list(iterations = 9000, nrChains = 3, message = FALSE)
+out1 <- runMCMC(setUp1, settings = settings)
+out2 <- runMCMC(setUp2, settings = settings)
+```
+
+## DIC and WAIC
+
+Both criteria start from the deviance, -2 times the log likelihood, which measures the misfit of the model to the data: the lower the deviance, the better the fit. The deviance of a fitted model is, however, too optimistic about how well the model would predict new data, because the parameters were adjusted to the same data, and the more parameters a model has, the more it can adjust to the noise in the data. Both criteria therefore add a penalty, which can be read as the effective number of parameters:
+
+- The DIC [@spiegelhalter2002] is $\bar{D} + p_D$. $\bar{D}$ is the posterior mean of the deviance, and $p_D = \bar{D} - D(\bar{\theta})$ is its difference to the deviance at the posterior mean of the parameters. The DIC needs only one additional likelihood evaluation, but because it uses a point estimate, it works best for approximately normal posteriors; for skewed or multimodal posteriors, $p_D$ can be misleading or even negative.
+- The WAIC [@gelman2014] is $-2\,(\mathrm{lppd} - p_{WAIC})$. The log pointwise predictive density lppd sums, over the data points, the log of the likelihood averaged over the posterior samples, and the penalty $p_{WAIC}$ is calculated from how much the log likelihood of each data point varies between the posterior samples. For WAIC2, which we use, it is the sum over the data points of the variance of their log likelihood; WAIC1 calculates it differently (see `?WAIC`). The WAIC uses the whole posterior and approximates leave-one-out cross-validation, i.e. how well each data point is predicted by the model fitted to the other data points. It needs a likelihood that returns the log likelihood of each data point (argument `sum`), and data points that are independent given the parameters; for time series or spatial data, leaving out one point does not measure the prediction of new data well.
+
+Only the differences between models matter, not the absolute values, and small differences, of the order of a few units, do not support a clear preference. @gelman2014 recommend WAIC2, which we use in the example.
 
 ```{r}
-setUp1 <- createBayesianSetup(likelihood1, lower = c(-5,-5,-5,0.01), upper = c(5,5,5,30))
-
-setUp2 <- createBayesianSetup(likelihood2, lower = c(-5,-5,0.01), upper = c(5,5,30))
+dic <- list(model1 = DIC(out1), model2 = DIC(out2))
+waic <- list(model1 = WAIC(out1), model2 = WAIC(out2))
+ic <- rbind(DIC = sapply(dic, function(x) x$DIC), WAIC = sapply(waic, function(x) x$WAIC2))
+round(ic, 1)
 ```
 
-MCMC and marginal likelihood estimation
+Both criteria are `r round(ic[1, 2] - ic[1, 1], 1)` (DIC) and `r round(ic[2, 2] - ic[2, 1], 1)` (WAIC) units lower for model `r if (ic[1, 1] < ic[1, 2]) 1 else 2`. The figure shows where the difference comes from: model 1 fits the data better, and this outweighs the penalty for its additional parameter.
 
-```{r, results = 'hide'}
-settings = list(iterations = 15000,  message = FALSE)
-out1 <- runMCMC(bayesianSetup = setUp1, sampler = "Metropolis", settings = settings)
-#tracePlot(out1, start = 5000)
-M1 = marginalLikelihood(out1)
-M1
-
-settings = list(iterations = 15000,  message = FALSE)
-out2 <- runMCMC(bayesianSetup = setUp2, sampler = "Metropolis", settings = settings)
-#tracePlot(out2, start = 5000)
-M2 = marginalLikelihood(out2)
-M2
+```{r, echo = FALSE, fig.width = 7, fig.height = 3.5, fig.cap = "The two parts of DIC and WAIC (WAIC2) for both models of the example. Left: the misfit to the data, the posterior mean deviance (DIC) and -2 lppd (WAIC). Right: the effective number of parameters (pD and pWAIC2), on which the penalty is based, compared to the number of parameters of the models (4 and 3, dashed lines)."}
+fit <- rbind(DIC = sapply(dic, function(x) x$Dbar), WAIC = sapply(waic, function(x) -2 * x$lppd))
+penalty <- rbind(DIC = sapply(dic, function(x) x$pD), WAIC = sapply(waic, function(x) x$pWAIC2))
+oldpar <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+dotchart(fit, xlab = "deviance", main = "Misfit", pch = 16)
+bp <- barplot(penalty, beside = TRUE, legend.text = TRUE, ylim = c(0, 5.5),
+              args.legend = list(x = "topright", bty = "n"), ylab = "effective number of parameters", main = "Complexity")
+segments(bp[1, ] - 0.6, c(4, 3), bp[2, ] + 0.6, c(4, 3), lty = 2) # number of parameters of each model
+par(oldpar)
 ```
 
-### Model comparison via Bayes factor
+## Marginal likelihood and Bayes factor
 
-Bayes factor (need to invert the log)
+The marginal likelihood of a model is the probability of the observed data under the model, averaged over the prior of its parameters, $p(y \mid M) = \int p(y \mid \theta, M)\, p(\theta \mid M)\, d\theta$. It can be read as the prediction that the model made for the data before it was fitted. A simple model makes a sharp prediction: it gives a high probability to a few data sets. A flexible model, with more parameters or wider priors, can explain more data sets, but it must spread its probability over all of them, so it gives a lower probability to each. If the data are well explained by both, the simple model wins; only data that the simple model cannot explain favor the flexible one (figure). The marginal likelihood thus penalizes complexity without an explicit penalty term.
+
+```{r occamfig, echo = FALSE, fig.width = 5, fig.height = 3.5, fig.cap = "The marginal likelihood as the prediction of a model for the data, illustrated for a one-dimensional summary of the data. The simple model concentrates its probability on a narrow range of data, the flexible model spreads it over a wide range. For data near the centre (left dotted line), the simple model has the higher marginal likelihood; for data that the simple model cannot explain (right dotted line), the flexible model has."}
+curve(dnorm(x, sd = 1), -8, 8, n = 300, lwd = 2, xlab = "possible data", ylab = "p(data | model)", las = 1)
+curve(dnorm(x, sd = 3), add = TRUE, n = 300, lwd = 2, lty = 2)
+abline(v = c(0.5, 4), lty = 3)
+legend("topleft", c("simple model", "flexible model"), lwd = 2, lty = 1:2, bty = "n")
+```
+
+
+::: {.limitation}
+**The marginal likelihood depends on the prior.** For the same likelihood, a wider uninformative prior gives a smaller marginal likelihood, although the posterior hardly changes (figure). Bayes factors are therefore only meaningful if the priors of all models are chosen with care. DIC and WAIC depend much less on the prior.
+:::
+
+```{r mlpriorfig, echo = FALSE, out.width = "70%", fig.cap = "The marginal likelihood depends on the prior: for the same likelihood, it is 0.17 with the narrow and 0.05 with the wide uniform prior, although the posterior is nearly the same."}
+knitr::include_graphics("../man/figures/marginalLikelihoodPrior.png")
+```
+
+The marginal likelihood is an integral over all parameters, which is numerically demanding to estimate. `marginalLikelihood()` estimates it from the output of a sampler with one of several methods (table); the default is the method of @chib2001. Several methods need a normalized prior, i.e. a prior density that integrates to 1. The priors created with `lower` and `upper` and with the functions `createUniformPrior()`, `createBetaPrior()`, `createTruncatedNormalPrior()` and `createPriorDensity()` are normalized (see the details of `?marginalLikelihood`).
+
+```{r, echo = FALSE}
+knitr::kable(data.frame(
+  Method = c("Chib (default)", "Bridge sampling", "Prior sampling", "Harmonic mean", "SMC"),
+  Call = c("`marginalLikelihood(out)`", "`marginalLikelihood(out, method = \"Bridge\")`", "`marginalLikelihood(out, method = \"Prior\")`",
+           "`marginalLikelihood(out, method = \"HM\")`", "`out$info$logZ` of an SMC run"),
+  Principle = c("posterior density at the sample with the highest posterior, estimated from hypothetical Metropolis moves with a normal proposal to and from that point; marginal likelihood = likelihood x prior / posterior density there",
+                "compares the posterior samples with draws from a normal approximation of the posterior (package bridgesampling)",
+                "mean of the likelihood over draws from the prior",
+                "harmonic mean of the likelihood over the posterior samples",
+                "product of the mean incremental weights of all iterations of the SMC"),
+  Caveats = c("normalized prior; can fail in high dimensions", "normalized prior; package bridgesampling",
+              "needs very many prior draws if the posterior is much narrower than the prior", "for comparison only; numerically unreliable",
+              "normalized prior; log marginal likelihood biased low for few particles")),
+  caption = "Methods to estimate the marginal likelihood. Section 'Model comparison methods' in ?marginalLikelihood compares them in more detail.")
+```
+
+The Bayes factor is the ratio of the marginal likelihoods of two models; a value above 1 favors model 1.
 
 ```{r}
-exp(M1$ln.ML - M2$ln.ML)
+M1 <- marginalLikelihood(out1)
+M2 <- marginalLikelihood(out2)
+BF <- exp(M1$ln.ML - M2$ln.ML)
+BF
 ```
 
-BF \> 1 means that the evidence favors M1. See Kass, R. E. & Raftery, A. E. (1995) Bayes Factors. J. Am. Stat. Assoc. Amer Statist Assn, 90, 773-795.
-
-Assuming equal prior weights for all models, we can calculate the posterior weight of M1 as
+@kass1995 suggest reading Bayes factors of 1 to 3 as evidence "not worth more than a bare mention", 3 to 20 as positive, 20 to 150 as strong and above 150 as very strong evidence, and the inverse values in the same way as evidence for the other model. Assuming equal prior probabilities for both models, the posterior probability of model 1 is $BF / (1 + BF)$; computed from the log marginal likelihoods, this avoids numerical underflow:
 
 ```{r}
-exp(M1$ln.ML) / ( exp(M1$ln.ML) + exp(M2$ln.ML))
+plogis(M1$ln.ML - M2$ln.ML)
 ```
 
-If models have different model priors, multiply with the prior probabilities of each model.
-
-The Deviance Information Criterion is a commonly used method to summarize the fit of an MCMC chain. It can be calculated using
-
-```{r}
-DIC(out1)$DIC
-DIC(out2)$DIC
+```{r, include = FALSE}
+evidence <- function(BF) paste(as.character(cut(max(BF, 1 / BF), c(1, 3, 20, 150, Inf), include.lowest = TRUE,
+  c("evidence not worth more than a bare mention", "positive evidence", "strong evidence", "very strong evidence"))),
+  "for model", if (BF > 1) 1 else 2)
 ```
 
-### Model Comparison via WAIC
+Here, the Bayes factor of `r signif(BF, 2)` is `r evidence(BF)`, although DIC and WAIC prefer model 1. The reason is the prior of the quadratic coefficient: the uniform prior between -5 and 5 is very wide compared to the posterior, so model 1 spreads its prediction over many data sets with strong quadratic effects (see the box above). With a prior that expresses that only weak quadratic effects are plausible, here a uniform prior between -0.5 and 0.5, the result changes, while DIC and WAIC hardly change:
 
-The Watanabe-Akaike Information Criterion is another criterion for model comparison. To compute the WAIC, the model must implement a log likelihood density that allows the log likelihood to be computed pointwise (the likelihood functions require a "sum" argument that determines whether the summed log likelihood should be returned). It can be obtained via
+```{r, results = "hide"}
+setUp1narrow <- createBayesianSetup(likelihood1, lower = c(-20, -5, -0.5, 0.01), upper = c(20, 5, 0.5, 100))
+out1narrow <- runMCMC(setUp1narrow, settings = settings)
+```
 
 ```{r}
-# This will not work, since likelihood1 has no sum argument
-# WAIC(out1)
+BFnarrow <- exp(marginalLikelihood(out1narrow)$ln.ML - M2$ln.ML)
+round(c(BF = BFnarrow, DIC = DIC(out1narrow)$DIC, WAIC = WAIC(out1narrow)$WAIC2), 2)
+```
 
-# likelihood with sum argument
-likelihood3 <- function(param, sum = TRUE){
-    pred <- param[1] + param[2]*x + param[3] * x^2
-    singlelikelihoods <- dnorm(y, mean = pred, sd = 1/(param[4]^2), log = T)
-    return(if (sum == TRUE) sum(singlelikelihoods) else singlelikelihoods)  
+The Bayes factor is now `r signif(BFnarrow, 2)` (`r evidence(BFnarrow)`). Bayes factors are therefore only meaningful with priors that express real prior knowledge, and their sensitivity to the priors should be checked. With unequal prior probabilities of the models, the posterior odds are the Bayes factor multiplied by the prior odds. The SMC sampler estimates the log marginal likelihood during its run, which gives an independent check of the values of `marginalLikelihood()`:
+
+```{r, results = "hide"}
+smc1 <- runMCMC(setUp1, sampler = "SMC")
+smc2 <- runMCMC(setUp2, sampler = "SMC")
+```
+
+```{r}
+c(Chib = M1$ln.ML - M2$ln.ML, SMC = smc1$info$logZ - smc2$info$logZ)
+```
+
+## Partial and fractional Bayes factors
+
+This section is only needed if models with vague priors must be compared with Bayes factors. If no informative priors are available, the dependence on the prior can be reduced by using a part of the information in the data to turn the vague prior into an informative one, and the rest of the information to compare the models. Two variants are common:
+
+- The partial Bayes factor splits the data into a training sample and the rest. Each model is fitted to the training sample, and its posterior becomes the prior for the marginal likelihood of the remaining data. The result depends on which data points are used for training; the intrinsic Bayes factor of @berger1996 averages over all minimal training samples.
+- The fractional Bayes factor [@ohagan1995] uses a fraction $b$ of the likelihood of all data instead of a subset of the data. For each model, the marginal likelihood with the full likelihood is divided by the marginal likelihood with the likelihood raised to the power $b$, $\int p(y \mid \theta)\, p(\theta)\, d\theta \, / \int p(y \mid \theta)^b\, p(\theta)\, d\theta$. The likelihood to the power $b$ contains roughly the information of a fraction $b$ of the data, without choosing particular data points.
+
+Because the posterior of the training sample is the prior for the remaining data, the partial Bayes factor equals the Bayes factor of all data divided by the Bayes factor of the training sample. It can therefore be calculated from marginal likelihoods, without approximating the posterior of the training sample. (If the training data can no longer be evaluated, their posterior can be turned into a prior with `createPriorDensity()`, as in the chapter [Updating a calibration with new data](#updating-a-calibration-with-new-data).) We use every second data point for training, once starting with the first and once with the second point. To save time, these additional runs use one chain each.
+
+```{r, results = "hide"}
+likelihoodRows <- function(likelihood, rows) function(param) sum(likelihood(param, sum = FALSE)[rows])
+lnML <- function(out) marginalLikelihood(out)$ln.ML
+settings1 <- list(iterations = 9000, message = FALSE)
+
+partialBF <- function(train){
+  train1 <- runMCMC(createBayesianSetup(likelihoodRows(likelihood1, train), prior = setUp1$prior), settings = settings1)
+  train2 <- runMCMC(createBayesianSetup(likelihoodRows(likelihood2, train), prior = setUp2$prior), settings = settings1)
+  exp((M1$ln.ML - lnML(train1)) - (M2$ln.ML - lnML(train2))) # BF of all data / BF of the training data
 }
-setUp3 <- createBayesianSetup(likelihood3, lower = c(-5,-5,-5,0.01), upper = c(5,5,5,30))
-out3 <- runMCMC(bayesianSetup = setUp3, sampler = "Metropolis", settings = settings)
-
-WAIC(out3)
+partial <- c(odd = partialBF(seq(1, sampleSize, by = 2)), even = partialBF(seq(2, sampleSize, by = 2)))
 ```
+
+For the fractional Bayes factor, we use $b = 0.1$, i.e. roughly the information of 3 of the 30 data points, and need one additional run per model with the likelihood multiplied by $b$ on the log scale:
+
+```{r, results = "hide"}
+b <- 0.1
+fracOut1 <- runMCMC(createBayesianSetup(function(param) b * likelihood1(param), prior = setUp1$prior), settings = settings1)
+fracOut2 <- runMCMC(createBayesianSetup(function(param) b * likelihood2(param), prior = setUp2$prior), settings = settings1)
+```
+
+```{r}
+round(c(standard = BF, partial = partial,
+        fractional = exp((M1$ln.ML - lnML(fracOut1)) - (M2$ln.ML - lnML(fracOut2)))), 2)
+```
+
+Unlike the standard Bayes factor with the wide prior of the quadratic coefficient, the fractional Bayes factor and the partial Bayes factor with the odd data points as training sample favor model 1, like DIC and WAIC. With the even data points as training sample, however, the partial Bayes factor is close to 1. Both variants thus depend on choices, the training sample or $b$, and use part of the information in the data only to build the priors. With well-founded priors, the standard Bayes factor is preferable. Without them, we recommend:
+
+- the fractional Bayes factor if the data have no natural split: all data points enter in the same way, the result does not depend on an arbitrary choice of data points, and it needs only one additional run per model. Its result depends on $b$, which should therefore be varied, e.g. halved and doubled. Because the likelihood to the power $b$ corresponds only roughly to a fraction $b$ of the data, the interpretation is less clear for dependent data such as time series.
+- the partial Bayes factor if the data split naturally, e.g. into data from an earlier study, another site or an earlier period, and the data used for the comparison. The prior is then the posterior of real data, i.e. what is actually known before the comparison, and the split is not arbitrary. If the training data can no longer be evaluated, their posterior can be summarized with `createPriorDensity()`.
+
+## Which method to use
+
+- To compare models by how well they predict, use WAIC, or DIC if the likelihood cannot return pointwise values or the data points are not independent; both depend little on the priors.
+- To compute posterior probabilities of models, use Bayes factors, but only with priors that are chosen with care, and check how much the result changes with the priors.
+- Without such priors, use a fractional or partial Bayes factor, or prefer the information criteria.
+
+# Updating a calibration with new data
+
+When new data arrive after a calibration, the posterior of the old data contains everything that was learned from them and can serve as the prior of a calibration with the new data only. This is known as recursive or sequential Bayesian updating [@hooten2021]. It saves computing time if the old data are expensive to evaluate, and it is the natural way to learn from data that arrive over time. BayesianTools offers two ways: an MCMC with an approximation of the old posterior as prior, and an SMC that starts from the old posterior. In the examples, the regression is first calibrated with half of the data, and the other half plays the role of the new data.
+
+## Updating with an MCMC
+
+`createPriorDensity()` turns a posterior sample into a prior, which is used like any other prior in a new BayesianSetup with the likelihood of the new data.
+
+```{r, results = "hide"}
+likelihoodPart <- function(rows) function(par){
+  pred <- par[1] + par[2] * dat$Wind[rows]
+  sum(dnorm(dat$Ozone[rows], mean = pred, sd = par[3], log = TRUE))
+}
+first <- seq(1, nrow(dat), by = 2)
+second <- seq(2, nrow(dat), by = 2)
+
+setup1 <- createBayesianSetup(likelihoodPart(first), lower = c(-50, -20, 0.1), upper = c(250, 20, 100),
+                              names = c("intercept", "wind", "sd"))
+out1 <- runMCMC(setup1, settings = list(iterations = 6000, message = FALSE))
+
+newPrior <- createPriorDensity(out1, lower = c(-50, -20, 0.1), upper = c(250, 20, 100))
+setup2 <- createBayesianSetup(likelihoodPart(second), prior = newPrior, names = c("intercept", "wind", "sd"))
+out2 <- runMCMC(setup2, settings = list(iterations = 6000, message = FALSE))
+```
+
+::: {.limitation}
+**Approximation of the posterior.** `createPriorDensity()` currently approximates the posterior by a (truncated) multivariate normal distribution. If the posterior is skewed, multimodal or bounded by the prior, information is lost, and over several updates these errors add up. Recursive updating with this function is therefore a good approximation only if the posteriors are close to normal and not truncated by the prior limits.
+:::
+
+## Updating with SMC
+
+If the old data can still be evaluated, the SMC sampler (see [Sequential Monte Carlo](#sequential-monte-carlo)) gives an update without this approximation error. It starts from the approximated old posterior instead of the prior and moves its particles, through a sequence of intermediate distributions, to the posterior of all data. Unlike the MCMC update, it uses the likelihood of the old and the new data, but because it starts close to the result, it needs fewer steps than a calibration that starts from the prior. The particles must be drawn from the density that is given with them, here with the sampler of `newPrior`. This density is only used for the weights and the intermediate distributions, so an inaccurate approximation makes the SMC less efficient, but does not bias its result beyond the usual Monte Carlo error. It must, however, be positive wherever the posterior is positive (see `?smcSampler`), which holds here, because `newPrior` covers the whole range of the prior.
+
+```{r, results = "hide"}
+start <- newPrior$sampler(1000)
+outAll <- runMCMC(setup, sampler = "SMC",
+                  settings = list(initialParticles = list(particles = start, density = newPrior$density)))
+```
+
+```{r}
+round(rbind(updated = colMeans(getSample(out2)), SMC = colMeans(getSample(outAll))), 2)
+```
+
+# Acknowledgements
+
+The creation and maintenance of BayesianTools profited from funding and collaboration through COST Action FP 1304 PROFOUND, DFG DO 786/12-1 CONECT, EU FP7 ERA-NET Sumforest REFORCE and Bayklif Project BLIZ. We thank all contributors and users who reported problems and suggested improvements.
+
+# References
+
+<div id="refs"></div>
+
+*Copyright (C) 2016–2026 Florian Hartig and the BayesianTools authors and contributors. BayesianTools is free software, licensed under GPL-3.*

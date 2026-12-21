@@ -21,6 +21,9 @@ marginalPlot(out, type = 'd', singlePanel = TRUE)
 marginalPlot(out, type = 'd', singlePanel = FALSE)
 marginalPlot(out, type = 'd', singlePanel = TRUE, prior = TRUE)
 
+## arrangement of the panels: three parameters in one row
+marginalPlot(out, panels = c(1, 3))
+
 ## if you have a very wide prior you can use the xrange option to plot only
 ## a certain parameter range
 marginalPlot(out, type = 'v', singlePanel = TRUE, xrange = matrix(rep(c(-5, 5), 3), ncol = 3))

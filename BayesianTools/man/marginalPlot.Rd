@@ -12,7 +12,8 @@ marginalPlot(
   singlePanel = FALSE,
   settings = NULL,
   nPriorDraws = 10000,
-  ...
+  ...,
+  panels = NULL
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ marginalPlot(
 \item{nPriorDraws}{number of draws from the prior, if x is bayesianOutput}
 
 \item{...}{additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
+
+\item{panels}{optional vector c(rows, columns) with the arrangement of the panels; by default, an arrangement close to a square is chosen. With fewer panels than parameters, the plot continues on further pages. Ignored if singlePanel = TRUE.}
 }
 \value{
 No return value, called for side effects.
@@ -61,6 +64,9 @@ marginalPlot(out, type = 'v', singlePanel = TRUE, prior = TRUE)
 marginalPlot(out, type = 'd', singlePanel = TRUE) 
 marginalPlot(out, type = 'd', singlePanel = FALSE)
 marginalPlot(out, type = 'd', singlePanel = TRUE, prior = TRUE)
+
+## arrangement of the panels: three parameters in one row
+marginalPlot(out, panels = c(1, 3))
 
 ## if you have a very wide prior you can use the xrange option to plot only
 ## a certain parameter range
