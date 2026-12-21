@@ -72,7 +72,7 @@ setup <- createBayesianSetup(likelihood, lower = c(-100, -100, -100, 0.1), upper
 out <- runMCMC(setup, settings = list(iterations = 9000, nrChains = 3))
 ```
 
-As explained in the user guide, we check convergence with trace plots and the Gelman-Rubin diagnostics, which are close to 1:
+As explained in the user guide, we check convergence with trace plots and the Gelman-Rubin diagnostics, whose psrf values are close to 1 (below the usual threshold of 1.1):
 
 ```{r, fig.cap = "Trace plots and marginal densities of the linear regression."}
 plot(out)
@@ -125,7 +125,7 @@ likelihood <- function(par){
 setup <- createBayesianSetup(likelihood,
                              lower = c(-20, -50, 0.1, 0.1, rep(-100, 11)),
                              upper = c(20, 50, 50, 100, rep(100, 11)),
-                             names = c("a", "b", "err-sd", "RE-sd", paste("RE", 1:11)))
+                             names = c("a", "b", "error-sd", "RE-sd", paste("RE", 1:11)))
 ```
 
 ```{r, results = "hide"}
@@ -136,7 +136,7 @@ out <- runMCMC(setup, settings = list(iterations = 30000, nrChains = 3))
 plot(out, whichParameters = 1:4, start = 2000)
 ```
 
-With 15 parameters, the chains need longer to converge than in the regression. The largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`; values above 1.1 would require to continue the run with `out <- runMCMC(out)`. The estimates of the four main parameters can be compared with the true values a = `r a`, b = `r b`, err-sd = `r sigma` and RE-sd = `r rsigma`:
+With 15 parameters, the chains need longer to converge than in the regression. The largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`; values above 1.1 would require continuing the run with `out <- runMCMC(out)`. The estimates of the four main parameters can be compared with the true values a = `r a`, b = `r b`, error-sd = `r sigma` and RE-sd = `r rsigma`:
 
 ```{r}
 summary(out, whichParameters = 1:4)
@@ -210,7 +210,7 @@ out <- runMCMC(out)
 summary(out)
 ```
 
-After the continuation, the largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`.
+After the continuation, the largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`, and the smallest effective sample size of the parameters is `r round(min(coda::effectiveSize(getSample(out, coda = TRUE))))`.
 
 ```{r, fig.width = 7, fig.height = 8, fig.cap = c("Trace plots and marginal densities of the calibrated VSEM parameters KEXT, LAR, LUE and GAMMA.", "Trace plots and marginal densities of the calibrated VSEM parameters tauV, tauS and error-sd.")}
 plot(out)
@@ -222,7 +222,7 @@ The true values of the calibrated parameters were:
 refPars[c(1:6, 12), "best", drop = FALSE]
 ```
 
-```{r, fig.width = 7, fig.height = 7, fig.cap = "Marginal posterior and prior densities of the calibrated VSEM parameters. The posteriors are much narrower than the uniform priors."}
+```{r, fig.width = 7, fig.height = 7, fig.cap = "Marginal posterior and prior densities of the calibrated VSEM parameters. LUE, tauV and the error sd are well constrained by the data, while KEXT, LAR and GAMMA cover most of their prior range, because each is strongly correlated with another parameter."}
 marginalPlot(out, prior = TRUE)
 ```
 

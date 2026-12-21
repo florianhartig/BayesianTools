@@ -93,7 +93,7 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   # else stop('type must be one of "d", "h", "v"')
   else stop('type must be one of "d", "v"')
   
-  if (!is.null(panels) && !(is.numeric(panels) && length(panels) == 2 && !anyNA(panels) && all(panels >= 1))) stop('panels must be a vector c(rows, columns) of positive numbers')
+  if (!singlePanel && !is.null(panels) && !(is.numeric(panels) && length(panels) == 2 && !anyNA(panels) && all(panels >= 1) && all(panels %% 1 == 0))) stop('panels must be a vector c(rows, columns) of positive whole numbers')
 
   # check parameter names
   if (is.null(colnames(posteriorMat))) colnames(posteriorMat) <- paste('par', 1:nPar, sep = '')

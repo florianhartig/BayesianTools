@@ -54,9 +54,9 @@ knitr::kable(data.frame(
             "executable, reads parameters from a file", "executable, parameters fixed in the code"),
   `Run from R with` = c("a direct call", "dyn.load() and .C() / .Call()", "the package Rcpp",
                         "system() or system2()", "write the file, then system()", "change the code first (cases 2 to 5)"),
-  `Output returned` = c("directly", "directly", "directly", "via standard output or files", "usually via files", ""),
+  `Output returned` = c("directly", "directly", "directly", "via standard output or files", "usually via files", "-"),
   check.names = FALSE),
-  caption = "Ways to run a model from R, ordered by speed and convenience.")
+  caption = "Ways to run a model from R. Cases 1 to 3 are usually faster than cases 4 and 5, which start a new process for each model run.")
 ```
 
 **Case 1: model written in R.** Usually nothing needs to be done. Make sure that you can call the model as a function of the parameters, e.g. `runMyModel(par)`, which returns the model output, so that step 2 can be skipped.
@@ -157,7 +157,7 @@ setup <- createBayesianSetup(likelihood, lower = refPars$lower[1:3], upper = ref
 The setup can now be calibrated with `runMCMC()`:
 
 ```{r, results = "hide"}
-out <- runMCMC(setup, settings = list(iterations = 3000, nrChains = 2, message = FALSE))
+out <- runMCMC(setup, settings = list(iterations = 30000, nrChains = 3, message = FALSE)) # message = FALSE: no progress output
 ```
 
 ```{r}
@@ -176,7 +176,7 @@ likelihood <- function(par){
   if (status != 0) return(-Inf)                # the model failed or was stopped
   predicted <- readData()
   if (any(!is.finite(predicted$NEE))) return(-Inf)
-  sum(dnorm(observed$NEE, mean = predicted$NEE, sd = par[length(par)], log = TRUE))
+  sum(dnorm(observed$NEE, mean = predicted$NEE, sd = par[length(par)], log = TRUE)) # last parameter: error sd
 }
 ```
 
@@ -209,7 +209,13 @@ A model can be run on several cores (CPUs) in two ways:
 1. The model itself runs in parallel. This is useful for very large models, but usually requires parallel C/C++ code; we do not discuss it here.
 2. BayesianTools runs several model evaluations at the same time. This is easier, and running whole model evaluations in parallel needs less communication between the cores than parallelizing inside the model.
 
-There are again two levels for the second option: several parameter vectors within one sampler are evaluated in parallel, or several samplers run at the same time. Both are shown below. As a rule: run the independent chains needed for convergence checks as separate samplers in parallel; if a single chain is too slow, use the parallel evaluation within DEzs, DREAMzs or the SMC; and if the model already runs in parallel, keep `parallel = FALSE`. Before running a model in parallel, check that it can run as several copies at the same time (see [Thread safety](#thread-safety)).
+There are again two levels for the second option: several parameter vectors within one sampler are evaluated in parallel, or several samplers run at the same time. Both are shown below. As a rule:
+
+- run the independent chains needed for convergence checks as separate samplers in parallel;
+- if a single chain is too slow, use the parallel evaluation within DEzs, DREAMzs or the SMC;
+- if the model already runs in parallel, keep `parallel = FALSE`.
+
+Before running a model in parallel, check that it can run as several copies at the same time (see [Thread safety](#thread-safety)).
 
 ::: {.limitation}
 Parallel computing has a communication overhead: distributing the parameters to the cores and collecting the results takes time. For fast models, this can take longer than the model runs themselves. If in doubt, compare the runtime of a short run with and without parallelization before starting a long calibration.
@@ -219,7 +225,7 @@ The parallel examples below are not run when this vignette is built, because the
 
 ## Parallel evaluation within a sampler
 
-MCMC samplers create a chain of states, in which each step depends on the previous one, so they cannot be fully parallelized. The samplers SMC, DEzs and DREAMzs, however, propose a matrix of parameter vectors, one row per particle or internal chain, and this matrix can be evaluated in parallel. This is set by the argument `parallel` of `createBayesianSetup()` (figure); the options and the samplers are described in the Details of `?createBayesianSetup`, section Parallelization.
+MCMC samplers create a chain of states, in which each step depends on the previous one, so they cannot be fully parallelized. The samplers SMC, DEzs and DREAMzs, however, propose a matrix of parameter vectors, one row per particle or internal chain (see [Differential evolution and DREAM samplers](BayesianTools.html#differential-evolution-and-dream-samplers) in the user guide), and this matrix can be evaluated in parallel. This is set by the argument `parallel` of `createBayesianSetup()` (figure); the options and the samplers are described in the Details of `?createBayesianSetup`, paragraph Parallelization.
 
 ```{r parallelfig, echo = FALSE, out.width = "100%", fig.cap = "Parallel evaluation of the likelihood. Left, parallel = TRUE, 'auto' or a number of cores: the rows of the proposal matrix are distributed to the workers of an R cluster. Right, parallel = 'external': the whole matrix is passed to the likelihood, which runs the rows in parallel itself."}
 knitr::include_graphics("../man/figures/parallelOptions.png")
