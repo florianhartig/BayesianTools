@@ -734,7 +734,10 @@ round(c(standard = BF, partial = partial,
         fractional = exp((M1$ln.ML - lnML(fracOut1)) - (M2$ln.ML - lnML(fracOut2)))), 2)
 ```
 
-Unlike the standard Bayes factor with the wide prior of the quadratic coefficient, the fractional Bayes factor and the partial Bayes factor with the odd data points as training sample favor model 1, like DIC and WAIC. With the even data points as training sample, however, the partial Bayes factor is close to 1. Both variants thus depend on choices, the training sample or $b$, and use part of the information in the data only to build the priors. With well-founded priors, the standard Bayes factor is preferable.
+Unlike the standard Bayes factor with the wide prior of the quadratic coefficient, the fractional Bayes factor and the partial Bayes factor with the odd data points as training sample favor model 1, like DIC and WAIC. With the even data points as training sample, however, the partial Bayes factor is close to 1. Both variants thus depend on choices, the training sample or $b$, and use part of the information in the data only to build the priors. With well-founded priors, the standard Bayes factor is preferable. Without them, we recommend:
+
+- the fractional Bayes factor if the data have no natural split: all data points enter in the same way, the result does not depend on an arbitrary choice of data points, and it needs only one additional run per model. Its result depends on $b$, which should therefore be varied, e.g. halved and doubled. Because the likelihood to the power $b$ corresponds only roughly to a fraction $b$ of the data, the interpretation is less clear for dependent data such as time series.
+- the partial Bayes factor if the data split naturally, e.g. into data from an earlier study, another site or an earlier period, and the data used for the comparison. The prior is then the posterior of real data, i.e. what is actually known before the comparison, and the split is not arbitrary. If the training data can no longer be evaluated, their posterior can be summarized with `createPriorDensity()`.
 
 # Updating a calibration with new data
 
