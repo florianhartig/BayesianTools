@@ -33,7 +33,7 @@ marginalPlot(
 
 \item{...}{additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 
-\item{panels}{optional vector c(rows, columns) with the arrangement of the panels; by default, an arrangement close to a square is chosen. Ignored if singlePanel = TRUE.}
+\item{panels}{optional vector c(rows, columns) with the arrangement of the panels; by default, an arrangement close to a square is chosen. With fewer panels than parameters, the plot continues on further pages. Ignored if singlePanel = TRUE.}
 }
 \value{
 No return value, called for side effects.

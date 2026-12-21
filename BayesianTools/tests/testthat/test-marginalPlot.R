@@ -80,6 +80,7 @@ testthat::test_that("marginalPlot passes panels to the panel layout", {
   }
   testthat::expect_error(marginalPlot(out, panels = 3), "panels must be")
   testthat::expect_error(marginalPlot(out, panels = c(1, 2.5)), "panels must be")
+  testthat::expect_error(marginalPlot(out, panels = c(1, Inf)), "panels must be")
   testthat::expect_error(marginalPlot(out, singlePanel = TRUE, panels = 3), NA) # ignored for singlePanel
   testthat::expect_error(marginalPlot(out, p = FALSE, panels = c(1, 3)), NA) # p still matches prior
 })

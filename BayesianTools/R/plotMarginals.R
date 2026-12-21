@@ -8,7 +8,7 @@
 #' @param settings optional, list of additional settings for \code{\link{marginalPlotDensity}}, and \code{\link{marginalPlotViolin}}, respectively
 #' @param nPriorDraws number of draws from the prior, if x is bayesianOutput
 #' @param ... additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
-#' @param panels optional vector c(rows, columns) with the arrangement of the panels; by default, an arrangement close to a square is chosen. Ignored if singlePanel = TRUE.
+#' @param panels optional vector c(rows, columns) with the arrangement of the panels; by default, an arrangement close to a square is chosen. With fewer panels than parameters, the plot continues on further pages. Ignored if singlePanel = TRUE.
 #' @return No return value, called for side effects.
 #' @seealso \code{\link{correlationPlot}} for the pairwise correlations of the parameters
 #' @family plots
@@ -93,7 +93,7 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   # else stop('type must be one of "d", "h", "v"')
   else stop('type must be one of "d", "v"')
   
-  if (!singlePanel && !is.null(panels) && !(is.numeric(panels) && length(panels) == 2 && !anyNA(panels) && all(panels >= 1) && all(panels %% 1 == 0))) stop('panels must be a vector c(rows, columns) of positive whole numbers')
+  if (!singlePanel && !is.null(panels) && !(is.numeric(panels) && length(panels) == 2 && all(is.finite(panels)) && all(panels >= 1) && all(panels %% 1 == 0))) stop('panels must be a vector c(rows, columns) of positive whole numbers')
 
   # check parameter names
   if (is.null(colnames(posteriorMat))) colnames(posteriorMat) <- paste('par', 1:nPar, sep = '')
