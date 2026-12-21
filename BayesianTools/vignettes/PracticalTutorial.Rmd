@@ -263,3 +263,5 @@ The residual checks use simulated observations from the posterior predictive dis
 # Where to go next
 
 To calibrate your own model, the vignette [Interfacing your model with R](InterfacingAModel.html) shows how to connect a model written in another language and how to run it in parallel. The [user guide](BayesianTools.html) describes the samplers, model comparison and updating with new data, and the help pages, starting from `?BayesianTools`, describe all functions.
+
+*Copyright (C) 2016–2026 Florian Hartig and the BayesianTools authors and contributors. BayesianTools is free software, licensed under GPL-3.*

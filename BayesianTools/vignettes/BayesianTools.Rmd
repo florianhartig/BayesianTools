@@ -821,3 +821,7 @@ round(rbind(updated = colMeans(getSample(out2)), SMC = colMeans(getSample(outAll
 The creation and maintenance of BayesianTools profited from funding and collaboration through COST Action FP 1304 PROFOUND, DFG DO 786/12-1 CONECT, EU FP7 ERA-NET Sumforest REFORCE and Bayklif Project BLIZ. We thank all contributors and users who reported problems and suggested improvements.
 
 # References
+
+<div id="refs"></div>
+
+*Copyright (C) 2016–2026 Florian Hartig and the BayesianTools authors and contributors. BayesianTools is free software, licensed under GPL-3.*

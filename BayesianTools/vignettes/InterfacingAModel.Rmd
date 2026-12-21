@@ -328,3 +328,5 @@ Solutions:
 - Give each copy its own files or working directory, e.g. a folder named after the process ID (`Sys.getpid()`) or the number of the worker, and copy the model executable and input files into it.
 - Use separate R processes, as in an R cluster, instead of threads within one process: each worker of a cluster has its own memory, so a shared library is loaded once per worker.
 - Avoid global variables in the model code, or reset them at the start of each run.
+
+*Copyright (C) 2016–2026 Florian Hartig and the BayesianTools authors and contributors. BayesianTools is free software, licensed under GPL-3.*
