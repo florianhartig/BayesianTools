@@ -48,13 +48,7 @@ set.seed(123)
 
 # Quick start
 
-The figure shows the steps of an analysis with BayesianTools. Prior and likelihood are combined into a BayesianSetup, `runMCMC()` samples from the posterior, the samples are checked for convergence (and the run is continued if needed), and the result is used for summaries, model comparison, predictions, or as the prior of a new calibration. `?BayesianTools` lists the main functions of each step.
-
-```{r workflow, echo = FALSE, out.width = "100%", fig.cap = "The BayesianTools workflow: prior and likelihood are combined into a BayesianSetup, runMCMC() samples from it, the output is checked for convergence and then used for summaries, model comparison, predictions or as the prior of a new calibration."}
-knitr::include_graphics("../man/figures/workflow.png")
-```
-
-In code, an analysis has this form:
+An analysis with BayesianTools has this form:
 
 ```{r, eval = FALSE}
 library(BayesianTools)
@@ -90,7 +84,13 @@ In Bayesian statistics, the result of a calibration is the posterior distributio
 
 For complex models, the posterior cannot be calculated directly. A Markov chain Monte Carlo (MCMC) sampler instead draws samples from it: starting from a random point, it proposes new parameter values and accepts or rejects them depending on their posterior density, so that the chain of accepted values visits each region of the parameter space in proportion to its posterior probability. With enough samples, any property of the posterior, such as means, credible intervals or correlations, can be estimated from them.
 
-The sections of this chapter follow the steps of the workflow:
+The figure shows the steps of an analysis with BayesianTools. Prior and likelihood are combined into a BayesianSetup, `runMCMC()` samples from the posterior, the samples are checked for convergence (and the run is continued if needed), and the result is used for summaries, model comparison, predictions, or as the prior of a new calibration. `?BayesianTools` lists the main functions of each step.
+
+```{r workflow, echo = FALSE, out.width = "100%", fig.cap = "The BayesianTools workflow: prior and likelihood are combined into a BayesianSetup, runMCMC() samples from it, the output is checked for convergence and then used for summaries, model comparison, predictions or as the prior of a new calibration."}
+knitr::include_graphics("../man/figures/workflow.png")
+```
+
+The sections of this chapter follow these steps:
 
 1. define the posterior, i.e. likelihood and prior, in a BayesianSetup;
 2. run the sampler with `runMCMC()`;
