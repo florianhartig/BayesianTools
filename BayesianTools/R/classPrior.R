@@ -305,7 +305,7 @@ getPriorLength <- function(...){
 #' @param scaling optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior. 
 #' @param ... parameters to pass on to the getSample function. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' 
-#' @details This function fits a density estimator to a multivariate (typically a posterior) sample. The main purpose is to summarize a posterior sample as a pdf, in order to include it as a prior in a new analysis, for example when new data becomes available, or to calculate a fractional Bayes factor (see \code{\link{marginalLikelihood}}).
+#' @details This function fits a density estimator to a multivariate (typically a posterior) sample. The main purpose is to summarize a posterior sample as a pdf, in order to include it as a prior in a new analysis, for example when new data becomes available, or to calculate a partial Bayes factor (see \code{\link{marginalLikelihood}}).
 #' 
 #' The only density estimator implemented is the multivariate normal, so information is lost if the posterior is not approximately multivariate normal, which is likely with weak data. More generally, reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method. 
 #'  

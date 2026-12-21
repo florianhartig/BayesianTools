@@ -20,7 +20,7 @@
 #' 
 #' \figure{marginalLikelihoodPrior.png}{A likelihood with two uniform priors that both cover it. The marginal likelihood, the average likelihood over the prior, is 0.17 for the narrow prior and 0.05 for the wide prior, although the posterior is nearly the same.}
 #'
-#' Because of this dependence on the prior (see section "Model comparison methods"), it has been suggested not to use the ML for model averaging or selection with uninformative priors. If you have no informative priors, an option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection (see the examples, fractional Bayes factor).
+#' Because of this dependence on the prior (see section "Model comparison methods"), it has been suggested not to use the ML for model averaging or selection with uninformative priors. If you have no informative priors, an option is to split the data into two parts, use one part to generate informative priors for the model, and the second part for the model selection (partial Bayes factor, see the examples). The fractional Bayes factor, which uses a fraction of the likelihood of all data instead, is shown in \code{vignette("BayesianTools", package = "BayesianTools")}.
 #' 
 #' Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.
 #'

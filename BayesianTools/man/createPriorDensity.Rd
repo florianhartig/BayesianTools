@@ -39,7 +39,7 @@ An object of class prior (see \code{\link{createPrior}}) with a truncated multiv
 Fits a multivariate normal distribution (mean and covariance of the sample, truncated to lower and upper) to a sample, typically a posterior sample from \code{\link{runMCMC}}, and returns it as a prior object with density and sampler (package tmvtnorm). This turns the posterior of one analysis into the prior of a new one.
 }
 \details{
-This function fits a density estimator to a multivariate (typically a posterior) sample. The main purpose is to summarize a posterior sample as a pdf, in order to include it as a prior in a new analysis, for example when new data becomes available, or to calculate a fractional Bayes factor (see \code{\link{marginalLikelihood}}).
+This function fits a density estimator to a multivariate (typically a posterior) sample. The main purpose is to summarize a posterior sample as a pdf, in order to include it as a prior in a new analysis, for example when new data becomes available, or to calculate a partial Bayes factor (see \code{\link{marginalLikelihood}}).
 
 The only density estimator implemented is the multivariate normal, so information is lost if the posterior is not approximately multivariate normal, which is likely with weak data. More generally, reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method.
 

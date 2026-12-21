@@ -699,6 +699,43 @@ smc2 <- runMCMC(setUp2, sampler = "SMC")
 c(Chib = M1$ln.ML - M2$ln.ML, SMC = smc1$info$logZ - smc2$info$logZ)
 ```
 
+## Partial and fractional Bayes factors
+
+If no informative priors are available, the dependence on the prior can be reduced by using a part of the information in the data to turn the vague prior into an informative one, and the rest of the information to compare the models. Two variants are common:
+
+- The partial Bayes factor splits the data into a training sample and the rest. Each model is fitted to the training sample, and its posterior becomes the prior for the marginal likelihood of the remaining data. The result depends on which data points are used for training; the intrinsic Bayes factor of @berger1996 averages over all minimal training samples.
+- The fractional Bayes factor [@ohagan1995] uses a fraction $b$ of the likelihood of all data instead of a subset of the data. For each model, the marginal likelihood with the full likelihood is divided by the marginal likelihood with the likelihood raised to the power $b$, $\int p(y \mid \theta)\, p(\theta)\, d\theta \, / \int p(y \mid \theta)^b\, p(\theta)\, d\theta$. The likelihood to the power $b$ contains roughly the information of a fraction $b$ of the data, without choosing particular data points.
+
+Because the posterior of the training sample is the prior for the remaining data, the partial Bayes factor equals the Bayes factor of all data divided by the Bayes factor of the training sample. It can therefore be calculated from marginal likelihoods, without approximating the posterior of the training sample. (If the training data can no longer be evaluated, their posterior can be turned into a prior with `createPriorDensity()`, as in the chapter [Updating a calibration with new data](#updating-a-calibration-with-new-data).) We use every second data point for training, once starting with the first and once with the second point. To save time, these additional runs use one chain each.
+
+```{r, results = "hide"}
+likelihoodRows <- function(likelihood, rows) function(param) sum(likelihood(param, sum = FALSE)[rows])
+lnML <- function(out) marginalLikelihood(out)$ln.ML
+settings1 <- list(iterations = 9000, message = FALSE)
+
+partialBF <- function(train){
+  train1 <- runMCMC(createBayesianSetup(likelihoodRows(likelihood1, train), prior = setUp1$prior), settings = settings1)
+  train2 <- runMCMC(createBayesianSetup(likelihoodRows(likelihood2, train), prior = setUp2$prior), settings = settings1)
+  exp((M1$ln.ML - lnML(train1)) - (M2$ln.ML - lnML(train2))) # BF of all data / BF of the training data
+}
+partial <- c(odd = partialBF(seq(1, sampleSize, by = 2)), even = partialBF(seq(2, sampleSize, by = 2)))
+```
+
+For the fractional Bayes factor, we use $b = 0.1$, i.e. roughly the information of 3 of the 30 data points, and need one additional run per model with the likelihood multiplied by $b$ on the log scale:
+
+```{r, results = "hide"}
+b <- 0.1
+fracOut1 <- runMCMC(createBayesianSetup(function(param) b * likelihood1(param), prior = setUp1$prior), settings = settings1)
+fracOut2 <- runMCMC(createBayesianSetup(function(param) b * likelihood2(param), prior = setUp2$prior), settings = settings1)
+```
+
+```{r}
+round(c(standard = BF, partial = partial,
+        fractional = exp((M1$ln.ML - lnML(fracOut1)) - (M2$ln.ML - lnML(fracOut2)))), 2)
+```
+
+Unlike the standard Bayes factor with the wide prior of the quadratic coefficient, the fractional Bayes factor and the partial Bayes factor with the odd data points as training sample favor model 1, like DIC and WAIC. With the even data points as training sample, however, the partial Bayes factor is close to 1. Both variants thus depend on choices, the training sample or $b$, and use part of the information in the data only to build the priors. With well-founded priors, the standard Bayes factor is preferable.
+
 # Updating a calibration with new data
 
 When new data arrive after a calibration, the posterior of the old data contains everything that was learned from them and can serve as the prior of a calibration with the new data only. This is known as recursive or sequential Bayesian updating [@hooten2021]. It saves computing time if the old data are expensive to evaluate, and it is the natural way to learn from data that arrive over time. BayesianTools offers two ways: an MCMC with an approximation of the old posterior as prior, and an SMC that starts from the old posterior. In the examples, the regression is first calibrated with half of the data, and the other half plays the role of the new data.
