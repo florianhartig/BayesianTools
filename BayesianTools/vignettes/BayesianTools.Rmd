@@ -314,7 +314,7 @@ knitr::kable(data.frame(
 
 No sampler is best for all posteriors. The comparison below runs each sampler with its default settings on three 3-dimensional test posteriors: a normal distribution without correlations, one with correlations of 0.9 between all parameters (correlated parameters are a typical difficulty in the calibration of process models), and a bimodal distribution with two equally probable modes. It shows two typical patterns. The Metropolis samplers are efficient for the normal posteriors, because by default they start from the optimum and adapt their proposal to the shape of the posterior there, but for the bimodal posterior, the non-adaptive Metropolis and DR stay mostly in one mode, and AM and DRAM switch between the modes only occasionally. The DE samplers and the SMC, which work with a population of chains or particles, find both modes more reliably. The SMC with 1000 particles, however, used several times more posterior evaluations than the 6000 of the MCMC runs, so its small errors are not directly comparable. The comparison uses one random seed and short runs, so the exact numbers will change between runs.
 
-```{r, fold = "Code of the figure", fig.show = "hold", fig.width = 7, fig.height = 2.6, fig.cap = "The three test posteriors of the comparison, shown by 2000 independent draws of the first two of their three parameters."}
+```{r, echo = FALSE, fig.width = 7, fig.height = 2.6, fig.cap = "The three test posteriors of the comparison, shown by 2000 independent draws of the first two of their three parameters."}
 n <- 2000
 z <- matrix(rnorm(3 * n), ncol = 3)
 draws <- list(uncorrelated = z,
@@ -553,21 +553,7 @@ Often several models could explain the same data, e.g. process models with diffe
 BayesianTools implements two approaches, which answer different questions:
 
 - Information criteria ask how well a model, with its fitted parameters, would predict new data from the same process. They combine the fit to the data with a penalty for the effective number of parameters. BayesianTools computes the Deviance Information Criterion [DIC, @spiegelhalter2002] and the Watanabe-Akaike Information Criterion [WAIC, see @gelman2014]; lower values are better. Information criteria are the natural choice if the goal is prediction.
-- The Bayes factor [@kass1995] asks how probable the observed data were under each model before the parameters were fitted. It is the ratio of the marginal likelihoods of two models, where the marginal likelihood is the probability of the data under a model, averaged over its prior. A model with many parameters spreads its prior probability over many possible data sets and therefore gives a lower probability to each of them, so the Bayes factor penalizes complexity automatically. Together with prior probabilities of the models, Bayes factors give posterior probabilities of the models, but they depend strongly on the priors of the parameters (see below).
-
-The table lists the functions. Several methods need a normalized prior, i.e. a prior density that integrates to 1; the priors created with `lower` and `upper` and with the functions `createUniformPrior()`, `createBetaPrior()`, `createTruncatedNormalPrior()` and `createPriorDensity()` are normalized (see the details of `?marginalLikelihood`).
-
-```{r, echo = FALSE}
-knitr::kable(data.frame(
-  Method = c("DIC", "WAIC", "Marginal likelihood, Chib", "Marginal likelihood, bridge sampling",
-             "Marginal likelihood, prior sampling", "Marginal likelihood, harmonic mean", "Marginal likelihood, SMC"),
-  Function = c("`DIC()`", "`WAIC()`", "`marginalLikelihood()`", "`marginalLikelihood(method = \"Bridge\")`",
-               "`marginalLikelihood(method = \"Prior\")`", "`marginalLikelihood(method = \"HM\")`", "`out$info$logZ` of an SMC run"),
-  Requirements = c("MCMC or SMC output", "likelihood with argument sum", "normalized prior (default method)",
-                   "normalized prior; package bridgesampling", "prior with sampler; very many prior draws",
-                   "for comparison only, numerically unreliable", "normalized prior; biased low for few particles")),
-  caption = "Methods for Bayesian model comparison in BayesianTools. Section 'Model comparison methods' in ?marginalLikelihood compares them in more detail.")
-```
+- The Bayes factor [@kass1995] asks how probable the observed data were under each model before the parameters were fitted. It is the ratio of the marginal likelihoods of two models, penalizes complexity automatically (see [Marginal likelihood and Bayes factor](#marginal-likelihood-and-bayes-factor)) and, together with prior probabilities of the models, gives posterior probabilities of the models. It depends strongly on the priors of the parameters.
 
 ## Example
 
@@ -592,8 +578,8 @@ likelihood2 <- function(param, sum = TRUE){
   ll <- dnorm(y, mean = pred, sd = param[3], log = TRUE)
   if (sum) sum(ll) else ll
 }
-setUp1 <- createBayesianSetup(likelihood1, lower = c(-5, -5, -5, 0.01), upper = c(5, 5, 5, 100))
-setUp2 <- createBayesianSetup(likelihood2, lower = c(-5, -5, 0.01), upper = c(5, 5, 100))
+setUp1 <- createBayesianSetup(likelihood1, lower = c(-20, -5, -5, 0.01), upper = c(20, 5, 5, 100))
+setUp2 <- createBayesianSetup(likelihood2, lower = c(-20, -5, 0.01), upper = c(20, 5, 100))
 ```
 
 ```{r, results = "hide"}
@@ -604,17 +590,44 @@ out2 <- runMCMC(setUp2, settings = settings)
 
 ## DIC and WAIC
 
-Lower values of DIC and WAIC indicate better predictive performance. `WAIC()` returns two variants, WAIC1 and WAIC2, which differ in the estimate of the model complexity [@gelman2014]; here we use WAIC1.
+Both criteria start from the deviance, -2 times the log likelihood, which measures the misfit of the model to the data: the lower the deviance, the better the fit. The deviance of a fitted model is, however, too optimistic about how well the model would predict new data, because the parameters were adjusted to the same data, and the more parameters a model has, the more it can adjust to the noise in the data. Both criteria therefore add a penalty, which can be read as the effective number of parameters:
+
+- The DIC [@spiegelhalter2002] is $\bar{D} + p_D$. $\bar{D}$ is the posterior mean of the deviance, and $p_D = \bar{D} - D(\bar{\theta})$ is its difference to the deviance at the posterior mean of the parameters. The DIC needs only one additional likelihood evaluation, but because it uses a point estimate, it works best for approximately normal posteriors; for skewed or multimodal posteriors, $p_D$ can be misleading or even negative.
+- The WAIC [@gelman2014] is $-2\,(\mathrm{lppd} - p_{WAIC})$. The log pointwise predictive density lppd sums, over the data points, the log of the likelihood averaged over the posterior samples, and the penalty $p_{WAIC}$ is calculated from how much the log likelihood of each data point varies between the posterior samples. WAIC1 and WAIC2 differ in how this penalty is calculated (see `?WAIC`). The WAIC uses the whole posterior and approximates leave-one-out cross-validation, i.e. how well each data point is predicted by the model fitted to the other data points. It needs a likelihood that returns the log likelihood of each data point (argument `sum`), and data points that are independent given the parameters; for time series or spatial data, leaving out one point does not measure the prediction of new data well.
+
+Only the differences between models matter, not the absolute values, and small differences, of the order of a few units, do not support a clear preference. @gelman2014 recommend WAIC2, which we use in the example.
 
 ```{r}
-ic <- rbind(DIC = c(model1 = DIC(out1)$DIC, model2 = DIC(out2)$DIC),
-            WAIC = c(WAIC(out1)$WAIC1, WAIC(out2)$WAIC1))
+dic <- list(model1 = DIC(out1), model2 = DIC(out2))
+waic <- list(model1 = WAIC(out1), model2 = WAIC(out2))
+ic <- rbind(DIC = sapply(dic, function(x) x$DIC), WAIC = sapply(waic, function(x) x$WAIC2))
 round(ic, 1)
 ```
 
-Both criteria are `r round(ic[1, 2] - ic[1, 1], 1)` (DIC) and `r round(ic[2, 2] - ic[2, 1], 1)` (WAIC) units lower for model `r if (ic[1, 1] < ic[1, 2]) 1 else 2`.
+Both criteria are `r round(ic[1, 2] - ic[1, 1], 1)` (DIC) and `r round(ic[2, 2] - ic[2, 1], 1)` (WAIC) units lower for model `r if (ic[1, 1] < ic[1, 2]) 1 else 2`. The figure shows where the difference comes from: model 1 fits the data better, and this outweighs the penalty for its additional parameter.
 
-## Bayes factor
+```{r, echo = FALSE, fig.width = 7, fig.height = 3.5, fig.cap = "The two parts of DIC and WAIC (WAIC2) for both models of the example. Left: the misfit to the data, the posterior mean deviance (DIC) and -2 lppd (WAIC). Right: the effective number of parameters (pD and pWAIC2), on which the penalty is based, compared to the number of parameters of the models (4 and 3, dashed lines)."}
+fit <- rbind(DIC = sapply(dic, function(x) x$Dbar), WAIC = sapply(waic, function(x) -2 * x$lppd))
+penalty <- rbind(DIC = sapply(dic, function(x) x$pD), WAIC = sapply(waic, function(x) x$pWAIC2))
+oldpar <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+dotchart(fit, xlab = "deviance", main = "Misfit", pch = 16)
+bp <- barplot(penalty, beside = TRUE, legend.text = TRUE, ylim = c(0, 5.5),
+              args.legend = list(x = "topright", bty = "n"), ylab = "effective number of parameters", main = "Complexity")
+segments(bp[1, ] - 0.6, c(4, 3), bp[2, ] + 0.6, c(4, 3), lty = 2) # number of parameters of each model
+par(oldpar)
+```
+
+## Marginal likelihood and Bayes factor
+
+The marginal likelihood of a model is the probability of the observed data under the model, averaged over the prior of its parameters, $p(y \mid M) = \int p(y \mid \theta, M)\, p(\theta \mid M)\, d\theta$. It can be read as the prediction that the model made for the data before it was fitted. A simple model makes a sharp prediction: it gives a high probability to a few data sets. A flexible model, with more parameters or wider priors, can explain more data sets, but it must spread its probability over all of them, so it gives a lower probability to each. If the data are well explained by both, the simple model wins; only data that the simple model cannot explain favor the flexible one (figure). The marginal likelihood thus penalizes complexity without an explicit penalty term.
+
+```{r occamfig, echo = FALSE, fig.width = 5, fig.height = 3.5, fig.cap = "The marginal likelihood as the prediction of a model for the data, illustrated for a one-dimensional summary of the data. The simple model concentrates its probability on a narrow range of data, the flexible model spreads it over a wide range. For data near the centre (left dotted line), the simple model has the higher marginal likelihood; for data that the simple model cannot explain (right dotted line), the flexible model has."}
+curve(dnorm(x, sd = 1), -8, 8, n = 300, lwd = 2, xlab = "possible data", ylab = "p(data | model)", las = 1)
+curve(dnorm(x, sd = 3), add = TRUE, n = 300, lwd = 2, lty = 2)
+abline(v = c(0.5, 4), lty = 3)
+legend("topleft", c("simple model", "flexible model"), lwd = 2, lty = 1:2, bty = "n")
+```
+
 
 ::: {.limitation}
 **The marginal likelihood depends on the prior.** For the same likelihood, a wider uninformative prior gives a smaller marginal likelihood, although the posterior hardly changes (figure). Bayes factors are therefore only meaningful if the priors of all models are chosen with care. DIC and WAIC depend much less on the prior.
@@ -624,7 +637,25 @@ Both criteria are `r round(ic[1, 2] - ic[1, 1], 1)` (DIC) and `r round(ic[2, 2] 
 knitr::include_graphics("../man/figures/marginalLikelihoodPrior.png")
 ```
 
-The Bayes factor is the ratio of the marginal likelihoods of two models; a value above 1 favors model 1. Its estimation is numerically demanding. `marginalLikelihood()` offers several methods; the default is the method of @chib2001.
+The marginal likelihood is an integral over all parameters, which is numerically demanding to estimate. `marginalLikelihood()` estimates it from the output of a sampler with one of several methods (table); the default is the method of @chib2001. Several methods need a normalized prior, i.e. a prior density that integrates to 1. The priors created with `lower` and `upper` and with the functions `createUniformPrior()`, `createBetaPrior()`, `createTruncatedNormalPrior()` and `createPriorDensity()` are normalized (see the details of `?marginalLikelihood`).
+
+```{r, echo = FALSE}
+knitr::kable(data.frame(
+  Method = c("Chib (default)", "Bridge sampling", "Prior sampling", "Harmonic mean", "SMC"),
+  Call = c("`marginalLikelihood(out)`", "`marginalLikelihood(out, method = \"Bridge\")`", "`marginalLikelihood(out, method = \"Prior\")`",
+           "`marginalLikelihood(out, method = \"HM\")`", "`out$info$logZ` of an SMC run"),
+  Principle = c("posterior density at the sample with the highest posterior, estimated from hypothetical Metropolis moves with a normal proposal to and from that point; marginal likelihood = likelihood x prior / posterior density there",
+                "compares the posterior samples with draws from a normal approximation of the posterior (package bridgesampling)",
+                "mean of the likelihood over draws from the prior",
+                "harmonic mean of the likelihood over the posterior samples",
+                "product of the mean incremental weights of all iterations of the SMC"),
+  Caveats = c("normalized prior; can fail in high dimensions", "normalized prior; package bridgesampling",
+              "needs very many prior draws if the posterior is much narrower than the prior", "for comparison only; numerically unreliable",
+              "normalized prior; biased low for few particles")),
+  caption = "Methods to estimate the marginal likelihood. Section 'Model comparison methods' in ?marginalLikelihood compares them in more detail.")
+```
+
+The Bayes factor is the ratio of the marginal likelihoods of two models; a value above 1 favors model 1.
 
 ```{r}
 M1 <- marginalLikelihood(out1)
@@ -633,13 +664,31 @@ BF <- exp(M1$ln.ML - M2$ln.ML)
 BF
 ```
 
-@kass1995 suggest reading Bayes factors of 1 to 3 as evidence "not worth more than a bare mention", 3 to 20 as positive, 20 to 150 as strong and above 150 as very strong evidence. Assuming equal prior probabilities for both models, the posterior probability of model 1 is $BF / (1 + BF)$; computed from the log marginal likelihoods, this avoids numerical underflow:
+@kass1995 suggest reading Bayes factors of 1 to 3 as evidence "not worth more than a bare mention", 3 to 20 as positive, 20 to 150 as strong and above 150 as very strong evidence, and the inverse values in the same way as evidence for the other model. Assuming equal prior probabilities for both models, the posterior probability of model 1 is $BF / (1 + BF)$; computed from the log marginal likelihoods, this avoids numerical underflow:
 
 ```{r}
 plogis(M1$ln.ML - M2$ln.ML)
 ```
 
-Here, the Bayes factor of `r signif(BF, 2)` is `r as.character(cut(BF, c(0, 1, 3, 20, 150, Inf), c("evidence for model 2", "evidence not worth more than a bare mention", "positive evidence", "strong evidence", "very strong evidence")))` for model 1, in line with DIC and WAIC: the data contain a weak quadratic effect. With different prior probabilities of the models, the Bayes factor is multiplied by their ratio. The SMC sampler estimates the log marginal likelihood during its run, which gives an independent check of these values:
+```{r, include = FALSE}
+evidence <- function(BF) paste(as.character(cut(max(BF, 1 / BF), c(1, 3, 20, 150, Inf), include.lowest = TRUE,
+  c("evidence not worth more than a bare mention", "positive evidence", "strong evidence", "very strong evidence"))),
+  "for model", if (BF > 1) 1 else 2)
+```
+
+Here, the Bayes factor of `r signif(BF, 2)` is `r evidence(BF)`, although DIC and WAIC prefer model 1. The reason is the prior of the quadratic coefficient: the uniform prior between -5 and 5 is very wide compared to the posterior, so model 1 spreads its prediction over many data sets with strong quadratic effects (see the box above). With a prior that expresses that only weak quadratic effects are plausible, here a uniform prior between -0.5 and 0.5, the result changes, while DIC and WAIC hardly change:
+
+```{r, results = "hide"}
+setUp1narrow <- createBayesianSetup(likelihood1, lower = c(-20, -5, -0.5, 0.01), upper = c(20, 5, 0.5, 100))
+out1narrow <- runMCMC(setUp1narrow, settings = settings)
+```
+
+```{r}
+BFnarrow <- exp(marginalLikelihood(out1narrow)$ln.ML - M2$ln.ML)
+round(c(BF = BFnarrow, DIC = DIC(out1narrow)$DIC, WAIC = WAIC(out1narrow)$WAIC2), 2)
+```
+
+The Bayes factor is now `r signif(BFnarrow, 2)` (`r evidence(BFnarrow)`). Bayes factors are therefore only meaningful with priors that express real prior knowledge, and their sensitivity to the priors should be checked. With unequal prior probabilities of the models, the posterior odds are the Bayes factor multiplied by the prior odds. The SMC sampler estimates the log marginal likelihood during its run, which gives an independent check of the values of `marginalLikelihood()`:
 
 ```{r, results = "hide"}
 smc1 <- runMCMC(setUp1, sampler = "SMC")
@@ -649,7 +698,6 @@ smc2 <- runMCMC(setUp2, sampler = "SMC")
 ```{r}
 c(Chib = M1$ln.ML - M2$ln.ML, SMC = smc1$info$logZ - smc2$info$logZ)
 ```
-
 
 # Updating a calibration with new data
 
