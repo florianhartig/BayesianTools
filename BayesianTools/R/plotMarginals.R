@@ -8,6 +8,7 @@
 #' @param settings optional, list of additional settings for \code{\link{marginalPlotDensity}}, and \code{\link{marginalPlotViolin}}, respectively
 #' @param nPriorDraws number of draws from the prior, if x is bayesianOutput
 #' @param ... additional arguments passed to \code{\link{getSample}}. If you have a high number of draws from the posterior it is advised to set numSamples (to e.g. 5000) for performance reasons. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @param panels optional vector c(rows, columns) with the arrangement of the panels; by default, an arrangement close to a square is chosen. Ignored if singlePanel = TRUE.
 #' @return No return value, called for side effects.
 #' @seealso \code{\link{correlationPlot}} for the pairwise correlations of the parameters
 #' @family plots
@@ -15,7 +16,7 @@
 #' @author Tankred Ott, Florian Hartig
 #' @export
 marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel = FALSE, settings = NULL,
-                         nPriorDraws = 10000, ...) {
+                         nPriorDraws = 10000, ..., panels = NULL) {
   
   posteriorMat <- getSample(x, parametersOnly = TRUE, ...)
   
@@ -92,13 +93,15 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   # else stop('type must be one of "d", "h", "v"')
   else stop('type must be one of "d", "v"')
   
+  if (!is.null(panels) && !(is.numeric(panels) && length(panels) == 2 && !anyNA(panels) && all(panels >= 1))) stop('panels must be a vector c(rows, columns) of positive numbers')
+
   # check parameter names
   if (is.null(colnames(posteriorMat))) colnames(posteriorMat) <- paste('par', 1:nPar, sep = '')
   if (!is.null(priorMat)) colnames(priorMat) <- colnames(posteriorMat)
   
   # prepare arguments for sub-functions
-  .args <- c(list(posteriorMat = posteriorMat, priorMat = priorMat, xrange = xrange, singlePanel = singlePanel),
-             settings)
+  .args <- c(list(posteriorMat = posteriorMat, priorMat = priorMat, xrange = xrange, singlePanel = singlePanel,
+                  panels = panels), settings)
   
   if (type == 'd') do.call(marginalPlotDensity, .args)
   # else if (type == 'h') do.call(marginalPlotHistogram, .args)
@@ -112,12 +115,13 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
 #' @param xrange vector or matrix (optional), determining the plotting range, with parameters as columns and min, max as rows
 #' @param col vector of two colors, for posterior and prior
 #' @param singlePanel logical, determining whether the parameter should be plotted in a single panel or each in its own panel
+#' @param panels optional vector c(rows, columns) with the arrangement of the panels if singlePanel = FALSE; NULL chooses one with getPanels()
 # #' @param ... further options
 #' @author Tankred Ott
 #' @keywords internal
 # TODO: this could be simplified. It is verbose for now to be able to change stuff easily
 marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, col=c('#FC006299','#00BBAA30'), 
-                                singlePanel = TRUE, ...) {
+                                singlePanel = TRUE, panels = NULL, ...) {
   
   nPar <- ncol(posteriorMat)
   parNames <- colnames(posteriorMat)
@@ -183,7 +187,7 @@ marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, co
     mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
 
   } else {
-    mfrow <- getPanels(nPar)
+    mfrow <- if (is.null(panels)) getPanels(nPar) else panels
     
     op <- par(mfrow = mfrow, mar = c(4.5, 4, 5, 3), oma=c(3, 1.5, 2, 0), xpd=TRUE)
     on.exit(par(op))
@@ -203,7 +207,7 @@ marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, co
       polygon(postX, postY, col = col[1], border = 1)
       if (!is.null(priorX)) polygon(priorX, priorY, col = col[2], border = 1)
       
-      if (i %% 16 == 1) mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
+      if ((i - 1) %% prod(mfrow) == 0) mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5) # title on each page
     }
   }
   
@@ -222,12 +226,13 @@ marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, co
 #' @param xrange vector or matrix (optional), determining the plotting range, with parameters as columns and min, max as rows
 #' @param col vector of two colors, for posterior and prior
 #' @param singlePanel logical, determining whether the parameter should be plotted in a single panel or each in its own panel
+#' @param panels optional vector c(rows, columns) with the arrangement of the panels if singlePanel = FALSE; NULL chooses one with getPanels()
 # #' @param ... further options
 #' @author Tankred Ott
 #' @keywords internal
 # TODO: this could be simplified. It is verbose for now to be able to change stuff easily
 marginalPlotViolin <- function(posteriorMat, priorMat = NULL, xrange = NULL, col=c('#FC006299','#00BBAA88'),
-                               singlePanel = TRUE, ...) {
+                               singlePanel = TRUE, panels = NULL, ...) {
   
   nPar <- ncol(posteriorMat)
   parNames <- colnames(posteriorMat)
@@ -295,7 +300,7 @@ marginalPlotViolin <- function(posteriorMat, priorMat = NULL, xrange = NULL, col
     mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
     
   } else {
-    mfrow <- getPanels(nPar)
+    mfrow <- if (is.null(panels)) getPanels(nPar) else panels
     
     op <- par(mfrow = mfrow, mar = c(4.5, 4.5, 5, 3), oma=c(3, 0, 2, 0), xpd=TRUE)
     
@@ -318,7 +323,7 @@ marginalPlotViolin <- function(posteriorMat, priorMat = NULL, xrange = NULL, col
       polygon(postX, postY, col = col[1], border = 1)
       if (!is.null(priorX)) polygon(priorX, priorY, col = col[2], border = 1)
       
-      if (i %% 16 == 1) mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
+      if ((i - 1) %% prod(mfrow) == 0) mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5) # title on each page
     }
   }
   

@@ -45,6 +45,7 @@ New features
 
 - New fixParameters() fixes some parameters of a BayesianSetup (default: at their best values), to calibrate only the others or in phases (#285).
 - correlationPlot(scaleToPrior = TRUE) shows the axes over the prior range of each parameter, to see how much the posterior is narrowed compared with the prior (#214).
+- marginalPlot(panels = c(rows, columns)) sets the arrangement of the panels, e.g. c(1, 3) for three parameters in a row instead of a 2 x 2 grid (#333).
 
 Input checks (#329)
 

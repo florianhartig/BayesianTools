@@ -69,3 +69,15 @@ testthat::test_that("marginalPlot accepts an integer vector as xrange", {
   grDevices::pdf(NULL); on.exit(grDevices::dev.off())
   testthat::expect_error(marginalPlot(out, xrange = c(-5L, 5L)), NA)
 })
+
+testthat::test_that("marginalPlot passes panels to the panel layout", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 3), upper = rep(10, 3))
+  out <- runMCMC(bs, settings = list(iterations = 300, message = FALSE))
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  testthat::local_mocked_bindings(getPanels = function(x) stop("getPanels should not be called"))
+  for (type in c("d", "v")) {
+    testthat::expect_error(marginalPlot(out, type = type, panels = c(1, 3)), NA)
+  }
+  testthat::expect_error(marginalPlot(out, panels = 3), "panels must be")
+  testthat::expect_error(marginalPlot(out, p = FALSE, panels = c(1, 3)), NA) # p still matches prior
+})

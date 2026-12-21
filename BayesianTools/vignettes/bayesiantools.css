@@ -21,10 +21,8 @@ p.caption::before { content: "Fig. " counter(figure) ": "; font-weight: bold; co
 caption { counter-increment: table; caption-side: top; padding-bottom: 0.4em; }
 caption::before { content: "Table " counter(table) ": "; font-weight: bold; color: #333; }
 table { font-size: 0.88em; margin-top: 2em; margin-bottom: 2em; }
-/* tables in folded blocks are not numbered: a closed block does not count, so
-   opening it would renumber the tables after it */
-details caption { counter-increment: none; }
-details caption::before { content: none; }
+/* folded code (chunk option fold) */
+details > summary { cursor: pointer; color: #555; font-size: 0.9em; margin: 0.5em 0; }
 th { text-align: left; }
 td { vertical-align: top; }
 table tr.even { background-color: transparent; } /* no alternating row colors */

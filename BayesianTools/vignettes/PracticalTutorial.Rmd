@@ -36,9 +36,15 @@ set.seed(123)
 **Abstract.** This vignette shows three complete analyses with BayesianTools: a linear regression, compared with the results of `lm()`; a linear mixed model with a random intercept; and the calibration of the dynamic ecosystem model VSEM, including posterior predictions and residual checks. Each example goes through the steps of the vignette "BayesianTools user guide": likelihood and prior, sampling, convergence checks and interpretation of the results.
 </div>
 
+The examples assume that you know the chapter [Running an MCMC](BayesianTools.html#running-an-mcmc) of the user guide, and they become more demanding from one to the next:
+
+- The **linear regression** extends the example of the user guide by a second predictor. It shows how scaling the predictors helps the sampler and how to compare the result with `lm()`.
+- The **linear mixed model** has 15 parameters, most of them random effects. It shows how a hierarchical model is written as a likelihood.
+- The **VSEM calibration** is a process model with several outputs. It shows how to fix parameters, check convergence and continue a run, and how to check the fit with posterior predictions.
+
 # Linear regression
 
-Consider a linear regression of ozone concentration on wind speed and temperature in the `airquality` data:
+As in the user guide, we use the `airquality` data, but now explain ozone concentration by wind speed and temperature:
 
 ```{r}
 dat <- airquality[complete.cases(airquality[, c("Ozone", "Wind", "Temp")]), ]
@@ -66,7 +72,7 @@ setup <- createBayesianSetup(likelihood, lower = c(-100, -100, -100, 0.1), upper
 out <- runMCMC(setup, settings = list(iterations = 9000, nrChains = 3))
 ```
 
-Trace plots and Gelman-Rubin diagnostics show that the three chains have converged:
+As explained in the user guide, we check convergence with trace plots and the Gelman-Rubin diagnostics, which are close to 1:
 
 ```{r, fig.cap = "Trace plots and marginal densities of the linear regression."}
 plot(out)
@@ -87,9 +93,11 @@ With uniform priors, which are much wider than the posterior, the posterior medi
 correlationPlot(out)
 ```
 
+**Take-away.** Centering and scaling the predictors makes priors easier to choose and the posterior easier to sample; with wide uniform priors, the result agrees with the maximum likelihood estimate.
+
 # Linear mixed model
 
-To fit a linear mixed model, we simulate data with a linear dependency between x and y and a random intercept for each of 11 groups, which could be sites or regions.
+To fit a linear mixed model, we simulate data with a linear dependency between x and y and a random intercept for each of 11 groups, which could be sites or regions. The values of x vary within each group, so that the slope can be separated from the group effects.
 
 ```{r, fig.width = 5, fig.height = 5, fig.cap = "Simulated data of the mixed model; colors show the 11 groups."}
 a <- 5
@@ -99,12 +107,12 @@ rsigma <- 30
 group <- rep(1:11, each = 5)
 randomEffect <- rnorm(11, sd = rsigma)
 
-x <- -27:27
+x <- runif(55, min = -27, max = 27)
 y <- a * x + b + rnorm(55, 0, sd = sigma) + randomEffect[group]
 plot(x, y, col = group, pch = 3)
 ```
 
-With lme4, the model would be fit as `lmer(y ~ x + (1|group))`. In the Bayesian model, the random effects are parameters with a normal distribution, whose standard deviation is estimated as well. The likelihood is the sum of the log likelihood of the observations and the log likelihood of the random effects.
+With lme4, the model would be fit as `lmer(y ~ x + (1|group))`. In the Bayesian model, the 11 random effects are parameters like the others, but they are not independent: they come from a common normal distribution with mean 0, whose standard deviation is estimated as well. This distribution acts as a prior of the random effects whose width is learned from the data, which is why such models are called hierarchical. In the likelihood below, `llRandom` is the log density of the random effects under this distribution, and it is added to the log likelihood of the observations.
 
 ```{r}
 likelihood <- function(par){
@@ -124,24 +132,29 @@ setup <- createBayesianSetup(likelihood,
 out <- runMCMC(setup, settings = list(iterations = 30000, nrChains = 3))
 ```
 
-```{r, fig.cap = "Trace plots and marginal densities of the four main parameters of the mixed model."}
-plot(out, whichParameters = 1:4)
-summary(out)
+```{r, fig.cap = "Trace plots and marginal densities of the four main parameters of the mixed model, from generation 2000 on: the start values lie far outside the posterior and would otherwise hide the mixing of the chains."}
+plot(out, whichParameters = 1:4, start = 2000)
+```
+
+With 15 parameters, the chains need longer to converge than in the regression. The largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`; values above 1.1 would require to continue the run with `out <- runMCMC(out)`. The estimates of the four main parameters can be compared with the true values a = `r a`, b = `r b`, err-sd = `r sigma` and RE-sd = `r rsigma`:
+
+```{r}
+summary(out, whichParameters = 1:4)
 ```
 
 ::: {.limitation}
-With 15 parameters, the chains need longer to converge than in the regression. Check the psrf values in the summary: if they are above 1.1, continue the run with `out <- runMCMC(out)`. The random effect standard deviation is estimated from only 11 groups, so its posterior is wide and depends on its prior.
+The random effect standard deviation is estimated from only 11 groups, so its posterior is wide and depends on its prior.
 :::
 
 ```{r, fig.height = 4, fig.cap = "Marginal posterior and prior densities of the four main parameters of the mixed model."}
 marginalPlot(out, prior = TRUE, whichParameters = 1:4)
 ```
 
-The same model can be fit with Stan via the package brms, e.g. `brm(y ~ x + (1|group), data = data.frame(x, y, group))`, for comparison.
+**Take-away.** Random effects are parameters with a common distribution whose parameters are estimated as well; writing this distribution into the likelihood turns a regression into a hierarchical model. For standard mixed models, specialized packages such as lme4 or brms (`brm(y ~ x + (1|group))`) are faster; BayesianTools is useful when the hierarchical structure is part of a model that these packages cannot fit.
 
 # Calibrating a dynamic ecosystem model
 
-The Very Simple Ecosystem Model (VSEM) is a toy model of the carbon fluxes and pools of a forest (see `?VSEM`). Its 8 parameters and 3 initial states resemble those of process-based ecosystem models, and the model is driven by a time series of radiation (PAR). We simulate observations with the default parameters and calibrate six parameters and the standard deviation of the observation error. Starting with simulated data, for which the true parameters are known, is a good way to test a calibration before using real data.
+The Very Simple Ecosystem Model (VSEM) is a toy model of the carbon fluxes and pools of a forest (see `?VSEM`). Its 8 parameters and 3 initial states resemble those of process-based ecosystem models, and the model is driven by a time series of radiation (PAR). We simulate observations with the default parameters and calibrate six parameters and the standard deviation of the observation error. The defaults, limits and names of the parameters come from `VSEMgetDefaults()`; we add a 12th row for the error standard deviation, with true value 2 and limits 0.1 and 4. Starting with simulated data, for which the true parameters are known, is a good way to test a calibration before using real data.
 
 ```{r, fig.width = 7, fig.height = 5, fig.cap = "Outputs of VSEM with the default parameters (lines) and simulated observations with normal errors (points): net ecosystem exchange (NEE, multiplied by 1000), and the carbon in aboveground vegetation (Cv), soil (Cs) and belowground vegetation (CR)."}
 PAR <- VSEMcreatePAR(1:1000)
@@ -161,14 +174,13 @@ for (i in 1:4) plotTimeSeries(observed = obs[, i], predicted = referenceData[, i
 par(oldpar)
 ```
 
-The likelihood runs the model for a parameter vector of all 12 parameters and compares the four outputs with the observations. With the argument `sum = FALSE`, it returns the log likelihood of each observation, which `WAIC()` needs.
+The likelihood runs the model for a parameter vector of all 12 parameters and compares the four outputs with the observations, with one error standard deviation for all of them. NEE is multiplied by 1000 so that its values are on a similar scale as the carbon pools and one error standard deviation is plausible for all outputs; with real data, each output usually needs its own error standard deviation (see [The likelihood](BayesianTools.html#the-likelihood) in the user guide).
 
 ```{r}
-likelihood <- function(par, sum = TRUE){
+likelihood <- function(par){
   predicted <- VSEM(par[1:11], PAR)
   predicted[, 1] <- 1000 * predicted[, 1]
-  ll <- dnorm(obs, mean = predicted, sd = par[12], log = TRUE)
-  if (sum) sum(ll) else ll
+  sum(dnorm(obs, mean = predicted, sd = par[12], log = TRUE))
 }
 
 prior <- createUniformPrior(lower = refPars$lower, upper = refPars$upper, best = refPars$best)
@@ -178,12 +190,14 @@ fullSetup <- createBayesianSetup(likelihood, prior, names = rownames(refPars))
 setup <- fixParameters(fullSetup, which = 7:11)
 ```
 
+`fixParameters()` keeps parameters 7 to 11, the turnover time of the roots (tauR), the fraction of NPP allocated to aboveground vegetation (Av) and the three initial states, at their default values and calibrates only the others. Process models often have more parameters than the data can constrain; fixing the less influential ones, chosen e.g. by a sensitivity analysis, makes the calibration faster and better identified.
+
 ```{r, results = "hide"}
 out <- runMCMC(setup, settings = list(iterations = 30000, nrChains = 3))
 ```
 
 ```{r}
-summary(out)
+gelmanDiagnostics(out)
 ```
 
 The largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`. If psrf values are above 1.1, the chains have not converged yet. We continue the run, which doubles its length, and check again:
@@ -213,7 +227,7 @@ marginalPlot(out, prior = TRUE)
 ```
 
 ::: {.result}
-**Correlated parameters.** In process models, several parameters often affect the outputs in a similar way, so that the data constrain only combinations of them. The correlation plot shows this as strong posterior correlations, here between LUE and GAMMA and between KEXT and LAR. Such correlations slow down sampling: DEzs adapts its proposals to them, but the run still had to be continued before it converged.
+**Correlated parameters.** In process models, several parameters often affect the outputs in a similar way, so that the data constrain only combinations of them. The correlation plot shows this as strong posterior correlations, here between LUE and GAMMA and between KEXT and LAR. Such correlations slow down sampling: DEzs adapts its proposals to them, but the chains still need more iterations than for uncorrelated parameters.
 :::
 
 ```{r, fig.width = 7, fig.height = 7, fig.cap = "Correlation plot of the calibrated VSEM parameters."}
@@ -243,3 +257,9 @@ plotTimeSeriesResults(sampler = out, model = createPredictions, observed = obs[,
 ```
 
 The residual checks use simulated observations from the posterior predictive distribution, scaled to quantile residuals by the package DHARMa. If the model and the error model are correct, the residuals are uniformly distributed and show no pattern over time; `vignette("DHARMa", package = "DHARMa")` explains how to interpret the plots.
+
+**Take-away.** For a process model, test the calibration with simulated data first, fix parameters the data cannot constrain, continue the run until the psrf is below 1.1, and check the fit with posterior predictions and residuals.
+
+# Where to go next
+
+To calibrate your own model, the vignette [Interfacing your model with R](InterfacingAModel.html) shows how to connect a model written in another language and how to run it in parallel. The [user guide](BayesianTools.html) describes the samplers, model comparison and updating with new data, and the help pages, starting from `?BayesianTools`, describe all functions.

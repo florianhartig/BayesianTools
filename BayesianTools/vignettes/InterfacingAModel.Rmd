@@ -36,6 +36,8 @@ set.seed(123)
 **Abstract.** BayesianTools can calibrate any model for which a likelihood function can be written in R. This vignette explains how to connect a model that is written in another programming language or runs as an external program: how to run it from R with a given parameter vector, how to read its output back, and how to build the likelihood from it. The second part shows how to make the calibration faster, by optimizing the model and by evaluating it in parallel, either within a sampler or by running several samplers at the same time, and what limits parallel computing.
 </div>
 
+This vignette assumes that you know the chapter [Running an MCMC](BayesianTools.html#running-an-mcmc) of the user guide.
+
 # Connecting a model
 
 BayesianTools does not see the model itself. It needs a likelihood function `likelihood(par)` that takes a parameter vector and returns the log likelihood. Inside this function, the model is run with the parameters `par`, which may be transformed into another format, e.g. a list or a parameter file, and its output is compared to the data. Connecting a model therefore takes three steps: run the model from R (step 1), read its output back (step 2), and build the likelihood (step 3).
@@ -72,7 +74,7 @@ runMyModel <- function(par){
 
 **Case 3: model written in C or C++.** The package Rcpp provides a safe and flexible interface between R and C++, which is more powerful than the command line or a shared library. Some changes of the model code are usually needed, and solving technical problems requires experience with C++. The output, e.g. a data frame, is returned directly. The model VSEM of BayesianTools is an example: its C++ code is in the folder `src` of the package and is called by the function `VSEM()`.
 
-**Case 4: executable with parameters on the command line.** If the model accepts parameters via the command line, the R function only needs to write this call. If the model writes its output to the standard output, `system(..., intern = TRUE)` returns it as a character vector, which is converted in the same function. If the model writes files, proceed with step 2. If `system()` causes problems, try `system2()`.
+**Case 4: executable with parameters on the command line.** If the model accepts parameters via the command line, the R function only needs to write this call. If the model writes its output to the standard output, `system(..., intern = TRUE)` returns it as a character vector, which is converted in the same function. If the model writes files, proceed with step 2. If quoting of the arguments or paths with spaces cause problems, `system2()`, which takes the command and its arguments separately, is often easier to use.
 
 ```{r, eval = FALSE}
 runMyModel <- function(par){
@@ -123,7 +125,7 @@ readData <- function(file = "output.csv"){
 
 ## Step 3: Build the likelihood
 
-The likelihood runs the model, reads its output, and compares it to the data. Before calibrating, check that the model runs with a given parameter vector and that the output looks as expected. As an example, we use the ecosystem model VSEM, which is part of BayesianTools; for your model, replace `VSEM()` by `runMyModel()` and, if needed, `readData()`.
+The likelihood runs the model, reads its output, and compares it to the data. Before calibrating, check that the model runs with a given parameter vector and that the output looks as expected. As an example, we use the ecosystem model VSEM, which is part of BayesianTools and stands in here for an external model; for your model, replace `VSEM()` by `runMyModel()` and, if needed, `readData()`.
 
 ```{r, fig.width = 6, fig.height = 4, fig.cap = "Net ecosystem exchange (NEE) simulated by VSEM with the default parameters for 365 days (line), and the simulated observations with normal errors (points)."}
 library(BayesianTools)
@@ -152,7 +154,31 @@ setup <- createBayesianSetup(likelihood, lower = refPars$lower[1:3], upper = ref
                              names = rownames(refPars)[1:3])
 ```
 
-The setup can now be calibrated with `runMCMC()`, see the vignette "BayesianTools user guide"; the vignette "Worked examples" calibrates VSEM with more parameters and shows its predictions.
+The setup can now be calibrated with `runMCMC()`:
+
+```{r, results = "hide"}
+out <- runMCMC(setup, settings = list(iterations = 3000, nrChains = 2, message = FALSE))
+```
+
+```{r}
+summary(out)
+```
+
+The vignette [Worked examples](PracticalTutorial.html) calibrates VSEM with more parameters and checks the fit with posterior predictions.
+
+For a model run as an executable (cases 4 and 5), the likelihood combines the functions of steps 1 and 2. Two practical points matter here. First, the model may crash, hang or give impossible output for some parameters; the likelihood should then return `-Inf`, and a time limit (argument `timeout` of `system()` and `system2()`) stops runs that hang. Second, the runtime: time one evaluation, e.g. with `system.time(likelihood(par))`, and multiply it by the planned number of iterations. If the calibration would take too long, see the next chapter.
+
+```{r, eval = FALSE}
+# observed: the data, read before the calibration
+likelihood <- function(par){
+  writeParameters(par)
+  status <- system2("model.exe", timeout = 60) # stop runs that take longer than 60 s
+  if (status != 0) return(-Inf)                # the model failed or was stopped
+  predicted <- readData()
+  if (any(!is.finite(predicted$NEE))) return(-Inf)
+  sum(dnorm(observed$NEE, mean = predicted$NEE, sd = par[length(par)], log = TRUE))
+}
+```
 
 ## Optional: create an R package
 
@@ -181,9 +207,9 @@ Measures that take more work:
 A model can be run on several cores (CPUs) in two ways:
 
 1. The model itself runs in parallel. This is useful for very large models, but usually requires parallel C/C++ code; we do not discuss it here.
-2. BayesianTools runs several model evaluations at the same time. This is easier, and parallelizing the outer loops first minimizes the communication overhead.
+2. BayesianTools runs several model evaluations at the same time. This is easier, and running whole model evaluations in parallel needs less communication between the cores than parallelizing inside the model.
 
-There are again two levels for the second option: several parameter vectors within one sampler are evaluated in parallel, or several samplers run at the same time. Both are shown below.
+There are again two levels for the second option: several parameter vectors within one sampler are evaluated in parallel, or several samplers run at the same time. Both are shown below. As a rule: run the independent chains needed for convergence checks as separate samplers in parallel; if a single chain is too slow, use the parallel evaluation within DEzs, DREAMzs or the SMC; and if the model already runs in parallel, keep `parallel = FALSE`. Before running a model in parallel, check that it can run as several copies at the same time (see [Thread safety](#thread-safety)).
 
 ::: {.limitation}
 Parallel computing has a communication overhead: distributing the parameters to the cores and collecting the results takes time. For fast models, this can take longer than the model runs themselves. If in doubt, compare the runtime of a short run with and without parallelization before starting a long calibration.
@@ -193,9 +219,13 @@ The parallel examples below are not run when this vignette is built, because the
 
 ## Parallel evaluation within a sampler
 
-MCMC samplers create a chain of states, in which each step depends on the previous one, so they cannot be fully parallelized. The samplers SMC, DEzs and DREAMzs, however, propose a matrix of parameter vectors, one row per particle or internal chain, and this matrix can be evaluated in parallel. This is set by the argument `parallel` of `createBayesianSetup()`; the options and the samplers are described in the Details of `?createBayesianSetup`, section Parallelization.
+MCMC samplers create a chain of states, in which each step depends on the previous one, so they cannot be fully parallelized. The samplers SMC, DEzs and DREAMzs, however, propose a matrix of parameter vectors, one row per particle or internal chain, and this matrix can be evaluated in parallel. This is set by the argument `parallel` of `createBayesianSetup()` (figure); the options and the samplers are described in the Details of `?createBayesianSetup`, section Parallelization.
 
-**Built-in parallelization.** With `parallel = TRUE` (all cores but one) or a number of cores, BayesianTools creates an R cluster and evaluates the rows of the matrix on it. The argument `parallelOptions` selects the packages, objects and DLLs that are loaded on the workers. The model must be thread-safe (see below). DEzs and DREAMzs evaluate one proposal per internal chain, i.e. 3 at a time with the default start values; to use n cores, start them with n internal chains (`startValue = n`). The SMC evaluates all particles at once and can use any number of cores.
+```{r parallelfig, echo = FALSE, out.width = "100%", fig.cap = "Parallel evaluation of the likelihood. Left, parallel = TRUE, 'auto' or a number of cores: the rows of the proposal matrix are distributed to the workers of an R cluster. Right, parallel = 'external': the whole matrix is passed to the likelihood, which runs the rows in parallel itself."}
+knitr::include_graphics("../man/figures/parallelOptions.png")
+```
+
+**Built-in parallelization.** With `parallel = TRUE` (all cores but one) or a number of cores, BayesianTools creates an R cluster and evaluates the rows of the matrix on it. The argument `parallelOptions` selects the packages, objects and DLLs that are loaded on the workers. The model must be thread-safe (see [Thread safety](#thread-safety)). DEzs and DREAMzs evaluate one proposal per internal chain, i.e. 3 at a time with the default start values; to use n cores, start them with n internal chains (`startValue = n`). The SMC evaluates all particles at once and can use any number of cores.
 
 ```{r, eval = FALSE}
 n <- 4 # number of cores
@@ -281,7 +311,7 @@ The same works with the packages foreach and doParallel, or with job schedulers 
 
 ## Thread safety
 
-A model is thread-safe if several copies of it can run at the same time on one computer without interfering with each other. Parallel evaluation requires thread safety. Typical problems are:
+A model is thread-safe if several copies of it can run at the same time on one computer without interfering with each other. Parallel evaluation requires thread safety. R clusters run separate processes rather than threads, but copies of a model in different processes can still interfere through shared files. Typical problems are:
 
 - Several copies write to or read from the same files, e.g. parameter or output files with fixed names, or temporary files.
 - Several copies change the same global or static variables, e.g. in a shared library, which is loaded only once per R process.
