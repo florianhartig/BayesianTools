@@ -18,7 +18,7 @@ Progress bar (#324)
 
 createPriorDensity(): more flexible density, no tmvtnorm (#88, #340)
 
-- New options transform = TRUE (log / logit scale for bounded parameters, for skewed posteriors near a bound) and method = "mixture" (normal mixture chosen by BIC, for multimodal or curved posteriors with up to about 20 parameters); ?createPriorDensity compares three ways of recursive updating.
+- New options transform = TRUE (log / logit scale for bounded parameters, for skewed posteriors near a bound) and method = "mixture" (normal mixture chosen by BIC, for multimodal or curved posteriors with up to about 20 parameters); ?createPriorDensity compares three ways of recursive updating, and ?smcSampler shows how to add new data to a calibration exactly, with the old posterior as prior.
 - **Changed default:** shrink = TRUE shrinks the correlations of the sample towards zero (Schaefer & Strimmer 2005), which fixes a nearly singular density when the sample is not much larger than the number of parameters and changes the density somewhat also for large samples; shrink = FALSE gives the old fit.
 - The normalising constant of the truncated normal is calculated once instead of by a random estimate at every density call, so with three or more bounded parameters the density is deterministic and much faster. The package tmvtnorm is no longer needed.
 

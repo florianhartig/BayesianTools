@@ -35,11 +35,22 @@
 #'
 #' \strong{When to use:} the posterior is evaluated for all particles at once, so the SMC is well suited for parallel computing (create the bayesianSetup with \code{parallel = TRUE}, or with \code{parallel = "external"} and a likelihood that takes a matrix of parameters, rows = particles, see the examples). It copes with multimodal posteriors and estimates the marginal likelihood. For models that cannot be run in parallel and have a unimodal posterior, MCMC samplers such as \code{\link{DEzs}} are often more efficient.
 #'
+#' \strong{Updating with new data:} to add new data to an earlier calibration without starting again from the prior, use the old posterior as prior, the likelihood of the new data only, and the old sample as initial particles:
+#' \preformatted{posteriorAsPrior = function(setup, draws){
+#'   force(setup); force(draws)
+#'   createPrior(density = function(x) setup$posterior$density(x),
+#'   sampler = function(n = 1) draws[sample(nrow(draws), n, replace = TRUE), , drop = FALSE],
+#'   lower = setup$prior$lower, upper = setup$prior$upper)
+#' }
+#' newSetup = createBayesianSetup(newLikelihood, prior = posteriorAsPrior(oldSetup, oldSample))
+#' out = smcSampler(newSetup, initialParticles = oldSample)}
+#' where oldSample are roughly independent draws of the old posterior, e.g. \code{getSample(oldOut, numSamples = 1000)} for an MCMC run, or the particles of an earlier SMC run. The tempering then covers only the new data. This is exact, assumes that old and new data are independent given the parameters, and needs the likelihood of the old data (with only the old sample, see \code{\link{createPriorDensity}}). For a sequence of updates, newSetup and the particles of out become oldSetup and oldSample of the next update; building the prior inside a function that forces its arguments, as above, keeps a reference to the right setup when the variables are overwritten in a loop (otherwise the prior would refer to the new setup and the run fails). Each density evaluation then runs the likelihoods of all earlier data, which costs about as much as one evaluation with all data; the saving is that only the new data are tempered. \code{info$logZ} estimates the log marginal likelihood of the new data given the old.
+#'
 #' \strong{Checking a run} (rules of thumb): the acceptance rates (\code{info$acceptance}) should not be close to 0, otherwise the particles are hardly moved (increase \code{resamplingSteps} or reduce \code{proposalScale}). Few unique particles after resampling (\code{info$survivingParticles}) indicate too few particles. Repeat the run with another seed: if the posterior summaries or \code{logZ} differ noticeably, increase the number of particles or \code{resamplingSteps}.
 #'
 #' \strong{Importance resampling} (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved. This replaces the former settings \code{iterations = 1, resampling = FALSE}.
 #'
-#' \strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}. The estimate has a Monte Carlo error, which can be judged by repeating the run, and is biased downwards for small numbers of particles. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
+#' \strong{Marginal likelihood:} the log marginal likelihood is estimated from the weights of all iterations and stored in \code{info$logZ}. This requires a proper, normalized prior (e.g. a bounded uniform prior from lower / upper, or \code{\link{createPriorDensity}}), or a normalized density in \code{initialParticles}; with an unnormalized prior from which the initial particles are drawn, as in the updating recipe above, logZ is relative to the normalizing constant of that prior. The estimate has a Monte Carlo error, which can be judged by repeating the run, and is biased downwards for small numbers of particles. The Bayes factor of two models fitted to the same data is exp(logZ1 - logZ2). Note that \code{\link{marginalLikelihood}} does not use this estimate, but computes its own from the particles.
 #'
 #' @return an object of class smcSampler, a list with
 #' \item{particles}{the final particles (matrix, rows = particles), see also \code{\link{getSample}}}

@@ -108,3 +108,29 @@ test_that("getSampleDistance", {
   skip_if_not_installed("FNN")
   expect_gt(getSampleDistance(x, x + 1, type = "KL"), getSampleDistance(x, matrix(rnorm(4000), ncol = 2), type = "KL"))
 })
+
+test_that("smcSampler updates with new data, using the old posterior as prior", {
+  skip_on_cran()
+  set.seed(3)
+  ys <- split(rnorm(30, 1, 1), rep(1:3, each = 10))
+  llY <- function(y) function(p) sum(dnorm(y, p[1], 1, log = TRUE)) + sum(dnorm(y, p[2], 1, log = TRUE))
+  setup <- createBayesianSetup(llY(ys[[1]]), prior = prior)
+  particles <- smcSampler(setup, initialParticles = 1000, message = FALSE)$particles
+  posteriorAsPrior <- function(setup, draws){ # as in ?smcSampler
+    force(setup); force(draws)
+    createPrior(density = function(x) setup$posterior$density(x),
+    sampler = function(n = 1) draws[sample(nrow(draws), n, replace = TRUE), , drop = FALSE],
+    lower = setup$prior$lower, upper = setup$prior$upper)
+  }
+  for (k in 2:3) { # two updates in a row
+    setup <- createBayesianSetup(llY(ys[[k]]), prior = posteriorAsPrior(setup, particles))
+    out <- smcSampler(setup, initialParticles = particles, message = FALSE)
+    particles <- out$particles
+  }
+  y <- unlist(ys) # conjugate posterior of all data, prior N(0, 2^2)
+  expect_equal(colMeans(particles), rep(sum(y) / 30.25, 2), tolerance = 0.05, ignore_attr = TRUE)
+  expect_equal(apply(particles, 2, sd), rep(sqrt(1 / 30.25), 2), tolerance = 0.15, ignore_attr = TRUE)
+  # logZ is the marginal likelihood of the last data given the earlier ones
+  logZ <- function(y) 2 * mvtnorm::dmvnorm(y, rep(0, length(y)), diag(length(y)) + 4, log = TRUE)
+  expect_equal(out$info$logZ, logZ(y) - logZ(unlist(ys[1:2])), tolerance = 0.02)
+})
