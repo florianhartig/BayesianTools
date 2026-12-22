@@ -45,5 +45,5 @@ old computer, compare with `mactest-compare.R`, then start `run.R`. The results 
 - One runner per mode: lock file `runner.pid` (PID and process start time); a second start exits. Job processes of
   a killed runner are stopped at the next start (`jobs.pids`).
 - `hourly.txt`: jobs done / total, failures, rate and ETA, once per hour; `progress.txt`: jobs done per configuration and scenario;
-  `driver.log`: every job, with its peak memory (sampled every 5 s, a lower bound).
+  `driver.log`: every job, with its peak memory (sampled every 5 s on Windows, else 2 s; a lower bound).
 - At most `maxJobs500` (2) jobs with d >= 500 run at once (about 7 GB each); they are queued first.

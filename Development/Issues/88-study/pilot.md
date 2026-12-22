@@ -75,3 +75,26 @@ d = 100 and 500.
 
 - Check the new flow stopping rule at d = 50 (n = 1e3 and 1e4) and time one job per group at d = 100.
 - Number of replicates at d >= 50: decided 22 Dec 2026, 10 (20 below d = 50).
+
+## Move to the Mac Mini (22 Dec 2026)
+
+The main run moves to a Mac Mini (M5 Pro, R 4.6.2, 6 workers, mvtnorm 1.5-0 there and 1.4-2 on the PC; other
+versions as on the PC). Checks with `mactest.R`, `mactest-compare.R` and the pilot design (commit 3517726 for the
+scripts; the package from 80fa735):
+
+- Same computer: the repro set (15 jobs) with 5 and with 2 workers gives bit-identical results, true updates and
+  draws. Files copied back to the PC have the same md5 sums.
+- Mac against PC: the draws of the targets and the true updates agree to a relative 1e-11; 13 of 15 jobs agree to
+  1e-6 or better. Two jobs on `bound`, d = 5, differ more. flow: KL differs by a relative 1e-4, k-hat by 3 %, the
+  update metrics by 1-2 % (probably torch arithmetic; not checked). mixtureT: KL agrees to 1e-15 (the same fitted density), but k-hat
+  (0.46 vs 0.33) and the update metrics (up to 30 %) differ, because the 1e5 draws from q differ from the first draw on
+  with the same random number state before sampling. This is another realisation from the same q (the mixture weights, the component choice and the normal draws of
+  the first component agree to 1e-14; the source of the difference in the other components was not found); it also shows
+  that k-hat and the update metrics carry a sizeable Monte Carlo error for some estimators. Results of the two
+  computers are not mixed.
+- Speed: a job takes about 4 times as long on the PC (PC about half loaded by other work). The pilot design (360 jobs,
+  d = 5 and 50, with the new vine and flow rules) took 63 min on 6 workers, 5.3 CPU hours, without time-outs or
+  failures; a stop and restart resumed with the remaining jobs.
+- Estimate for the main run (10600 jobs) from the pilot times, d = 20 interpolated, d = 100 and 500 scaled with one
+  timed job per group (ar1e5): about 150 CPU hours, about 1.1 days on 6 workers; jobs with d = 500 about 20 CPU hours,
+  run two at a time first. One job with d = 500 needs about 7 GB.

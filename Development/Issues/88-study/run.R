@@ -90,7 +90,7 @@ runJob <- function(shape, d, scenario, rep, group, here, ckpt = NULL, truthFile 
 # PID and process start time, so that a reused PID is not mistaken for a runner). Errors and time-outs are stored as
 # results; a job process that dies without a result (killed, out of memory) is retried once, and at the next start.
 # Workers default to MACJOB_CORES (Mac compute jobs), else 6; at most maxJobs500 jobs with d >= 500 run at once (memory);
-# driver.log gives the peak memory of each job (sampled every 5 s, a lower bound).
+# driver.log gives the peak memory of each job (sampled every 5 s on Windows, else 2 s; a lower bound).
 if(sys.nframe() == 0){
   args <- commandArgs(TRUE)
   workers <- if(length(args) >= 1) as.integer(args[1]) else if(nzchar(Sys.getenv("MACJOB_CORES"))) as.integer(Sys.getenv("MACJOB_CORES")) else 6
@@ -154,10 +154,12 @@ if(sys.nframe() == 0){
   }
   tStart <- Sys.time(); nDone0 <- nTotal - nrow(jobs); lastHourly <- Sys.time()
   lastStart <- Sys.time() - 3600
+  # Windows: one job start per 5 s, so that the CPU load check sees the previous start; elsewhere all free workers at once
+  startGap <- if(.Platform$OS.type == "windows") 5 else 0; pollSec <- if(.Platform$OS.type == "windows") 5 else 2
   running <- list(); next_ <- 1
   killTree <- function(p){ h <- p$as_ps_handle(); for(ch in tryCatch(ps::ps_children(h, recursive = TRUE), error = function(e) list())) try(ps::ps_kill(ch), silent = TRUE); p$kill() }
   while(next_ <= nrow(jobs) || length(running) > 0){
-    while(length(running) < workers && next_ <= nrow(jobs) && as.numeric(difftime(Sys.time(), lastStart, units = "secs")) > 5){
+    while(length(running) < workers && next_ <= nrow(jobs) && as.numeric(difftime(Sys.time(), lastStart, units = "secs")) >= startGap){
       load <- if(length(running) == 0) 0 else cpuLoad()
       if(!length(load) || is.na(load)){ load <- 0; logf("CPU load not readable, starting jobs without the load check") }
       if(load >= 80) break
@@ -173,12 +175,12 @@ if(sys.nframe() == 0){
                        supervise = TRUE)
       running[[j$id]] <- list(p = p, start = Sys.time(), job = j, peak = 0)
     }
-    Sys.sleep(5)
+    Sys.sleep(pollSec)
     for(id in names(running)){
       r <- running[[id]]
       el <- as.numeric(difftime(Sys.time(), r$start, units = "secs"))
       ckptFiles <- file.path(out, "ckpt", paste0(id, c(".pt", ".rds")))
-      mem <- tryCatch(ps::ps_memory_info(r$p$as_ps_handle())[["rss"]] / 2^20, error = function(e) 0) # MB, sampled every 5 s
+      mem <- tryCatch(ps::ps_memory_info(r$p$as_ps_handle())[["rss"]] / 2^20, error = function(e) 0) # MB, sampled every pollSec seconds
       r$peak <- running[[id]]$peak <- max(r$peak, mem)
       if(!r$p$is_alive()){
         res <- tryCatch(r$p$get_result(), error = function(e) e)
