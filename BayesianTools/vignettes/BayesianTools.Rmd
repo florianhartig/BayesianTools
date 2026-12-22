@@ -799,21 +799,21 @@ out2 <- runMCMC(setup2, settings = list(iterations = 6000, message = FALSE))
 ```
 
 ::: {.limitation}
-**Approximation of the posterior.** `createPriorDensity()` currently approximates the posterior by a (truncated) multivariate normal distribution. If the posterior is skewed, multimodal or bounded by the prior, information is lost, and over several updates these errors add up. Recursive updating with this function is therefore a good approximation only if the posteriors are close to normal and not truncated by the prior limits.
+**Approximation of the posterior.** By default, `createPriorDensity()` approximates the posterior by a multivariate normal distribution, truncated at the limits. `transform = TRUE` captures skewness near a limit, and `method = "mixture"` multimodal or curved posteriors with up to about 20 parameters (see `?createPriorDensity`). Otherwise information is lost, and over several updates these errors add up. With many parameters (about 50 or more), no density estimator reliably captures non-normal dependence from the sample sizes of typical MCMC runs.
 :::
 
 ## Updating with SMC
 
-If the old data can still be evaluated, the SMC sampler (see [Sequential Monte Carlo](#sequential-monte-carlo)) gives an update without this approximation error. It starts from the approximated old posterior instead of the prior and moves its particles, through a sequence of intermediate distributions, to the posterior of all data. Unlike the MCMC update, it uses the likelihood of the old and the new data, but because it starts close to the result, it needs fewer steps than a calibration that starts from the prior. The particles must be drawn from the density that is given with them, here with the sampler of `newPrior`. This density is only used for the weights and the intermediate distributions, so an inaccurate approximation makes the SMC less efficient, but does not bias its result beyond the usual Monte Carlo error. It must, however, be positive wherever the posterior is positive (see `?smcSampler`), which holds here, because `newPrior` covers the whole range of the prior.
+If the likelihood of the old data can still be evaluated, the SMC sampler (see [Sequential Monte Carlo](#sequential-monte-carlo)) gives an update without this approximation error. It is started from the earlier run, with a BayesianSetup that contains only the likelihood of the new data and the parameter limits. The posterior of the earlier run then serves as start distribution and prior, and the particles are moved, through a sequence of intermediate distributions, until the new data are fully included. The result is exact up to Monte Carlo error. To move the particles, the sampler still evaluates the posterior of the earlier run, i.e. the likelihood of the old data, internally, so this saves tempering steps, but not likelihood evaluations of the old data. Repeated updates work the same way (see section "Updating with new data" in `?smcSampler`).
 
 ```{r, results = "hide"}
-start <- newPrior$sampler(1000)
-outAll <- runMCMC(setup, sampler = "SMC",
-                  settings = list(initialParticles = list(particles = start, density = newPrior$density)))
+setupNew <- createBayesianSetup(likelihoodPart(second), lower = c(-50, -20, 0.1), upper = c(250, 20, 100),
+                                names = c("intercept", "wind", "sd"))
+outSMC <- runMCMC(setupNew, sampler = "SMC", settings = list(initialParticles = out1, message = FALSE))
 ```
 
 ```{r}
-round(rbind(updated = colMeans(getSample(out2)), SMC = colMeans(getSample(outAll))), 2)
+round(rbind(MCMC = colMeans(getSample(out2)), SMC = colMeans(getSample(outSMC))), 2)
 ```
 
 # Acknowledgements

@@ -15,6 +15,6 @@ factorMatrice(sigma, method)
 The matrix R. "eigen" and "svd" warn if sigma is numerically not positive definite.
 }
 \description{
-Decomposes a covariance matrix sigma into a matrix R with t(R) \\%*\\% R = sigma, used by \code{\link{getRmvnorm}} to draw normal proposals.
+Decomposes a covariance matrix sigma into a matrix R with \code{t(R) \%*\% R = sigma}, used by \code{\link{getRmvnorm}} to draw normal proposals.
 }
 \keyword{internal}

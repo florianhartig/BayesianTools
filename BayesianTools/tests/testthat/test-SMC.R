@@ -108,3 +108,44 @@ test_that("getSampleDistance", {
   skip_if_not_installed("FNN")
   expect_gt(getSampleDistance(x, x + 1, type = "KL"), getSampleDistance(x, matrix(rnorm(4000), ncol = 2), type = "KL"))
 })
+
+test_that("smcSampler adds new data to an earlier run (#88)", {
+  skip_on_cran()
+  set.seed(3)
+  ys <- split(rnorm(30, 1, 1), rep(1:3, each = 10))
+  llY <- function(y) function(p) sum(dnorm(y, p[1], 1, log = TRUE)) + sum(dnorm(y, p[2], 1, log = TRUE))
+  out <- smcSampler(createBayesianSetup(llY(ys[[1]]), prior = prior), initialParticles = 1000, message = FALSE)
+  for (k in 2:3) out <- smcSampler(createBayesianSetup(llY(ys[[k]]), lower = c(-20, -20), upper = c(20, 20)), initialParticles = out, message = FALSE) # two updates in a row
+  y <- unlist(ys) # conjugate posterior of all data, prior N(0, 2^2)
+  expect_equal(colMeans(out$particles), rep(sum(y) / 30.25, 2), tolerance = 0.05, ignore_attr = TRUE)
+  expect_equal(apply(out$particles, 2, sd), rep(sqrt(1 / 30.25), 2), tolerance = 0.15, ignore_attr = TRUE)
+  # logZ is the marginal likelihood of the last data given the earlier ones
+  logZ <- function(y) 2 * mvtnorm::dmvnorm(y, rep(0, length(y)), diag(length(y)) + 4, log = TRUE)
+  expect_equal(out$info$logZ, logZ(y) - logZ(unlist(ys[1:2])), tolerance = 0.02)
+  rerun <- smcSampler(out$setup, initialParticles = 1000, message = FALSE) # start values from the old posterior
+  expect_equal(rerun$info$logZ, out$info$logZ, tolerance = 0.02)
+  # start from an MCMC run
+  mcmc <- runMCMC(createBayesianSetup(llY(unlist(ys[1:2])), prior = prior), settings = list(iterations = 9000, message = FALSE))
+  out2 <- smcSampler(createBayesianSetup(llY(ys[[3]]), lower = c(-20, -20), upper = c(20, 20)), initialParticles = mcmc, message = FALSE)
+  expect_equal(unname(colMeans(out2$particles)), rep(sum(y) / 30.25, 2), tolerance = 0.05)
+  expect_error(smcSampler(setupConj, initialParticles = out), "must be uniform") # informative new prior
+  # runMCMC with several chains, then fixParameters() on the result keeps the old posterior
+  mcmc3 <- runMCMC(createBayesianSetup(llY(unlist(ys[1:2])), prior = prior), settings = list(iterations = 3000, nrChains = 2, message = FALSE))
+  out3 <- runMCMC(createBayesianSetup(llY(ys[[3]]), lower = c(-20, -20), upper = c(20, 20)), sampler = "SMC", settings = list(initialParticles = mcmc3, message = FALSE))
+  expect_equal(unname(colMeans(getSample(out3))), rep(sum(y) / 30.25, 2), tolerance = 0.05)
+  fixed <- suppressMessages(fixParameters(out3$setup, 2, 1))
+  expect_equal(fixed$posterior$density(1), out3$setup$posterior$density(c(1, 1)))
+})
+
+test_that("smcSampler leaves parameters with lower == upper fixed", {
+  skip_on_cran()
+  ll <- function(p) sum(dnorm(y, p[1], 1, log = TRUE)) # y from the top of this file; p[2] is fixed
+  setupFixed <- createBayesianSetup(ll, prior = createPrior(lower = c(-20, 1), upper = c(20, 1)))
+  for (m in c("DE", "Metropolis")) {
+    set.seed(4)
+    out <- smcSampler(setupFixed, initialParticles = 1000, mutate.method = m, message = FALSE)
+    expect_true(all(out$particles[, 2] == 1))
+    expect_equal(sd(out$particles[, 1]), sqrt(1 / 10), tolerance = 0.04) # flat prior: posterior sd 1 / sqrt(10); edition 2: absolute tolerance
+    expect_gt(mean(out$info$acceptance), 0.1)
+  }
+})

@@ -15,6 +15,6 @@ getRmvnorm(n = 1, R)
 A matrix with n rows and ncol(R) columns.
 }
 \description{
-Draws from a multivariate normal distribution with mean 0 and covariance t(R) \\%\emph{\\% R, as Z \\%}\\% R with standard normal Z.
+Draws from a multivariate normal distribution with mean 0 and covariance \code{t(R) \%*\% R}, as \code{Z \%*\% R} with standard normal Z.
 }
 \keyword{internal}
