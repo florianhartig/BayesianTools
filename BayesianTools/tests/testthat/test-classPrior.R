@@ -189,9 +189,9 @@ test_that("createPriorDensity(shrink = FALSE) gives the densities and draws of t
   x <- cbind(rnorm(400, 1, 2), rnorm(400) + 0.5 * seq(-1, 1, length.out = 400))
   p <- createPriorDensity(x, lower = c(-1, -2), upper = c(4, Inf), shrink = FALSE)
   # reference values from BayesianTools 0.2.0 (tmvtnorm::dtmvnorm / rtmvnorm)
-  expect_identical(p$density(rbind(c(0, 0), c(1, 1), c(3.5, -1.5))), c(-2.4913338335015331, -2.7960713880396559, -3.9745464762938196))
+  expect_equal(p$density(rbind(c(0, 0), c(1, 1), c(3.5, -1.5))), c(-2.4913338335015331, -2.7960713880396559, -3.9745464762938196), tolerance = 1e-10) # not identical: rounding differs on macOS arm64
   set.seed(2)
-  expect_identical(p$sampler(2), matrix(c(-0.6597726246959148, 1.991284733896155, 0.12021233777178911, -0.72859907454357586), 2))
+  expect_equal(p$sampler(2), matrix(c(-0.6597726246959148, 1.991284733896155, 0.12021233777178911, -0.72859907454357586), 2), tolerance = 1e-10)
 })
 
 test_that("createPriorDensity(): density is deterministic and uses no random numbers", {
