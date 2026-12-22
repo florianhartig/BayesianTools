@@ -9,6 +9,8 @@ timeLimit <- c(fast = 3600, reject = 3600, mixture = 3600, vine = 3600, flow = 4
 vineMaxD <- 50     # vine: d <= 50 only (pilot: no fit within 1 h at d = 50 with n >= 1e4)
 vineMaxN <- 1e3    # vine: fitted on at most this many draws (evenly thinned) for d >= 50
 nRep <- 20
+nRepLarge <- 10    # replicates for d >= 50 (compute time; decided 22 Dec 2026)
+maxJobs500 <- 2    # at most this many jobs with d >= 500 at once (about 7 GB memory each)
 nTruth <- 1e6      # draws of p for the true update (importance sampling, in chunks of 1e5)
 
 configs <- do.call(rbind, lapply(shapes, function(sh){
@@ -22,6 +24,11 @@ configs <- do.call(rbind, lapply(shapes, function(sh){
 # d or shape; at most about 9.5e8 < 2^31). Target instance seedBase, test and truth draws seedBase + 1, sample
 # seedBase + 10 + scenario index (the thinned chain is the thinned 1e5 chain), fit seedBase + 100 + estimator index.
 seedBase <- function(shape, d, rep) 1e8 * match(shape, shapes) + 1e5 * d + 1e3 * rep
+
+# names of result and truth files, and the environment of the job processes (used by run.R and mactest.R)
+jobId <- function(shape, d, scenario, rep, group) sprintf("%s_d%d_%s_r%02d_%s", shape, d, scenario, rep, group)
+truthName <- function(shape, d, rep) sprintf("%s_d%d_r%02d.rds", shape, d, rep)
+jobEnv <- function() c(callr::rcmd_safe_env(), OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1", MKL_NUM_THREADS = "1")
 
 # accumulates self-normalised importance sampling moments over chunks of draws (log-sum-exp scaling); draws are
 # centred at `center` (e.g. the mean of the first chunk) so that the variance does not lose precision

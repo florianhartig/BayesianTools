@@ -74,4 +74,4 @@ d = 100 and 500.
 ## Checks planned before the main run
 
 - Check the new flow stopping rule at d = 50 (n = 1e3 and 1e4) and time one job per group at d = 100.
-- Number of replicates at d >= 50 (20 or 10): depends on the cores of the simulation machine.
+- Number of replicates at d >= 50: decided 22 Dec 2026, 10 (20 below d = 50).

@@ -89,9 +89,11 @@ runJob <- function(shape, d, scenario, rep, group, here, ckpt = NULL, truthFile 
 # finished jobs and deletes partial files; flows resume from their checkpoints; one runner per mode (lock file with
 # PID and process start time, so that a reused PID is not mistaken for a runner). Errors and time-outs are stored as
 # results; a job process that dies without a result (killed, out of memory) is retried once, and at the next start.
+# Workers default to MACJOB_CORES (Mac compute jobs), else 6; at most maxJobs500 jobs with d >= 500 run at once (memory);
+# driver.log gives the peak memory of each job (sampled every 5 s, a lower bound).
 if(sys.nframe() == 0){
   args <- commandArgs(TRUE)
-  workers <- if(length(args) >= 1) as.integer(args[1]) else 6
+  workers <- if(length(args) >= 1) as.integer(args[1]) else if(nzchar(Sys.getenv("MACJOB_CORES"))) as.integer(Sys.getenv("MACJOB_CORES")) else 6
   stopifnot(isTRUE(workers >= 1))
   pilot <- length(args) >= 2 && args[2] == "pilot"
   out <- if(pilot) "results/pilot" else "results/main"
@@ -118,20 +120,22 @@ if(sys.nframe() == 0){
   saveAtomic <- function(obj, f){ saveRDS(obj, paste0(f, ".tmp")); file.rename(paste0(f, ".tmp"), f) }
   unlink(list.files(file.path(out, c("raw", "truth")), "\\.tmp$", full.names = TRUE))
   lib <- normalizePath("lib")
-  commit <- tryCatch(system2("git", c("rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE), error = function(e) "unknown", warning = function(w) "unknown")
+  commit <- if(file.exists("commit.txt")) readLines("commit.txt", 1) else # commit.txt: written when the folder is copied to another computer
+    tryCatch(system2("git", c("rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE), error = function(e) "unknown", warning = function(w) "unknown")
   rFiles <- c("config.R", "targets.R", "estimators.R", "run.R")
   cat(c(paste("==== start", format(Sys.time())), paste("git commit:", commit), paste("md5", rFiles, tools::md5sum(rFiles)), paste("workers:", workers),
                callr::r(function(){ for(p in c("BayesianTools", "mvtnorm", "torch", "rvinecopulib", "posterior", "ps", "callr")) library(p, character.only = TRUE)
                  capture.output(sessionInfo()) }, libpath = c(lib, .libPaths())), ""), file = file.path(out, "sessionInfo.txt"), sep = "\n", append = TRUE)
   reps <- if(pilot) 1 else 1:nRep
   cfg <- if(pilot) subset(configs, d %in% c(5, 50)) else configs
-  # replicates in blocks of 5, so that early results cover all configurations; fast groups first within a block
+  # jobs with d >= 500 first (at most maxJobs500 at once, so they would otherwise form a long tail); then replicates in
+  # blocks of 5 (for d >= 50 only blocks 1 and 2), so that early results cover all configurations; fast groups first
   jobs <- expand.grid(group = names(groups), scenario = scenarios, cfg = seq_len(nrow(cfg)), rep = reps, stringsAsFactors = FALSE)
-  jobs <- jobs[!(jobs$group == "vine" & cfg$d[jobs$cfg] > vineMaxD), ]
+  jobs <- jobs[!(jobs$group == "vine" & cfg$d[jobs$cfg] > vineMaxD) & !(cfg$d[jobs$cfg] >= 50 & jobs$rep > nRepLarge), ]
   jobs$block <- (jobs$rep - 1) %/% 5
-  jobs <- jobs[order(jobs$block, match(jobs$group, names(groups)), cfg$d[jobs$cfg], jobs$cfg, jobs$scenario, jobs$rep), ]
+  jobs <- jobs[order(cfg$d[jobs$cfg] < 500, jobs$block, match(jobs$group, names(groups)), cfg$d[jobs$cfg], jobs$cfg, jobs$scenario, jobs$rep), ]
   jobs$shape <- cfg$shape[jobs$cfg]; jobs$d <- cfg$d[jobs$cfg]
-  jobs$id <- sprintf("%s_d%d_%s_r%02d_%s", jobs$shape, jobs$d, jobs$scenario, jobs$rep, jobs$group)
+  jobs$id <- jobId(jobs$shape, jobs$d, jobs$scenario, jobs$rep, jobs$group)
   jobs$tries <- 0
   nTotal <- nrow(jobs)
   resultFile <- function(id) file.path(out, "raw", paste0(id, ".rds"))
@@ -157,31 +161,37 @@ if(sys.nframe() == 0){
       load <- if(length(running) == 0) 0 else cpuLoad()
       if(!length(load) || is.na(load)){ load <- 0; logf("CPU load not readable, starting jobs without the load check") }
       if(load >= 80) break
+      if(jobs$d[next_] >= 500 && sum(vapply(running, function(r) r$job$d >= 500, NA)) >= maxJobs500){ # memory: start a smaller job instead, or wait
+        k <- which(jobs$d[next_:nrow(jobs)] < 500)[1]
+        if(is.na(k)) break
+        k <- next_ + k - 1; jobs[c(next_, k), ] <- jobs[c(k, next_), ] }
       lastStart <- Sys.time()
       j <- jobs[next_, ]; next_ <- next_ + 1
       p <- callr::r_bg(runJob, args = list(j$shape, j$d, j$scenario, j$rep, j$group, here, normalizePath(file.path(out, "ckpt", j$id), mustWork = FALSE),
-                                           normalizePath(file.path(out, "truth", sprintf("%s_d%d_r%02d.rds", j$shape, j$d, j$rep)), mustWork = FALSE)),
-                       libpath = c(lib, .libPaths()), env = c(callr::rcmd_safe_env(), OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1", MKL_NUM_THREADS = "1"),
+                                           normalizePath(file.path(out, "truth", truthName(j$shape, j$d, j$rep)), mustWork = FALSE)),
+                       libpath = c(lib, .libPaths()), env = jobEnv(),
                        supervise = TRUE)
-      running[[j$id]] <- list(p = p, start = Sys.time(), job = j)
+      running[[j$id]] <- list(p = p, start = Sys.time(), job = j, peak = 0)
     }
     Sys.sleep(5)
     for(id in names(running)){
       r <- running[[id]]
       el <- as.numeric(difftime(Sys.time(), r$start, units = "secs"))
       ckptFiles <- file.path(out, "ckpt", paste0(id, c(".pt", ".rds")))
+      mem <- tryCatch(ps::ps_memory_info(r$p$as_ps_handle())[["rss"]] / 2^20, error = function(e) 0) # MB, sampled every 5 s
+      r$peak <- running[[id]]$peak <- max(r$peak, mem)
       if(!r$p$is_alive()){
         res <- tryCatch(r$p$get_result(), error = function(e) e)
         if(inherits(res, "error")){ # no result: the process died or the job setup failed; retried once, then at the next start
-          logf("%s failed after %.0f s (try %d): %s", id, el, r$job$tries + 1, conditionMessage(res))
+          logf("%s failed after %.0f s (try %d, peak memory %.0f MB): %s", id, el, r$job$tries + 1, r$peak, conditionMessage(res))
           if(r$job$tries == 0){ r$job$tries <- 1; jobs <- rbind(jobs, r$job) }
-        } else { saveAtomic(res, resultFile(id)); logf("%s done in %.0f s", id, el); unlink(ckptFiles) }
+        } else { saveAtomic(res, resultFile(id)); logf("%s done in %.0f s, peak memory %.0f MB", id, el, r$peak); unlink(ckptFiles) }
         running[[id]] <- NULL
       } else if(el > timeLimit[r$job$group]){
         killTree(r$p)
         res <- resultRows(r$job$shape, r$job$d, r$job$scenario, r$job$rep, groups[[r$job$group]], sprintf("timeout (%d s)", timeLimit[r$job$group]))
         saveAtomic(res, resultFile(id)); unlink(ckptFiles)
-        logf("%s timeout", id); running[[id]] <- NULL
+        logf("%s timeout, peak memory %.0f MB", id, r$peak); running[[id]] <- NULL
       }
     }
     writeLines(vapply(running, function(r) sprintf("%d %.6f", r$p$get_pid(), as.numeric(r$p$get_start_time())), ""), pidFile) # live jobs; no system call, so a job that just ended cannot make this fail

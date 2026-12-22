@@ -115,7 +115,7 @@ posteriordb: n = 1e3 and 5e3 independent draws only (the reference has 1e4 draws
 
 ## 6. Replicates
 
-20 replicates per configuration (new target instance, new sample, new seed); seed rule in `config.R`. Summaries: median and interquartile range over replicates, paired differences to `shrink`.
+20 replicates per configuration for d <= 20, 10 for d >= 50 (`nRep`, `nRepLarge` in `config.R`; compute time, decided 22 Dec 2026) (new target instance, new sample, new seed); seed rule in `config.R`. Summaries: median and interquartile range over replicates, paired differences to `shrink`.
 
 ## 7. Compute estimate
 
@@ -127,7 +127,7 @@ Software: rvinecopulib (CRAN), torch 0.17.0 with libtorch, posterior, ps and cal
 ## 8. Files
 
 `Development/Issues/88-study/`: this plan, `pilot.md`, `config.R`, `targets.R`, `estimators.R`, `run.R` (resumable
-runner, one R process per job), later `summarise.R`; raw results in `results/` (gitignored, README with how to
+runner, one R process per job), `mactest.R` and `mactest-compare.R` (checks before moving to another computer), later `summarise.R`; raw results in `results/` (gitignored, README with how to
 regenerate); `summary.csv` (committed, read by the report). Report as a pkgdown article
 `vignettes/articles/density-estimators.Rmd` (excluded from the package build), reading only `summary.csv`.
 
