@@ -259,8 +259,8 @@ DREAMzs <- function(bayesianSetup,
           
           # No snooker update
           # Replace with new proposal for indX
-          x_prop[i,indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(apply(as.matrix(Z[selectedChains1,indX]),2,sum)- 
-                                                     apply(as.matrix(Z[selectedChains2,indX]),2,sum)) + eps*rnorm(length(indX),0,1)
+          x_prop[i,indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(colSums(Z[selectedChains1,indX,drop=FALSE])- 
+                                                     colSums(Z[selectedChains2,indX,drop=FALSE])) + eps*rnorm(length(indX),0,1)
           x_prop[i,] <- roundDiscrete(x_prop[i,], X[i,], indX[disc[indX]])
           r_extra[i] <- 0
           
@@ -332,8 +332,8 @@ DREAMzs <- function(bayesianSetup,
         
         # No snooker update
         # Replace with new proposal for indX
-        x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(apply(as.matrix(Z[selectedChains1,indX]),2,sum)- 
-                                                   apply(as.matrix(Z[selectedChains2,indX]),2,sum)) + eps*rnorm(length(indX),0,1)
+        x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(colSums(Z[selectedChains1,indX,drop=FALSE])- 
+                                                   colSums(Z[selectedChains2,indX,drop=FALSE])) + eps*rnorm(length(indX),0,1)
         x_prop <- roundDiscrete(x_prop, X[i,], indX[disc[indX]])
         r_extra <- 0
         

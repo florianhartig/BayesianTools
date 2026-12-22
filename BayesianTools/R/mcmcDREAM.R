@@ -16,15 +16,15 @@
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param adaptation number of iterations, or if < 1 fraction of the iterations, at the start of the run during which the crossover probabilities are adapted and outlier chains are replaced (see the section on the adaptation phase)
-#' @param DEpairs number of pairs of chains whose differences are summed to generate the jump
-#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
+#' @param DEpairs number of pairs of chains whose differences are summed to generate the jump. All chains of the pairs are different, which needs 2 * DEpairs + 1 internal chains; with fewer chains (e.g. the default 4 chains for one or two parameters), fewer pairs are used, also in the formula for gamma (see f)
+#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2; with fewer than 2 * DEpairs + 1 chains, fewer pairs are used, see DEpairs); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
 #' @param consoleUpdates interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100.
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @return A list with the elements chains (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), pCR (the crossover probabilities) and generationsDone. \code{\link{runMCMC}} with sampler = "DREAM" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
 #' @references Vrugt, J. A., ter Braak, C. J. F., Diks, C. G. H., Robinson, B. A., Hyman, J. M. & Higdon, D. (2009). Accelerating Markov chain Monte Carlo simulation by differential evolution with self-adaptive randomized subspace sampling. International Journal of Nonlinear Sciences and Numerical Simulation, 10, 273-290. \doi{10.1515/IJNSNS.2009.10.3.273}
 #'
 #' Vrugt, J. A. (2016). Markov chain Monte Carlo simulation using the DREAM software package: Theory, concepts, and MATLAB implementation. Environmental Modelling & Software, 75, 273-316. \doi{10.1016/j.envsoft.2015.08.013}
-#' @details In each generation, every internal chain i selects the parameters to change with its crossover value CR and proposes, in these parameters, x_i + (1 + U(-e, e)) * gamma * (sum of DEpairs differences x_a - x_b of other internal chains) + eps * N(0, 1); see the fourth panel of the figure in \code{\link{DE}}. The chains are updated one after the other, so DREAM does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}).
+#' @details In each generation, every internal chain i selects the parameters to change with its crossover value CR and proposes, in these parameters, x_i + (1 + U(-e, e)) * gamma * (sum of DEpairs differences x_a - x_b of other internal chains, all different) + eps * N(0, 1); see the fourth panel of the figure in \code{\link{DE}}. The chains are updated one after the other, so DREAM does not evaluate its proposals in parallel (see \code{\link{createBayesianSetup}}).
 #'
 #' Instead of a BayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAM; without a new adaptation phase).
 #' @inheritSection DE Settings of DE, DEzs, DREAM and DREAMzs
@@ -125,6 +125,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   
   # Check for consistency of DEpairs
   if(settings$DEpairs > (Npop-2)) stop("DEpairs too large for number of chains")
+  DEpairs <- min(settings$DEpairs, (Npop - 1) %/% 2) # fixes #352 (each chain is used in only one pair)
 
   # Set adaptation if percentage is supplied
   if(settings$adaptation <1) settings$adaptation <- settings$adaptation*settings$iterations
@@ -187,16 +188,8 @@ DREAM <- function(bayesianSetup,   settings = list(
     
     for(i in 1:Npop){
       
-      selectedChains1 <- sample((1:Npop)[-i], settings$DEpairs, replace = FALSE)
-      selectedChains2 <- numeric(settings$DEpairs)
-      
-      # Avoid that selected chains are identical
-      for(k in 1:settings$DEpairs){
-        candidates <- (1:Npop)[-c(i,selectedChains1[k],selectedChains2[1:k])]
-        selectedChains2[k] <- candidates[sample.int(length(candidates), 1)] # sample(x, 1) fails for length(x) == 1
-      }
-      
- 
+      rr <- sample((1:Npop)[-i], 2 * DEpairs)
+
       # Get indices of parameters that are updated = indX
       rn <- runif(Npar)
       indX <- which(rn>(1-CR[i, counter_update]))
@@ -214,13 +207,12 @@ DREAM <- function(bayesianSetup,   settings = list(
       if(runif(1)>4/5){ 
         gamma <- 1
         }else{
-      gamma <- settings$f/sqrt(2*settings$DEpairs*length(indX)) # Vrugt et al. 2009, Eq. 4
+      gamma <- settings$f/sqrt(2*DEpairs*length(indX)) # Vrugt et al. 2009, Eq. 4
         }
       
       
       # Replace with new proposal for indX
-      x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(apply(as.matrix(X[selectedChains1,indX]),2,sum)- 
-                                                 apply(as.matrix(X[selectedChains2,indX]),2,sum)) + eps*rnorm(length(indX),0,1)
+      x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(colSums(X[rr[1:DEpairs],indX,drop=FALSE]) - colSums(X[rr[-(1:DEpairs)],indX,drop=FALSE])) + eps*rnorm(length(indX),0,1)
       x_prop <- roundDiscrete(x_prop, X[i,], indX[disc[indX]])
       
       

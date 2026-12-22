@@ -25,6 +25,10 @@ createPriorDensity(): more flexible density, no tmvtnorm (#88, #340)
 
 Bugfixes
 
+- DEzs (the default sampler): in rare runs, all internal chains reached the same point and could stay there for the rest of the run, without a warning (in 50000 test runs, 10 ended like this and 3 stayed stuck when continued). While they are at one point, they now try smaller jumps. With a single internal chain (the default is 3), a run can still get stuck. A run that ended stuck is best started anew (#357).
+- DEzs: when a chain took over the state of another one, the copy could differ by rounding error, which in rare cases let the snooker update accept a much worse point (23 of 5000 test runs of 3000 iterations, now 1). Copies are now exact. **Results of DEzs with a fixed seed can change** (about 2 % of these runs changed visibly) (#357).
+- DREAM: two difference pairs of a proposal could share chains and cancel; with the default 4 chains (one or two parameters), 25 % of the proposals did not move. All chains of the pairs are now different, with fewer pairs if there are too few chains. **Results of DREAM with a fixed seed change**; the posterior was and is sampled correctly (#352).
+- DREAM and DREAMzs with DEpairs = 1 (not the default) moved all updated parameters by nearly the same amount instead of each by its own difference; seeded results change (#352).
 - smcSampler(): parameters fixed by lower == upper were moved by the mutation proposals, so that almost all moves were rejected (with "Metropolis": all) and the posterior was too wide; they now stay fixed.
 - WAIC() and plotDiagnostic(plotWAIC = TRUE) gave wrong values for a BayesianSetup with parallel = TRUE or a number of cores (also after fixParameters()) and for a likelihood with a single observation; without a cluster, WAIC() stopped if the likelihood gave an error for a posterior sample (#344).
 - createBayesianSetup() ignored the parallel setting of a likelihood object from createLikelihood(): sampling ran serially, or stopped with an error if parallel = TRUE was requested (#285).

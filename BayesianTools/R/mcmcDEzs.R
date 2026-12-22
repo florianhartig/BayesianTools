@@ -5,7 +5,7 @@
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DEzs run to continue it
 #' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DEzs")
-#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that samples a start population. Default: 3 internal chains. As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
+#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that samples a start population. Default: 3 internal chains. As proposals are generated from the Z matrix, a single internal chain is possible, but it can get stuck at one point; 3 or more are recommended. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
 #' @param Z starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.
 #' @param zUpdateFrequency number of generations after which the current population is added to Z (also during the burn-in)
 #' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.
@@ -27,7 +27,7 @@
 #' @family samplers
 #' @example /inst/examples/DEzsHelp.R
 #' @seealso \code{\link{DE}}, \code{\link{DREAMzs}}, \code{\link{runMCMC}}
-#' @details In each generation, every internal chain i proposes x_i + gamma * (z_a - z_b) + eps.add * N(0, 1), where z_a and z_b are two randomly chosen rows of Z (see the second panel of the figure in \code{\link{DE}}). With probability pSnooker, the snooker update is used instead (third panel): a third row z of Z defines the line through x_i and z, the difference z_a - z_b is projected on this line, and the proposal moves along the line by this projection times a factor drawn from U(1.2, 2.2); the acceptance probability contains the corresponding correction. After every zUpdateFrequency generations, the current population is appended to Z.
+#' @details In each generation, every internal chain i proposes x_i + gamma * (z_a - z_b) + eps.add * N(0, 1), where z_a and z_b are two randomly chosen rows of Z (see the second panel of the figure in \code{\link{DE}}). With probability pSnooker, the snooker update is used instead (third panel): a third row z of Z defines the line through x_i and z, the difference z_a - z_b is projected on this line, and the proposal moves along the line by this projection times a factor drawn from U(1.2, 2.2); the acceptance probability contains the corresponding correction. If all internal chains (2 or more) are at the same point (in the continuous parameters of the current block), for example after copying each other's states with gamma = 1, the factor gamma is multiplied by 10^u, with u drawn from U(-6, 0), so that they can separate again; jumps with gamma = 1 and snooker updates are not changed. After every zUpdateFrequency generations, the current population is appended to Z.
 #'
 #' With parallel evaluation (see \code{\link{createBayesianSetup}}), all proposals of a generation are created first and evaluated as one matrix; with block updates, the block is then drawn once per generation for all internal chains. Snooker updates are restricted to the selected block.
 #' @inheritSection DE Settings of DE, DEzs, DREAM and DREAMzs
@@ -254,11 +254,13 @@ DEzs <- function(bayesianSetup,
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
           } else {
             gamma_par = F2 * runif(Npar, min=1-eps.mult, max=1+eps.mult)    # multiplicative error to be applied to the difference
+            gamma_par <- shrinkCollapsed(gamma_par, X, Member[!disc[Member]])
             # gamma_par = F2 
           }
           rr = sample.int(M, 2, replace = FALSE)
           if (eps.add ==0) {  # avoid generating normal random variates if possible
             x_prop[i,] = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],]) 
+            if(identical(gamma_par, F1)) x_prop[i,] <- exactCopy(x_prop[i,], X[i,], Z[rr[1],], Z[rr[2],])
           } else {
             x_prop[i,] = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])  +  eps.add*rnorm(Npar,0,1)
           }
@@ -313,11 +315,13 @@ DEzs <- function(bayesianSetup,
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
           } else {
             gamma_par = F2 * runif(Npar, min=1-eps.mult, max=1+eps.mult)    # multiplicative error to be applied to the difference
+            gamma_par <- shrinkCollapsed(gamma_par, X, Member[!disc[Member]])
             # gamma_par = F2 
           }
           rr = sample.int(M, 2, replace = FALSE)
           if (eps.add ==0) {  # avoid generating normal random variates if possible
-            x_prop = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],]) } else {
+            x_prop = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])
+            if(identical(gamma_par, F1)) x_prop <- exactCopy(x_prop, X[i,], Z[rr[1],], Z[rr[2],]) } else {
               x_prop = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])  +  eps.add*rnorm(Npar,0,1)
             }
           x_prop <- roundDiscrete(x_prop, X[i,], which(disc))
@@ -384,3 +388,14 @@ DEzs <- function(bayesianSetup,
 
   list(Draws = pChain,  X = as.matrix(X[,1:Npar]), Z = Z, generationsDone = done + n.iter)
 }
+
+# fixes #357 (all internal chains at one point: they try smaller jumps, otherwise they may never move again)
+# idx: continuous parameters updated in this proposal; no random number is drawn unless all chains are equal in them
+shrinkCollapsed <- function(gamma_par, X, idx){
+  if(nrow(X) > 1 && length(idx) > 0 && all(t(X[, idx, drop = FALSE]) == X[1, idx])) gamma_par <- gamma_par * 10^runif(1, -6, 0)
+  gamma_par
+}
+
+# for x == z2, x + (z1 - z2) equals z1 only up to rounding, so copy z1 exactly: with rounding errors, shrinkCollapsed() would miss
+# equal chains, and the snooker update could take the error between two copies as its direction and accept far worse points
+exactCopy <- function(x_prop, x, z1, z2) ifelse(x == z2, z1, x_prop)
