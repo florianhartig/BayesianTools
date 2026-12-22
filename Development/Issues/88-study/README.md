@@ -1,0 +1,42 @@
+# #88 density estimator study
+
+Simulation study comparing density estimators that turn a posterior sample into a prior (`createPriorDensity()`),
+see `plan.md`. Files:
+
+- `config.R`: design shared by runner and jobs (shapes, d, scenarios, estimator groups, time limits, seeds).
+- `targets.R`: synthetic test posteriors (exact draws, exactly stationary AR(1) chains, normalised log densities).
+- `estimators.R`: the candidate estimators.
+- `run.R`: resumable runner; one R process per job (configuration x scenario x replicate x estimator group).
+- `start-study.ps1`: starts or resumes the runner detached on Windows (see below).
+- `pilot.md`: pilot run results and what they change for the main run.
+- `summary.csv` (committed, once the run is finished): summaries read by the report.
+
+Not committed (`.gitignore`), regenerated as follows from this folder:
+
+- `lib/`: the package version under study, `mkdir lib; R CMD INSTALL --no-docs -l lib ../../../BayesianTools`
+  (commit recorded in the report).
+- `results/`: raw results of `Rscript run.R 6` (one `.rds` per job in `results/<mode>/raw/`, `progress.txt`,
+  `hourly.txt`, `driver.log`, `sessionInfo.txt` with, from the main run on, one entry per start: git commit, md5 sums of the
+  scripts and package versions). Seeds are fixed per job (`config.R`), so a rerun gives the same results
+  up to torch and BLAS differences between machines. Run time: see `pilot.md`. The true update per
+  configuration and replicate is computed once and kept in `results/<mode>/truth/` (delete it, and `raw/`, when
+  `targets.R` or `config.R` change).
+
+## Running and crash safety
+
+Windows: start or resume with `powershell -File start-study.ps1 [main|pilot] [workers]` (without arguments: resumes
+the mode started last, unless it has finished; suitable for a scheduled task at logon). The runner starts detached
+from the calling session at BelowNormal priority and starts a job only while the CPU load of the machine is below
+80 %. Other systems: `Rscript run.R [workers] [pilot]` (sets its own priority to nice 10); restart the same command after
+a crash.
+
+- One job = configuration x scenario x replicate x estimator group, in its own R process with a time limit (1 h, flows
+  4 h); errors and time-outs are stored as results. A job process that dies without a result is retried once, and
+  again at the next start.
+- Each job writes one result file when it ends (temporary name, then renamed); a restart skips finished jobs.
+- Flows save a checkpoint every 30 min (`results/<mode>/ckpt/`) and resume from it (Adam moments start anew, so a
+  resumed flow is not bit-identical to an uninterrupted one); other jobs are not checkpointed.
+- One runner per mode: lock file `runner.pid` (PID and process start time); a second start exits. Job processes of
+  a killed runner are stopped at the next start (`jobs.pids`).
+- `hourly.txt`: jobs done / total, failures, rate and ETA, once per hour; `progress.txt`: jobs done per configuration and scenario;
+  `driver.log`: every job.
