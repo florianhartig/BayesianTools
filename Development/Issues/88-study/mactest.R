@@ -4,7 +4,7 @@
 #                 different worker counts on the new computer (results identical) and once on the old one (compare with
 #                 mactest-compare.R: rounding differences, and other random draws where they change a discrete step).
 #   set = timing: banana d = 100 and gauss d = 500, scenario ar1e5 (largest sample), groups fast, reject, mixture, flow;
-#                 runs all four d = 500 jobs at once with >= 4 workers (about 7 GB each), unlike the limit in run.R.
+#                 runs all four d = 500 jobs at once with >= 4 workers (up to about 55 GB; flow alone 25 GB), unlike run.R.
 # Every job runs as in run.R (own R process, one thread, seeds from config.R, time limit), with its own truth cache in
 # <outdir>, so the true updates are recomputed in each run. Also saved: the first draws of the test and fitting samples.
 source("run.R") # defines runJob; the driver part does not run when sourced

@@ -89,7 +89,7 @@ runJob <- function(shape, d, scenario, rep, group, here, ckpt = NULL, truthFile 
 # finished jobs and deletes partial files; flows resume from their checkpoints; one runner per mode (lock file with
 # PID and process start time, so that a reused PID is not mistaken for a runner). Errors and time-outs are stored as
 # results; a job process that dies without a result (killed, out of memory) is retried once, and at the next start.
-# Workers default to MACJOB_CORES (Mac compute jobs), else 6; at most maxJobs500 jobs with d >= 500 run at once (memory);
+# Workers default to MACJOB_CORES (Mac compute jobs), else 6; jobs start only while their memory estimates fit memBudget;
 # driver.log gives the peak memory of each job (sampled every 5 s on Windows, else 2 s; a lower bound).
 if(sys.nframe() == 0){
   args <- commandArgs(TRUE)
@@ -128,14 +128,17 @@ if(sys.nframe() == 0){
                  capture.output(sessionInfo()) }, libpath = c(lib, .libPaths())), ""), file = file.path(out, "sessionInfo.txt"), sep = "\n", append = TRUE)
   reps <- if(pilot) 1 else 1:nRep
   cfg <- if(pilot) subset(configs, d %in% c(5, 50)) else configs
-  # jobs with d >= 500 first (at most maxJobs500 at once, so they would otherwise form a long tail); then replicates in
+  # jobs with d >= 500 first, largest memory first (only one flow at d = 500 fits the budget at once, so they would
+  # otherwise form a long tail); then replicates in
   # blocks of 5 (for d >= 50 only blocks 1 and 2), so that early results cover all configurations; fast groups first
   jobs <- expand.grid(group = names(groups), scenario = scenarios, cfg = seq_len(nrow(cfg)), rep = reps, stringsAsFactors = FALSE)
   jobs <- jobs[!(jobs$group == "vine" & cfg$d[jobs$cfg] > vineMaxD) & !(cfg$d[jobs$cfg] >= 50 & jobs$rep > nRepLarge), ]
   jobs$block <- (jobs$rep - 1) %/% 5
-  jobs <- jobs[order(cfg$d[jobs$cfg] < 500, jobs$block, match(jobs$group, names(groups)), cfg$d[jobs$cfg], jobs$cfg, jobs$scenario, jobs$rep), ]
+  jobs <- jobs[order(cfg$d[jobs$cfg] < 500, -memEst(cfg$d[jobs$cfg], jobs$group) * (cfg$d[jobs$cfg] >= 500), jobs$block, match(jobs$group, names(groups)), cfg$d[jobs$cfg], jobs$cfg, jobs$scenario, jobs$rep), ]
   jobs$shape <- cfg$shape[jobs$cfg]; jobs$d <- cfg$d[jobs$cfg]
   jobs$id <- jobId(jobs$shape, jobs$d, jobs$scenario, jobs$rep, jobs$group)
+  jobs$mem <- memEst(jobs$d, jobs$group)
+  stopifnot(max(jobs$mem) <= memBudget) # otherwise the driver would wait forever
   jobs$tries <- 0
   nTotal <- nrow(jobs)
   resultFile <- function(id) file.path(out, "raw", paste0(id, ".rds"))
@@ -163,10 +166,11 @@ if(sys.nframe() == 0){
       load <- if(length(running) == 0) 0 else cpuLoad()
       if(!length(load) || is.na(load)){ load <- 0; logf("CPU load not readable, starting jobs without the load check") }
       if(load >= 80) break
-      if(jobs$d[next_] >= 500 && sum(vapply(running, function(r) r$job$d >= 500, NA)) >= maxJobs500){ # memory: start a smaller job instead, or wait
-        k <- which(jobs$d[next_:nrow(jobs)] < 500)[1]
+      free <- memBudget - sum(vapply(running, function(r) r$job$mem, 0))
+      if(jobs$mem[next_] > free){ # memory: start a job that fits instead, or wait
+        k <- which(jobs$mem[next_:nrow(jobs)] <= free)[1]
         if(is.na(k)) break
-        k <- next_ + k - 1; jobs[c(next_, k), ] <- jobs[c(k, next_), ] }
+        k <- next_ + k - 1; jobs[next_:k, ] <- jobs[c(k, next_:(k - 1)), ] } # move it forward, keeping the order of the rest
       lastStart <- Sys.time()
       j <- jobs[next_, ]; next_ <- next_ + 1
       p <- callr::r_bg(runJob, args = list(j$shape, j$d, j$scenario, j$rep, j$group, here, normalizePath(file.path(out, "ckpt", j$id), mustWork = FALSE),

@@ -10,7 +10,10 @@ vineMaxD <- 50     # vine: d <= 50 only (pilot: no fit within 1 h at d = 50 with
 vineMaxN <- 1e3    # vine: fitted on at most this many draws (evenly thinned) for d >= 50
 nRep <- 20
 nRepLarge <- 10    # replicates for d >= 50 (compute time; decided 22 Dec 2026)
-maxJobs500 <- 2    # at most this many jobs with d >= 500 at once (about 7 GB memory each)
+memBudget <- 38    # GB for all running jobs (Mac reservation 40 GB); jobs start only while their estimates below fit
+# peak memory per job in GB, from the main run (23 Dec 2026): flow at d = 500 up to 24.5, other groups at d = 500 up to
+# 9.3, reject and mixture at d = 50 and 100 up to 6.2, all others up to 2.4
+memEst <- function(d, group) ifelse(d >= 500, ifelse(group == "flow", 25, 10), ifelse(d >= 50 & group %in% c("reject", "mixture"), 6.5, 3))
 nTruth <- 1e6      # draws of p for the true update (importance sampling, in chunks of 1e5)
 
 configs <- do.call(rbind, lapply(shapes, function(sh){

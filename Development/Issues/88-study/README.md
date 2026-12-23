@@ -46,4 +46,4 @@ old computer, compare with `mactest-compare.R`, then start `run.R`. The results 
   a killed runner are stopped at the next start (`jobs.pids`).
 - `hourly.txt`: jobs done / total, failures, rate and ETA, once per hour; `progress.txt`: jobs done per configuration and scenario;
   `driver.log`: every job, with its peak memory (sampled every 5 s on Windows, else 2 s; a lower bound).
-- At most `maxJobs500` (2) jobs with d >= 500 run at once (about 7 GB each); they are queued first.
+- Jobs start only while the sum of their memory estimates (`memEst()`, from measured peaks: flow at d = 500 up to 24.5 GB, estimate 25) stays within `memBudget` (38 GB); otherwise the next job that fits starts. Jobs with d >= 500 are queued first, largest first, so flows at d = 500 run one after another from the start.
