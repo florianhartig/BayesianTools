@@ -120,7 +120,7 @@ DREAMzs <- function(bayesianSetup,
     if(is.matrix(settings$Z)) Z <- settings$Z
     
   }else{
-    X <- bayesianSetup$X
+    X <- matrix(bayesianSetup$X, ncol = setup$numPars) # a single internal chain is stored as a column
     Z <- bayesianSetup$Z
     if(is.vector(Z)) Z = as.matrix(Z)
   }

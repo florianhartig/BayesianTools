@@ -37,3 +37,15 @@ test_that("a state copied with gamma = 1 is exact, without rounding error (#357)
   expect_false(all(x + (z - x) == z))
   expect_identical(BayesianTools:::exactCopy(x + (z - x), x, z, x), z)
 })
+
+context("DEzs, DREAMzs: continuing a run")
+
+test_that("DEzs and DREAMzs runs with a single internal chain can be continued", {
+  bs <- createBayesianSetup(llMatrix, lower = rep(-10, 3), upper = rep(10, 3))
+  for(sampler in c("DEzs", "DREAMzs")){
+    set.seed(1)
+    out <- runMCMC(bs, sampler, list(iterations = 300, startValue = 1, message = FALSE))
+    n <- nrow(getSample(out, start = 1))
+    expect_equal(dim(getSample(runMCMC(out), start = 1)), c(2 * n, 3))
+  }
+})
