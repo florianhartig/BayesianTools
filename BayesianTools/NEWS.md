@@ -16,6 +16,10 @@ Progress bar (#324)
 
 - The MCMC samplers show a progress bar with estimated remaining time, smcSampler() one over the temperature (0 to 1); logs of non-interactive runs (e.g. Rscript) no longer contain carriage returns.
 
+Checkpoint file for long runs (#284)
+
+- runMCMC() has a new argument checkpoint, the name of a file to which all likelihood evaluations are written during the run (default NULL: no file). After a crash, running the same script again resumes the run where it stopped, with the same result as an uninterrupted run, for all samplers including SMC.
+
 createPriorDensity(): more flexible density, no tmvtnorm (#88, #340)
 
 - New options transform = TRUE (log / logit scale for bounded parameters, for skewed posteriors near a bound) and method = "mixture" (normal mixture chosen by BIC, for multimodal or curved posteriors with up to about 20 parameters); ?createPriorDensity compares three ways of recursive updating. Bounds with almost no mass of the fitted density gave an endless loop in the sampler; now an error.

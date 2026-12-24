@@ -18,6 +18,8 @@
 #' posterior$density(rbind(c(0, 0), c(1, 6)), returnAll = TRUE)
 #' @export
 createPosterior <- function(prior, likelihood){
+  force(prior) # otherwise the object keeps the environment of the caller, e.g. the log of a checkpoint file (#284)
+  force(likelihood)
 
   posterior <- function(x, returnAll = F){
     

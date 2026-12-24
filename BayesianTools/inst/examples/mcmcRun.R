@@ -23,3 +23,10 @@ correlationPlot(out)
 
 ## The sample as a coda object, for the functions of the coda package
 codaObject <- getSample(out, coda = TRUE)
+
+## Long runs: save all likelihood evaluations to a file. After a crash, run the
+## same script again; the run then continues where it stopped
+checkpointFile <- tempfile() # in a real analysis a permanent file, e.g. "run1.ckpt"
+settings <- list(iterations = 500)
+out <- runMCMC(bayesianSetup, settings = settings, checkpoint = checkpointFile)
+out <- runMCMC(bayesianSetup, settings = settings, checkpoint = checkpointFile) # reads the file
