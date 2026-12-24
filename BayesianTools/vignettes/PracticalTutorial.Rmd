@@ -199,7 +199,8 @@ setup <- fixParameters(fullSetup, which = 7:11)
 `fixParameters()` keeps parameters 7 to 11, the turnover time of the roots (tauR), the fraction of NPP allocated to aboveground vegetation (Av) and the three initial states, at their default values and calibrates only the others. Process models often have more parameters than the data can constrain; fixing the less influential ones, chosen e.g. by a sensitivity analysis, makes the calibration faster and better identified.
 
 ```{r, results = "hide"}
-out <- runMCMC(setup, settings = list(iterations = 30000, nrChains = 3))
+set.seed(1)
+out <- runMCMC(setup, settings = list(iterations = 15000, nrChains = 3))
 ```
 
 ```{r}
