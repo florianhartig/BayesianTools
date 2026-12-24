@@ -110,6 +110,7 @@ test_that("changed settings, likelihood or a foreign file stop, and the file is 
   expect_error(run(bs, "DEzs", settings, checkpoint = file), "not a checkpoint file")
   expect_identical(readLines(file), "some text")
   expect_error(run(bs, "DEzs", settings, checkpoint = TRUE), "file name")
+  expect_error(run(bs, "DEzs", settings, checkpoint = tempdir()), "file name")
   expect_error(run(bs, "DEzs", settings, checkpoint = file.path(tempdir(), "missing", "file")), "does not exist")
   unlink(file)
 })
