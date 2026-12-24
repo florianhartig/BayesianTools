@@ -208,6 +208,11 @@ test_that("createBayesianSetup warns about ignored bounds and parallel settings;
   expect_identical(parallel::getDefaultCluster(), cl)
 })
 
+test_that("a number of cores in the settings of DEzs() needs a parallel BayesianSetup", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  expect_error(DEzs(bs, list(parallel = 2)), "Set parallel in createBayesianSetup")
+})
+
 test_that("parallel = \"external\": single parameter vectors work for matrix and vector likelihoods (#181)", {
   f <- function(p) sum(dnorm(p, log = TRUE))
   setup <- function(ll) createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5), parallel = "external")
