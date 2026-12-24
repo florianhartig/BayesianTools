@@ -4,6 +4,13 @@
 using namespace Rcpp;
 
 
+// added to R_init_BayesianTools() by Rcpp: .Call() needs the registered R objects, not character strings (NOTE of the CRAN checks with R-devel)
+// [[Rcpp::init]]
+void forceSymbols(DllInfo *dll){
+  R_forceSymbols(dll, TRUE);
+}
+
+
 //' Internal C++ implementation of the VSEM model
 //' @description Internal C++ implementation used by \code{\link{VSEM}}; call \code{VSEM()} instead.
 //' @param par parameter vector
