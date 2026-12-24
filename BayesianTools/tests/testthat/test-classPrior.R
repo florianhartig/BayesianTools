@@ -272,3 +272,32 @@ test_that("createPriorDensity(): fixed parameters, bounds without mass and discr
   expect_error(createPriorDensity(matrix(rnorm(2000), ncol = 2), lower = c(9, 9), upper = c(10, 10)), "less than 1e-6")
   expect_true(is.finite(createPriorDensity(matrix(sample(c(0, 1), 2000, TRUE)), method = "mixture")$density(0.5)))
 })
+
+test_that("createPriorDensity(): many draws are fast and equal single draws with the same seed (#88)", {
+  set.seed(1)
+  x <- matrix(rnorm(600), ncol = 3)
+  p <- createPriorDensity(x, lower = c(0, 0, -1), upper = c(2, Inf, 2))
+  set.seed(2)
+  many <- p$sampler(200)
+  set.seed(2)
+  expect_equal(many, t(replicate(200, p$sampler())), tolerance = 1e-10)
+  expect_equal(dim(p$sampler(1)), c(1, 3))
+  expect_equal(dim(p$sampler(2.5)), c(2, 3)) # rounded down, as before
+  expect_equal(dim(createPriorDensity(x[, 1, drop = FALSE], transform = TRUE, lower = -10)$sampler(5)), c(5, 1))
+  # user samplers that ignore n are still called once per draw
+  expect_equal(dim(createPrior(sampler = function(n = 1) c(1, 2))$sampler(4)), c(4, 2))
+  skip_on_cran()
+  expect_lt(system.time(p$sampler(1e5))[["elapsed"]], 15) # took 30 to 50 s with one sampler call per draw
+})
+
+test_that("createPriorDensity(): the warning about a slow rejection sampler is given once, at creation (#88)", {
+  set.seed(1)
+  x <- matrix(rnorm(400), ncol = 2)
+  expect_warning(p <- createPriorDensity(x, lower = c(2, 1), upper = c(4, 4)), "rejection sampler is slow")
+  expect_silent(p$sampler(5))
+})
+
+test_that("createTruncatedNormalPrior(): best is finite with infinite bounds (#88)", {
+  expect_equal(createTruncatedNormalPrior(c(0, 1, 0), 1, c(-Inf, 2, -1), c(Inf, Inf, 3))$best, c(0, 2, 1))
+  expect_equal(createTruncatedNormalPrior(1, 1, c(-Inf, -Inf), c(Inf, 0))$best, c(1, 0))
+})

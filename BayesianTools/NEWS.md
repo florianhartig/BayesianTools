@@ -38,6 +38,7 @@ Bugfixes
 - Metropolis, AM, DR, DRAM with infinite prior bounds (e.g. the default of createPriorDensity()): the start proposal had an infinite standard deviation, so with optimize = FALSE the chain did not move (AM and DRAM until adaptation), and with one parameter the run stopped; one parameter without two finite bounds also printed an optim error (#349).
 - Metropolis, AM, DR, DRAM with optimize = TRUE and the posterior mode on a prior bound: the numerical Hessian was evaluated outside the prior, giving a near-zero proposal covariance, so the chain did not move; the start covariance is now kept (#349).
 - Various smaller bug fixes, e.g. Twalk() with partial settings stopped with an error (#350); details in PR #353.
+- createPriorDensity(): many draws from the prior are much faster (same draws for a given seed), and the warning about a slow sampler is given only once; createTruncatedNormalPrior(): best is finite with infinite bounds (#88).
 
 Discrete parameters (#206, #339)
 

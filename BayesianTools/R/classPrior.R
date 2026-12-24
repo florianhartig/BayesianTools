@@ -139,6 +139,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       if(is.null(n)) out = sampler()
       else{
         if (smcFallback) out = smcDraw(n)
+        else if (isTRUE(attr(sampler, "vectorised"))) out = matrix(sampler(floor(n)), nrow = floor(n), ncol = npar) # set by createPriorDensity(); user samplers may ignore n
         else if (npar == 1) out = matrix(replicate(n, sampler()))
         else if (npar >1) out = t(replicate(n, sampler(), simplify = T))
         else stop("sampler provided doesn't work")
@@ -210,7 +211,7 @@ createUniformPrior<- function(lower, upper, best = NULL){
 #' @param sd standard deviation of the normal distribution before truncation
 #' @param lower vector of lower prior range for all parameters
 #' @param upper vector of upper prior range for all parameters
-#' @return An object of class prior, see \code{\link{createPrior}}. Its best values are (lower + upper) / 2 (NaN or infinite if a bound is infinite), not mean.
+#' @return An object of class prior, see \code{\link{createPrior}}. Its best values are (lower + upper) / 2, or mean (within the bounds) where a bound is infinite.
 #' @details Arguments of length 1 are recycled to the number of parameters.
 #' 
 #' \figure{priorTruncatedNormal.png}{Density of a normal distribution with mean = 0 and sd = 1 (dashed) and of the truncated normal prior with the same mean and sd and lower = -1, upper = 2 (solid). The prior is zero outside the limits and scaled up between them, so that it integrates to one.}
@@ -232,7 +233,7 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
   sampler <- function(){
     msm::rtnorm(n = len, mean = mean, sd = sd, lower = lower, upper = upper)
   }
-  out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper)
+  out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper, best = defaultBest(lower, upper, mean))
   out$subset <- function(i) createTruncatedNormalPrior(rep(mean, length.out = len)[i], rep(sd, length.out = len)[i], lower[i], upper[i])
   return(out)
 }
@@ -286,6 +287,13 @@ getPriorLength <- function(...){
   return(len)
 }
 
+# (lower + upper) / 2, or the mean (within the bounds) where this is not finite, which gave NaN or Inf
+defaultBest <- function(lower, upper, mean){
+  best = (lower + upper) / 2
+  best[!is.finite(best)] = pmin(pmax(mean, lower), upper)[!is.finite(best)]
+  return(best)
+}
+
 
 #' Create a prior from a posterior sample by fitting a density
 #'
@@ -311,7 +319,7 @@ getPriorLength <- function(...){
 #'
 #' \strong{Shrinkage.} With shrink = TRUE, the covariances (not the variances) are multiplied by 1 - lambda, where lambda is estimated from the sample as in Schaefer & Strimmer (2005). For samples much larger than the number of parameters, lambda is small for correlated parameters, but with many parameters the density can still change noticeably; for independent parameters, lambda is large (close to 1 for ten or more parameters). When the sample is not much larger than the number of parameters, the sample covariance is nearly singular and the shrunk covariance gives a much better density. In simulations, shrinkage was at most slightly worse than the sample covariance. For "mixture", shrinkage applies only to the one-component fit.
 #'
-#' \strong{Normalisation and sampler.} The density is normalised on the box between lower and upper. For normal components, the normalising constant is calculated once when the prior is created (with \code{\link[mvtnorm]{pmvnorm}}, which takes seconds for some tens of bounded parameters and allows at most 1000 parameters with finite bounds near the sample; bounds far from the sample, where the normal has less than 10^-12 mass outside, need no calculation). With transform = TRUE, no truncation is needed. The sampler draws from the normal or mixture and rejects draws outside the bounds; it warns if less than 1% of the fitted density lies between the bounds, and the function stops if less than 10^-6 does. Lower must be smaller than upper for all parameters. The mixture is not suited for discrete parameters: fits in which a component collapses onto single values are discarded.
+#' \strong{Normalisation and sampler.} The density is normalised on the box between lower and upper. For normal components, the normalising constant is calculated once when the prior is created (with \code{\link[mvtnorm]{pmvnorm}}, which takes seconds for some tens of bounded parameters and allows at most 1000 parameters with finite bounds near the sample; bounds far from the sample, where the normal has less than 10^-12 mass outside, need no calculation). With transform = TRUE, no truncation is needed. The sampler draws from the normal or mixture and rejects draws outside the bounds; createPriorDensity() warns if less than 1% of the fitted density lies between the bounds, and stops if less than 10^-6 does. Lower must be smaller than upper for all parameters. The mixture is not suited for discrete parameters: fits in which a component collapses onto single values are discarded.
 #'
 #' \strong{Recursive updating.} Reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method. For updating a posterior with new data, consider these alternatives, which need no density estimate of the old posterior:
 #'
@@ -342,10 +350,7 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
   if(is.null(lower)) lower = rep(-Inf, length = length(mean))
   if(is.null(upper)) upper = rep(Inf, length = length(mean))
   if(any(lower >= upper)) stop("createPriorDensity: lower must be smaller than upper for all parameters") # as tmvtnorm, which stopped for lower == upper
-  if(is.null(best)){ # the mean (within the bounds) where (lower + upper) / 2 is not finite, which gave NaN
-    best = (lower + upper) / 2
-    best[!is.finite(best)] = pmin(pmax(mean, lower), upper)[!is.finite(best)]
-  }
+  if(is.null(best)) best = defaultBest(lower, upper, mean)
 
   if(transform){
     tr = boundTransform(lower, upper)
@@ -366,13 +371,13 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
     sampler = fit$sampler
   }
 
-  out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper, best = best)
+  out <- createPrior(density = density, sampler = structure(sampler, vectorised = TRUE), lower = lower, upper = upper, best = best)
   return(out)
 }
 
 # Fits a normal (one component) or a normal mixture to the sample x and returns its log density and sampler, truncated to lower / upper.
 # For one component without shrinkage, density and sampler give the same values and use the same random numbers as tmvtnorm::dtmvnorm(log = TRUE) and
-# tmvtnorm::rtmvnorm(algorithm = "rejection") with tmvtnorm 1.7, except that the normalising constant is calculated once (#340).
+# tmvtnorm::rtmvnorm(n = 1, algorithm = "rejection") with tmvtnorm 1.7, except that the normalising constant is calculated once (#340).
 fitSampleDensity <- function(x, method, eps, scaling, shrink, components, lower, upper){
   n = nrow(x); nPars = ncol(x)
   normalFit <- function(){
@@ -401,23 +406,22 @@ fitSampleDensity <- function(x, method, eps, scaling, shrink, components, lower,
     if(any(!is.finite(par)) || any(par < lower | par > upper)) return(-Inf)
     logMixture(matrix(par, nrow = 1), fit) - logZ
   }
-  sampler = function(n = 1){ # rejection sampling as in tmvtnorm::rtmvnorm(algorithm = "rejection")
-    if (alpha <= 0.01) warning(sprintf("createPriorDensity: only a fraction %s of the fitted density lies between lower and upper, so the rejection sampler is slow; consider transform = TRUE", signif(alpha, 3)))
-    Y = matrix(NA, n, nPars); numSamples = n; numAccepted = 0
-    while(numSamples > 0){
-      nproposals = ifelse(numSamples / alpha > 1e6, numSamples, ceiling(max(numSamples / alpha, 10)))
+  if (alpha <= 0.01) warning(sprintf("createPriorDensity: only a fraction %s of the fitted density lies between lower and upper, so the rejection sampler is slow; consider transform = TRUE", signif(alpha, 3)))
+  blockSize = ceiling(max(1 / alpha, 10))
+  sampler = function(n = 1){ # rejection sampling; each draw is the first accepted proposal of a block, so that n draws equal n single draws
+    Y = matrix(NA, n, nPars); numAccepted = 0
+    while(numAccepted < n){
+      nproposals = blockSize * min(n - numAccepted, max(1, 1e6 %/% (blockSize * nPars))) # at most about 1e6 values at once
       if(length(fit$w) == 1) X = mvtnorm::rmvnorm(nproposals, mean = fit$mean[[1]], sigma = fit$sigma[[1]])
       else {
         k = sample.int(length(fit$w), nproposals, replace = TRUE, prob = fit$w)
         X = matrix(NA, nproposals, nPars)
         for(j in unique(k)) X[k == j, ] = mvtnorm::rmvnorm(sum(k == j), mean = fit$mean[[j]], sigma = fit$sigma[[j]])
       }
-      ind = rowSums(X < rep(lower, each = nproposals) | X > rep(upper, each = nproposals)) == 0
-      if(sum(ind) == 0) next
-      numNeeded = min(sum(ind), numSamples)
-      Y[(numAccepted + 1):(numAccepted + numNeeded), ] = X[which(ind)[1:numNeeded], ]
-      numAccepted = numAccepted + sum(ind)
-      numSamples = numSamples - sum(ind)
+      ind = which(rowSums(X < rep(lower, each = nproposals) | X > rep(upper, each = nproposals)) == 0)
+      ind = ind[!duplicated((ind - 1) %/% blockSize)]
+      Y[numAccepted + seq_along(ind), ] = X[ind, ]
+      numAccepted = numAccepted + length(ind)
     }
     if (n == 1) Y = as.vector(Y)
     return(Y)

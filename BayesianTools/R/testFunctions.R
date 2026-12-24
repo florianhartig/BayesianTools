@@ -40,12 +40,7 @@ generateTestDensityMultiNormal <- function(mean = c(0,0,0), sigma = "strongcorre
     stop("TestError")
   }
   
-  if (identical(sigma, "strongcorrelation")){  # identical() so that a matrix can be given (#341)
-    m <- c(0.2, 0.3, 0.3503)
-    sigma = emulator::corr.matrix(cbind(m),scales=1)    
-  }else if (identical(sigma, "no correlation")){
-    sigma = diag(rep(1,3))
-  }
+  sigma = testSigma(sigma)
   if (sample == F){
     out <- function(x) mvtnorm::dmvnorm(x, mean = mean, sigma = sigma, log=T)
     return(out)
@@ -99,14 +94,14 @@ testDensityNormal <- function(x, sum = T){
 #' @rdname testDensities
 #' @export
 testDensityMultiNormal <- function(x, sigma = "strongcorrelation"){
-  if (identical(sigma, "strongcorrelation")){
-    m <- c(0.2, 0.3, 0.3503)
-    sigma = emulator::corr.matrix(cbind(m),scales=1)    
-  }else if (identical(sigma, "no correlation")){
-    sigma = diag(rep(1,3))
-  }
-  return(mvtnorm::dmvnorm(x, mean = c(0,0,0), sigma = sigma, log=T))
+  return(mvtnorm::dmvnorm(x, mean = c(0,0,0), sigma = testSigma(sigma), log=T))
+}
 
+# covariance matrix of the multivariate normal test densities; sigma can also be a matrix (#341)
+testSigma <- function(sigma){
+  if (identical(sigma, "strongcorrelation")) emulator::corr.matrix(cbind(c(0.2, 0.3, 0.3503)), scales = 1)
+  else if (identical(sigma, "no correlation")) diag(3)
+  else sigma
 }
 
 
