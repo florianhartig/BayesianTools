@@ -83,3 +83,11 @@ test_that("DREAM and DREAMzs with DEpairs = 1 take the difference of each parame
     expect_gt(length(unique(getSample(out, start = 1)[, 1])), 300)
   }
 })
+
+test_that("DREAM and DREAMzs: settings that must be positive whole numbers are checked", {
+  bad <- list(DEpairs = 0, DEpairs = 1.5, nCR = 0, updateInterval = 0, updateInterval = NA)
+  for(sampler in c("DREAM", "DREAMzs")) for(i in seq_along(bad)){
+    expect_error(runMCMC(setup, sampler, c(list(iterations = 60, message = FALSE), bad[i])), paste(names(bad)[i], "must be a positive whole number"))
+  }
+  expect_error(runMCMC(setup, "DREAMzs", list(iterations = 60, ZupdateFrequency = 0, message = FALSE)), "ZupdateFrequency must be a positive number")
+})
