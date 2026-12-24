@@ -207,3 +207,30 @@ test_that("createBayesianSetup warns about ignored bounds and parallel settings;
   stopParallel(bs)
   expect_identical(parallel::getDefaultCluster(), cl)
 })
+
+test_that("parallel = \"external\": single parameter vectors work for matrix and vector likelihoods (#181)", {
+  f <- function(p) sum(dnorm(p, log = TRUE))
+  setup <- function(ll) createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5), parallel = "external")
+  x <- c(a = 0.2, b = -0.4)
+  # only a matrix; matrix with names; both cases; both cases, but matrices fail (e.g. stopped cluster)
+  for (ll in list(function(x) apply(x, 1, f), function(x) apply(x[, c("a", "b"), drop = FALSE], 1, f),
+                  function(x) if (is.matrix(x)) apply(x, 1, f) else f(x),
+                  function(x) if (is.matrix(x)) stop("no cluster") else f(x)))
+    expect_equal(setup(ll)$likelihood$density(x), f(x))
+  # an error is still caught, and the message shows the error for the matrix
+  fE <- function(p) stop("model failed")
+  for (llE in list(function(x) apply(x, 1, fE), function(x) apply(as.matrix(x), 1, function(p) if (length(p) == 2) fE() else f(p)))) {
+    expect_message(d <- setup(llE)$likelihood$density(x), "model failed")
+    expect_equal(d, -Inf)
+  }
+  # same chains and DIC as the serial likelihood, for one and two parameters
+  for (d in 1:2) for (s in c("Metropolis", "DE")) {
+    res <- lapply(list(FALSE, "external"), function(p) {
+      bs <- createBayesianSetup(if (isFALSE(p)) f else function(x) apply(x, 1, f), lower = rep(-5, d), upper = rep(5, d), parallel = p)
+      set.seed(1)
+      out <- runMCMC(bs, s, list(iterations = 300, message = FALSE))
+      list(getSample(out), DIC(out)$DIC)
+    })
+    expect_equal(res[[2]], res[[1]])
+  }
+})

@@ -6,11 +6,11 @@
 #' @param names parameter names (optional)
 #' @inheritParams createBayesianSetup
 #' @param parallelOptions list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (see \code{\link{createBayesianSetup}}). Elements that are not given keep their defaults (all attached packages, all objects of the global environment, no DLLs); this also holds for parallelOptions = NULL, the default here.
-#' @param parallel parallelization option, as in \code{\link{createBayesianSetup}}: FALSE, TRUE or "auto", a number of workers, or "external". With "external" and sum = FALSE, the likelihood must return a matrix with one row per observation and one column per parameter vector, as the other options do (see \code{\link{WAIC}}).
+#' @param parallel parallelization option, as in \code{\link{createBayesianSetup}}: FALSE, TRUE or "auto", a number of workers, or "external". With "external", the likelihood receives a matrix with one parameter vector per row and returns one value per row; with sum = FALSE, the likelihood must return a matrix with one row per observation and one column per parameter vector, as the other options do (see \code{\link{WAIC}}).
 #' 
 #' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
 #' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum), parNames and parallel (the parallel setting; TRUE for a cluster).
-#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
+#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
 #' @family BayesianSetup
 #' @example /inst/examples/createLikelihoodHelp.R
 #' @export
@@ -22,10 +22,20 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
   
   multiValueError <- function(returned) stop("The likelihood must return a single value (the summed log-likelihood) per parameter vector, but returned ", returned, ". If point-wise values are needed (e.g. for WAIC), give the likelihood an argument sum = TRUE and return point-wise values only for sum = FALSE (see ?WAIC).", call. = FALSE)
   
+  # fixes #181 (likelihoods for "external" that only take a matrix): a vector is passed as a matrix with one row;
+  # if this fails, as a vector (e.g. the cluster used for matrices was stopped after the run)
+  likelihoodVector <- if (!identical(parallel, "external")) likelihood else function(x, ...){
+    tryCatch(likelihood(t(x), ...), error = function(cond){
+      y <- tryCatch(likelihood(x, ...), error = function(e) stop(cond))
+      if (length(y) > 1 && !isFALSE(list(...)$sum)) stop(cond) # e.g. as.matrix(x) of a vector: one value per parameter
+      y
+    })
+  }
+
   catchingLikelihood <- function(x, ...){
     out <- tryCatch(
     {
-      y = likelihood(x, ...)
+      y = likelihoodVector(x, ...)
       if (any(y == Inf | is.nan(y) | is.na(y) | !is.numeric(y))){
         message("BayesianTools warning: positive Inf or NA / nan values, or non-numeric values occurred in the likelihood. Setting likelihood to -Inf.\n Original value was ", paste(y, collapse = ", "), " for parameters ", paste(x, collapse = ", "))
         y[is.infinite(y) | is.nan(y) | is.na(y) | !is.numeric(y)] = -Inf
