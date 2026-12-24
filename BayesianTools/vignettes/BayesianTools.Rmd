@@ -336,9 +336,9 @@ knitr::kable(data.frame(
 
 No sampler is best for all posteriors. The comparison below runs each sampler with its default settings on three 3-dimensional test posteriors: a normal distribution without correlations, one with correlations of 0.9 between all parameters (correlated parameters are a typical difficulty in the calibration of process models), and a bimodal distribution with two equally probable modes (figure).
 
-The results (table) show two typical patterns. The Metropolis samplers are efficient for the normal posteriors, because by default they start from the optimum and adapt their proposal to the shape of the posterior there, but for the bimodal posterior, the non-adaptive Metropolis and DR stay mostly in one mode, and AM and DRAM switch between the modes only occasionally. Samplers that work with a population of chains or particles can find both modes more reliably; here, DE, DREAM and the SMC had the smallest errors, while DEzs and DREAMzs were not better than AM and DRAM. The SMC with 1000 particles, however, used several times more posterior evaluations than the 6000 of the MCMC runs, so its small errors are not directly comparable.
+The results (table) show two typical patterns. The Metropolis samplers are efficient for the normal posteriors, because by default they start from the optimum and adapt their proposal to the shape of the posterior there, but for the bimodal posterior, the non-adaptive Metropolis and DR switch between the modes only rarely and have the lowest effective sample sizes. AM and DRAM switch more often, because they adapt their proposal to the samples from both modes. Samplers that work with a population of chains or particles can also find both modes; here, DE had the highest effective sample size, and DE, DREAM and the SMC had small errors, similar to AM, while DREAMzs and the t-walk had the largest errors. The SMC with 1000 particles, however, used several times more posterior evaluations than the 6000 of the MCMC runs, so its small errors are not directly comparable.
 
-The comparison uses one random seed and short runs, so the exact numbers will change between runs.
+The comparison uses one random seed and short runs, so the exact numbers would change with another seed. To keep the build time of this vignette short, the table shows a stored result of the code below.
 
 ```{r, echo = FALSE, fig.width = 7, fig.height = 2.6, fig.cap = "The three test posteriors of the comparison: true marginal density of the first two of their three parameters (darker colors and contour lines: higher density)."}
 g <- seq(-5, 5, length.out = 151)
@@ -356,15 +356,20 @@ par(oldpar)
 
 For each posterior and sampler, the table shows the smallest effective sample size (ESS) of the three parameters, i.e. the number of independent samples that the correlated samples of a run are worth, and the largest error of the estimated posterior means (all true means are 0; the posterior standard deviations are 1 for the normal posteriors and 2.24 for the bimodal one). The ESS is not computed for the SMC, whose particles result from resampling. The ESS of a run that stays in one mode is misleading, because it measures only the mixing within that mode.
 
-```{r, fold = "Code of the comparison"}
+```{r comparison-posteriors, include = FALSE}
 sigma <- matrix(0.9, nrow = 3, ncol = 3)
 diag(sigma) <- 1
 posteriors <- list(
   uncorrelated = generateTestDensityMultiNormal(sigma = "no correlation"),
   correlated = generateTestDensityMultiNormal(sigma = sigma),
   bimodal = function(par) log(0.5 * exp(-sum((par - 2)^2) / 2) + 0.5 * exp(-sum((par + 2)^2) / 2)))
+```
+
+```{r comparison, fold = "Code of the comparison", eval = FALSE}
+<<comparison-posteriors>>
 
 samplers <- c("Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk", "SMC")
+set.seed(123)
 compare <- do.call(cbind, lapply(posteriors, function(ll){
   bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
   t(sapply(samplers, function(sampler){
@@ -376,6 +381,11 @@ compare <- do.call(cbind, lapply(posteriors, function(ll){
   }))
 }))
 colnames(compare) <- paste(rep(names(posteriors), each = 2), c("ESS", "error"))
+```
+
+```{r, echo = FALSE}
+# stored result of the chunk above, which takes too long to run here (made by Development/samplerComparison.R)
+compare <- read.csv("samplerComparison.csv", row.names = 1, check.names = FALSE)
 knitr::kable(compare, caption = "Samplers with default settings on three 3-d test posteriors: smallest effective sample size (ESS) and largest absolute error of the posterior means. Runs of 6000 iterations (SMC: 1000 particles), after the default burn-in.")
 ```
 
