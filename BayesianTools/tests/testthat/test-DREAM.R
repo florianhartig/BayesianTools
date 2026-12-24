@@ -61,3 +61,25 @@ test_that("DEzs with zUpdateFrequency > 1 runs (#299) and has no unused eps sett
   expect_false(anyNA(out$Z))
   expect_null(applySettingsDefault(list(), "DEzs")$eps)
 })
+
+# every proposal is accepted; no bounds, as the population of a flat density grows quickly
+flat <- function(d) createBayesianSetup(function(p) 0, prior = createPrior(density = function(p) 0, sampler = function(n = 1) matrix(rnorm(n * d), n, d)))
+
+test_that("DREAM uses every chain in only one difference pair (#352)", {
+  for(chains in 4:5){
+    set.seed(1)
+    out <- runMCMC(flat(1), "DREAM", list(iterations = 400, adaptation = 0, startValue = matrix(rnorm(chains)), message = FALSE))
+    expect_equal(sum(sapply(out$chain, function(ch) sum(diff(ch[, 1]) == 0))), 0) # overlapping pairs could cancel to a zero jump
+  }
+})
+
+test_that("DREAM and DREAMzs with DEpairs = 1 take the difference of each parameter (#352)", {
+  start <- cbind(rnorm(20), 3) # no difference in the second parameter
+  for(sampler in c("DREAM", "DREAMzs")){
+    s <- list(iterations = 400, DEpairs = 1, nCR = 1, adaptation = 0, startValue = start[1:4, ], message = FALSE)
+    if(sampler == "DREAMzs") s <- c(s, list(Z = start, pSnooker = 0))
+    out <- runMCMC(flat(2), sampler, s)
+    expect_true(all(getSample(out, start = 1)[, 2] == 3))
+    expect_gt(length(unique(getSample(out, start = 1)[, 1])), 300)
+  }
+})

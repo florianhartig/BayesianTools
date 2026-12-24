@@ -60,7 +60,10 @@ cases <- list(
   DEzs_discrete   = list("DEzs", list(discrete = 2), "discrete4", 1.5e5),
   DEzs_discreteBlockParallelExt = list("DEzs", list(discrete = 2, blockUpdate = list("random", groupStart = 100)), "discrete4", 1.5e5, parallel = "external"),
   DREAM_discrete  = list("DREAM", list(discrete = 2), "discrete4", 1.5e5),
-  DREAMzs_discrete = list("DREAMzs", list(discrete = 2), "discrete4", 1.5e5)
+  DREAMzs_discrete = list("DREAMzs", list(discrete = 2), "discrete4", 1.5e5),
+  # added Dec 2026: a single difference pair, wrong jump direction before #352
+  DREAM_pairs1    = list("DREAM", list(DEpairs = 1), "mvn3", 1.5e5),
+  DREAMzs_pairs1  = list("DREAMzs", list(DEpairs = 1), "mvn3", 1.5e5)
 )
 allTargets <- c(allT, "iid6", "conjugate2", "discrete4")
 
