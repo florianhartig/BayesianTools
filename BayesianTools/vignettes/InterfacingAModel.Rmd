@@ -159,12 +159,14 @@ setup <- createBayesianSetup(likelihood, lower = refPars$lower[1:3], upper = ref
 The setup can now be calibrated with `runMCMC()`:
 
 ```{r, results = "hide"}
-out <- runMCMC(setup, settings = list(iterations = 30000, nrChains = 3, message = FALSE)) # message = FALSE: no progress output
+out <- runMCMC(setup, settings = list(iterations = 6000, nrChains = 3, message = FALSE)) # message = FALSE: no progress output
 ```
 
 ```{r}
 summary(out)
 ```
+
+The run is short to keep the example fast; its largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`. For your own calibration, continue the run with `out <- runMCMC(out)` until all psrf values are below 1.1.
 
 The vignette [Worked examples](PracticalTutorial.html) calibrates VSEM with more parameters and checks the fit with posterior predictions.
 
