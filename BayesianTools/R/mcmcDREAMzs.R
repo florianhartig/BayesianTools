@@ -133,7 +133,7 @@ DREAMzs <- function(bayesianSetup,
   FUN = setup$posterior$density
   if(!is.null(settings$gamma)) warning("setting gamma is not used by DREAMzs; use f to scale the jump rate")
   checkPositiveWhole(settings, c("DEpairs", "nCR", "updateInterval"))
-  if(!isTRUE(settings$ZupdateFrequency > 0)) stop("ZupdateFrequency must be a positive number, but is ", settings$ZupdateFrequency)
+  if(!isTRUE(settings$ZupdateFrequency > 0)) stop("ZupdateFrequency must be a positive number")
   
   pCRupdate <- settings$pCRupdate
   nCR <- settings$nCR

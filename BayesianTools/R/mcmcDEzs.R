@@ -154,6 +154,7 @@ DEzs <- function(bayesianSetup,
   iterations <- settings$iterations
   pSnooker <- settings$pSnooker
   zUpdateFrequency <- settings$zUpdateFrequency
+  if(!isTRUE(zUpdateFrequency > 0)) stop("zUpdateFrequency must be a positive number")
   pGamma1 <- settings$pGamma1
   eps.mult <- settings$eps.mult
   eps.add <- settings$eps.add

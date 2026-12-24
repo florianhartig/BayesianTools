@@ -30,7 +30,7 @@ Bugfixes
 - DREAM: two difference pairs of a proposal could share chains and cancel; with the default 4 chains (one or two parameters), 25 % of the proposals did not move. All chains of the pairs are now different, with fewer pairs if there are too few chains. **Results of DREAM with a fixed seed change**; the posterior was and is sampled correctly (#352).
 - DREAM and DREAMzs with DEpairs = 1 (not the default) moved all updated parameters by nearly the same amount instead of each by its own difference; seeded results change (#352).
 - DEzs and DREAMzs: continuing a run with a single internal chain and two or more parameters stopped with an error (#359).
-- DREAM and DREAMzs: DEpairs, nCR and updateInterval that are not positive whole numbers, and ZupdateFrequency = 0, gave unclear errors or were used in part; now a clear error.
+- MCMC samplers: settings that must be positive gave unclear errors when they were 0; now a clear error for thin (all samplers), DEpairs, nCR and updateInterval (DREAM and DREAMzs, only whole numbers), zUpdateFrequency (DEzs) and ZupdateFrequency (DREAMzs).
 - smcSampler(): parameters fixed by lower == upper were moved by the mutation proposals, so that almost all moves were rejected (with "Metropolis": all) and the posterior was too wide; they now stay fixed.
 - WAIC() and plotDiagnostic(plotWAIC = TRUE) gave wrong values for a BayesianSetup with parallel = TRUE or a number of cores (also after fixParameters()) and for a likelihood with a single observation; without a cluster, WAIC() stopped if the likelihood gave an error for a posterior sample (#344).
 - createBayesianSetup() ignored the parallel setting of a likelihood object from createLikelihood(): sampling ran serially, or stopped with an error if parallel = TRUE was requested (#285).
@@ -44,7 +44,7 @@ Bugfixes
 - Metropolis, AM, DR, DRAM with infinite prior bounds (e.g. the default of createPriorDensity()): the start proposal had an infinite standard deviation, so with optimize = FALSE the chain did not move (AM and DRAM until adaptation), and with one parameter the run stopped; one parameter without two finite bounds also printed an optim error (#349).
 - Metropolis, AM, DR, DRAM with optimize = TRUE and the posterior mode on a prior bound: the numerical Hessian was evaluated outside the prior, giving a near-zero proposal covariance, so the chain did not move; the start covariance is now kept (#349).
 - Various smaller bug fixes, e.g. Twalk() with partial settings stopped with an error (#350); details in PR #353.
-- createPriorDensity(): many draws from the prior are much faster (same draws for a given seed), also after fixParameters(), and the warning about a slow sampler is given only once; createTruncatedNormalPrior(): best is finite with infinite bounds (#88).
+- createPriorDensity(): many draws from the prior are much faster (same draws for a given seed), and the warning about a slow sampler is given only once; createTruncatedNormalPrior(): best is finite with infinite bounds (#88).
 
 Discrete parameters (#206, #339)
 

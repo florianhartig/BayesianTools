@@ -71,6 +71,7 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   # Set burnin and thin
   burnin <- settings$burnin
   thin <- settings$thin
+  if(!isTRUE(thin > 0)) stop("thin must be a positive number")
   
   # Set Phop
   Phop <- 1-(Ptrav+Pwalk+Pblow)

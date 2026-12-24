@@ -119,7 +119,7 @@ fixParameters <- function(bayesianSetup, which = names(values), values = NULL){
     sampler <- NULL
     if(isTRUE(pr$userSampler)){
       message("fixParameters: draws for the remaining parameters are taken from the prior sampler with the fixed parameters dropped; this is exact only if fixed and remaining parameters are independent in the prior; otherwise give startValue to the sampler")
-      sampler <- structure(function(n = 1) pr$sampler(n)[, free], vectorised = TRUE)
+      sampler <- function() pr$sampler()[free]
     }
     createPrior(density = function(x) pr$density(expand(x)), sampler = sampler,
                 lower = pr$lower[free], upper = pr$upper[free], best = pr$best[free])
