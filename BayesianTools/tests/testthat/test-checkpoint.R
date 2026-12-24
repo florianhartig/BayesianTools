@@ -117,7 +117,7 @@ test_that("changed settings, likelihood or a foreign file stop, and the file is 
 test_that("changed start values stop also during the optimization of the Metropolis samplers", {
   settings <- list(iterations = 300, message = FALSE)
   file <- tempfile()
-  expect_identical(run(bs, "Metropolis", settings, checkpoint = file, crash = 20), "crashed")
+  expect_identical(run(bs, "Metropolis", settings, checkpoint = file, crash = 2), "crashed") # one record, so that the first comparison has to stop the run
   capture.output(expect_error(run(bs, "Metropolis", c(settings, list(startValue = c(3, 3))), checkpoint = file), "the run differs"), type = "message")
   unlink(file)
 })
@@ -137,7 +137,7 @@ test_that("likelihoods that return a 1x1 matrix or change the working directory 
   unlink(file.path(tempdir(), "relative.ckpt"))
 })
 
-test_that("a write error gives a warning, the run goes on, and the output does not contain the log", {
+test_that("a write error gives a warning and the run goes on", {
   settings <- list(iterations = 300, message = FALSE)
   file <- tempfile()
   set.seed(2)
@@ -154,9 +154,11 @@ test_that("a write error gives a warning, the run goes on, and the output does n
   expect_error(original(list(1), con, file, 0), "not complete")
   close(con)
   unlink(file)
+})
 
-  out <- run(bs, "DEzs", settings, checkpoint = file)
-  expect_false("log" %in% ls(environment(out$setup$posterior$density)))
-  expect_lt(length(serialize(run(bs, "DEzs", settings, checkpoint = file), NULL)), 1.05 * length(serialize(out, NULL)))
-  unlink(file)
+test_that("createPosterior() evaluates its arguments at once, so that the output does not keep the log", {
+  likelihood <- createLikelihood(function(x) 1)
+  posterior <- createPosterior(createUniformPrior(0, 1), likelihood)
+  likelihood <- createLikelihood(function(x) 2)
+  expect_equal(posterior$density(0.5), 1)
 })

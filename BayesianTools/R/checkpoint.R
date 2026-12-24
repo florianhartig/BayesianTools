@@ -4,7 +4,7 @@
 # from the file until they are used up. It thus repeats the interrupted run exactly, without changes in the samplers.
 
 runCheckpointed <- function(x, sampler, settings, file){
-  if(!is.character(file) || length(file) != 1 || is.na(file) || file == "") stop("checkpoint must be a file name")
+  if(!is.character(file) || length(file) != 1 || is.na(file) || file == "" || dir.exists(file)) stop("checkpoint must be a file name")
   if(!dir.exists(dirname(file))) stop("checkpoint: the folder ", dirname(file), " does not exist")
   file <- file.path(normalizePath(dirname(file)), basename(file)) # the likelihood may call setwd()
   if(inherits(x, "bayesianOutput")) x <- renewCluster(x) # needs the original likelihood
@@ -18,7 +18,10 @@ runCheckpointed <- function(x, sampler, settings, file){
   if(!is.null(log)) assign(".Random.seed", attr(log, "seed"), envir = globalenv())
   else if(!exists(".Random.seed", envir = globalenv())) stats::runif(1) # creates the random number state
   con <- openCheckpoint(file, get(".Random.seed", envir = globalenv()), log)
-  on.exit(if(!is.null(con)) close(con))
+  on.exit({
+    if(!is.null(con)) close(con)
+    log <- NULL # SMC with an earlier run as initialParticles keeps this environment in the output
+  })
   size <- file.size(file)
   n <- 0 # calls of the likelihood in this run
 
@@ -86,7 +89,10 @@ openCheckpoint <- function(file, seed, log){
     size <- size + length(bytes)
   }
   close(con)
-  if(!isTRUE(file.size(tmp) == size) || !file.rename(tmp, file)) stop("the checkpoint file ", file, " can not be written")
+  if(!isTRUE(file.size(tmp) == size) || !file.rename(tmp, file)){
+    unlink(tmp)
+    stop("the checkpoint file ", file, " can not be written")
+  }
   file(file, "ab")
 }
 
