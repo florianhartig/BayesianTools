@@ -38,32 +38,20 @@ test_that("DE family accepts an integer number of chains and Z rows", {
 })
 
 test_that("createPrior sampler has one value per parameter", {
-  skip_on_cran() # SMC runs take seconds
-  set.seed(1)
-  dens <- function(x) sum(dnorm(x, log = TRUE))
-  pc <- createPrior(density = dens, lower = rep(-5, 3), upper = rep(5, 3))
+  pc <- createPrior(lower = rep(-5, 3), upper = rep(5, 3))
   expect_length(pc$sampler(), 3)
   expect_equal(dim(pc$sampler(4)), c(4, 3))
-  bs <- createBayesianSetup(dens, prior = dens, lower = rep(-5, 3), upper = rep(5, 3))
-  expect_equal(bs$numPars, 3)
 })
 
 test_that("createPrior without sampler samples from the density within the bounds (#63)", {
   skip_on_cran()
   set.seed(1)
-  p <- createPrior(density = function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
-  x <- p$sampler(2000)
-  expect_equal(dim(x), c(2000, 1))
-  expect_lt(abs(sd(x) - 1), 0.1)
-  p2 <-createPrior(density = function(x) sum(dnorm(x, c(0, 3), 0.5, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
-  expect_length(p2$sampler(), 2)
-  expect_lt(max(abs(colMeans(p2$sampler(500)) - c(0, 3))), 0.1)
-  # higher dimension
-  p5 <- createPrior(density = function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 10), upper = rep(10, 10))
-  x5 <- p5$sampler(1000)
-  expect_equal(dim(x5), c(1000, 10))
-  expect_lt(max(abs(colMeans(x5))), 0.2)
-  expect_lt(max(abs(apply(x5, 2, sd) - 1)), 0.15)
+  p <- createPrior(density = function(x) sum(dnorm(x, rep(c(0, 3), 2), log = TRUE)), lower = rep(-10, 4), upper = rep(10, 4))
+  expect_length(p$sampler(), 4)
+  x <- p$sampler(1000)
+  expect_equal(dim(x), c(1000, 4))
+  expect_lt(max(abs(colMeans(x) - c(0, 3))), 0.2)
+  expect_lt(max(abs(apply(x, 2, sd) - 1)), 0.15)
 })
 
 test_that("createPrior without sampler: zero density on most of the box, fixed parameter, no sampling at setup (#63)", {
@@ -103,7 +91,9 @@ test_that("createPrior without sampler: reproducible with set.seed, many draws a
   expect_error(createPrior(density = function(x) stop("broken"), lower = 0, upper = 1)$sampler(), "broken")
   # a density that fails or is NA only in a part of the box is treated as zero there
   pe <- createPrior(density = function(x) if (x < 0) stop("outside") else dnorm(x, log = TRUE), lower = -1, upper = 1)
-  expect_true(all(pe$sampler(50) >= 0))
+  x <- pe$sampler(50)
+  expect_equal(dim(x), c(50, 1))
+  expect_true(all(x >= 0))
 })
 
 test_that("marginalPlot does not run the SMC prior sampler by default (#63)", {

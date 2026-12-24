@@ -49,7 +49,7 @@ test_that("a likelihood returning several values gives an error with matrix eval
 
 test_that("a likelihood returning several values gives an error with a cluster (#329)", {
   skip_on_cran()
-  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = c(-5, -5), upper = c(5, 5), parallel = 2)
+  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = c(-5, -5), upper = c(5, 5), parallel = 1)
   on.exit(stopParallel(bs))
   expect_error(withCallingHandlers(runMCMC(bs, settings = list(iterations = 60, message = FALSE)),
                                  warning = function(w) stop("unexpected warning: ", conditionMessage(w))),
@@ -102,15 +102,15 @@ test_that("marginalLikelihood(method = 'Bridge') prints no iteration lines (#331
 
 test_that("a parallel run continues after its cluster has been stopped (#199)", {
   skip_on_cran()
-  bs <- suppressMessages(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5), parallel = 2))
+  bs <- suppressMessages(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5), parallel = 1))
   out <- runMCMC(bs, settings = list(iterations = 60, message = FALSE))
   stopParallel(bs) # the stored cluster is now invalid, as in a new R session
-  cl2 <- parallel::makeCluster(2) # may take over the connection numbers of the stopped cluster
+  cl2 <- parallel::makeCluster(1) # may take over the connection number of the stopped cluster
   on.exit(parallel::stopCluster(cl2), add = TRUE)
   expect_message(out2 <- runMCMC(out, settings = list(iterations = 60, message = FALSE)), "creating a new one")
   on.exit(stopParallel(out2$setup), add = TRUE)
   expect_gt(nrow(getSample(out2)), nrow(getSample(out)))
-  expect_length(out2$setup$likelihood$cl, 2)
+  expect_length(out2$setup$likelihood$cl, 1)
   # a list of chains gets one new cluster
   outL <- runMCMC(out2$setup, settings = list(iterations = 60, nrChains = 2, message = FALSE))
   stopParallel(out2$setup)

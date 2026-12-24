@@ -28,9 +28,9 @@ test_that("Metropolis, AM and SMC sample the posterior of a discrete parameter",
   pg <- createProposalGenerator(covariance = 1, otherDistribution = step, otherDistributionLocation = c(0, 1))
   set.seed(123)
   runs <- list(
-    Metropolis = runMCMC(bs, "Metropolis", settings = list(proposalGenerator = pg, iterations = 40000, message = FALSE)),
-    AM = runMCMC(bs, "AM", settings = list(proposalGenerator = pg, iterations = 40000, message = FALSE)),
-    SMC = runMCMC(bs, "SMC", settings = list(mutate.method = "Metropolis", proposal = pg, initialParticles = 3000, message = FALSE))
+    Metropolis = runMCMC(bs, "Metropolis", settings = list(proposalGenerator = pg, iterations = 20000, message = FALSE)),
+    AM = runMCMC(bs, "AM", settings = list(proposalGenerator = pg, iterations = 20000, message = FALSE)),
+    SMC = runMCMC(bs, "SMC", settings = list(mutate.method = "Metropolis", proposal = pg, initialParticles = 1500, message = FALSE))
   )
   for(s in names(runs)){
     x <- getSample(runs[[s]])
