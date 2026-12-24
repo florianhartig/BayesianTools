@@ -67,6 +67,16 @@ test_that("general prior: density conditional on the fixed values; sampler drops
   expect_length(red$prior$sampler(), 2)
 })
 
+test_that("prior from createPriorDensity(): draws equal those of the full prior and are drawn together, not one by one", {
+  set.seed(1)
+  pr <- createPriorDensity(matrix(rnorm(300), ncol = 3))
+  red <- suppressMessages(fixParameters(createBayesianSetup(ll3, prior = pr), 2, 1))
+  set.seed(2); full <- pr$sampler(50)
+  set.seed(2); expect_identical(red$prior$sampler(50), full[, c(1, 3)])
+  skip_on_cran()
+  expect_lt(system.time(red$prior$sampler(5e4))[["elapsed"]], 5) # one sampler call per draw takes much longer
+})
+
 test_that("fixing in phases equals fixing at once", {
   full <- full3()
   r1 <- fixParameters(fixParameters(full, "b", 2), 2, 0.5) # index 2 of the free parameters a, c is c
