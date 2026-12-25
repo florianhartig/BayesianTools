@@ -21,13 +21,13 @@
 
 \method{print}{smcSamplerList}(x, ...)
 
-print.BayesianSetup(x, ...)
+\method{print}{BayesianSetup}(x, ...)
 
-print.prior(x, ...)
+\method{print}{prior}(x, ...)
 
 \method{print}{proposalGenerator}(x, ...)
 
-print.calibrationTest(x, ...)
+\method{print}{calibrationTest}(x, ...)
 }
 \arguments{
 \item{x}{the object to print}
