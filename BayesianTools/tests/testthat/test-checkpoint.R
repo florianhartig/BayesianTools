@@ -127,6 +127,42 @@ test_that("a likelihood that draws random numbers is resumed exactly", {
   unlink(file)
 })
 
+test_that("a missing object in the prior stops the resumed run", {
+  assign("checkpointSd", 5, envir = globalenv())
+  on.exit(suppressWarnings(rm("checkpointSd", envir = globalenv())))
+  prior <- createPrior(function(x) sum(dnorm(x, 0, checkpointSd, log = TRUE)), lower = rep(-20, 2), upper = rep(20, 2), sampler = function() rnorm(2))
+  file <- tempfile()
+  expect_identical(run(createBayesianSetup(ll, prior), "DEzs", quiet, checkpoint = file, crash = 100), "crashed")
+  rm("checkpointSd", envir = globalenv())
+  suppressWarnings(expect_error(run(file), "the prior gives other values"))
+  unlink(file)
+})
+
+test_that("runs that are started inside the run do not use its file", {
+  skip_on_cran() # time
+  # by the likelihood
+  inner <- createBayesianSetup(function(y) dnorm(y, log = TRUE), lower = -5, upper = 5)
+  nested <- function(x){
+    if(abs(x[1]) > 0.5) return(ll(x)) # time
+    out <- runMCMC(inner, "Metropolis", list(iterations = 20, nrChains = 2, optimize = FALSE, message = FALSE))
+    ll(x) + 0.1 * mean(getSample(out, start = 1))
+  }
+  # by a prior without sampler
+  prior <- createPrior(function(x) sum(dnorm(x, 0, 3, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2))
+  for(setup in list(createBayesianSetup(nested, lower = rep(-10, 2), upper = rep(10, 2)), createBayesianSetup(ll, prior))){
+    settings <- list(iterations = 45, nrChains = 2, message = FALSE)
+    fresh <- unserialize(serialize(setup, NULL)) # the sample of the prior is created again
+    set.seed(2)
+    full <- run(setup, "DEzs", settings)
+    file <- tempfile()
+    set.seed(2)
+    expect_identical(run(fresh, "DEzs", settings, checkpoint = file, crash = 40), "crashed")
+    expect_false(is.null(readRDS(file)$state$vars$logfitness_X)) # state of DEzs
+    expect_identical(samples(run(file)), samples(full))
+    unlink(file)
+  }
+})
+
 test_that("checkpoint and interval are checked, and an existing file is not overwritten", {
   file <- tempfile()
   expect_error(runMCMC(bs, "DEzs", quiet, checkpoint = TRUE), "file name")

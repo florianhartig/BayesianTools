@@ -25,6 +25,8 @@ resumeCheckpointed <- function(file){
     message("BayesianTools: the run in ", file, " is finished; its output is returned")
     return(run$out)
   }
+  version <- as.character(utils::packageVersion("BayesianTools"))
+  if(!identical(run$version, version)) stop("the run in ", file, " was started with BayesianTools ", run$version, " and can not be continued with version ", version)
   message("BayesianTools: continuing the run in ", file, ", saved at ", format(run$time, "%Y-%m-%d %H:%M:%S"))
 
   # the cluster of a parallel likelihood does not exist in a new R session (#199)
@@ -37,15 +39,18 @@ resumeCheckpointed <- function(file){
     chain$setup$posterior <- createPosterior(chain$setup$prior, likelihood)
     chain
   })
+  if(inherits(run$settings$initialParticles, "bayesianOutput")) run$settings$initialParticles <- renewCluster(run$settings$initialParticles)
   runSaved(run, file)
 }
 
 
 runSaved <- function(run, file){
-  list2env(run, checkpointRun)
-  checkpointRun$file <- file.path(normalizePath(dirname(file)), basename(file)) # the likelihood may call setwd()
-  checkpointRun$resuming <- !is.null(run$state)
   on.exit(rm(list = ls(checkpointRun), envir = checkpointRun))
+  list2env(run, checkpointRun)
+  checkpointRun$frame <- environment()
+  checkpointRun$likelihood <- (if(inherits(run$x, "BayesianSetup")) run$x else getSetup(run$x))$likelihood$density
+  checkpointRun$file <- file.path(normalizePath(dirname(file)), basename(file)) # the likelihood may call setwd()
+  checkpointRun$resuming <- checkpointRun$saved <- !is.null(run$state)
   out <- runMCMC(run$x, sampler = run$sampler, settings = run$settings)
   writeCheckpoint(list(out = out))
   out
@@ -56,11 +61,13 @@ runSaved <- function(run, file){
 writeCheckpoint <- function(content){
   tmp <- paste0(checkpointRun$file, ".tmp")
   tryCatch({
-    saveRDS(c(list(BayesianToolsCheckpoint = 1, time = Sys.time()), content), tmp, compress = FALSE)
+    saveRDS(c(list(BayesianToolsCheckpoint = 1, version = as.character(utils::packageVersion("BayesianTools")), time = Sys.time()), content), tmp, compress = FALSE)
     if(is.null(readRDS(tmp)$BayesianToolsCheckpoint) || !file.rename(tmp, checkpointRun$file)) stop("the file can not be replaced") # R does not report all write errors
+    checkpointRun$saved <- TRUE
   }, error = function(e){
     unlink(tmp)
-    warning("runMCMC: saving to the checkpoint file ", checkpointRun$file, " failed, the run goes on: ", conditionMessage(e), call. = FALSE)
+    if(!checkpointRun$saved) stop("the checkpoint file ", checkpointRun$file, " can not be written: ", conditionMessage(e), call. = FALSE)
+    warning("runMCMC: saving to the checkpoint file ", checkpointRun$file, " failed, the run goes on: ", conditionMessage(e), call. = FALSE, immediate. = TRUE)
   })
   checkpointRun$lastSave <- proc.time()[[3]]
 }
@@ -71,6 +78,7 @@ writeCheckpoint <- function(content){
 saveState <- function(iter = NULL, env = parent.frame()){
   if(is.null(checkpointRun$file)) return(invisible())
   if(!is.null(checkpointRun$lastSave) && proc.time()[[3]] - checkpointRun$lastSave < 60 * checkpointRun$interval) return(invisible())
+  if(!isCheckpointed(env)) return(invisible())
   vars <- as.list(env, all.names = TRUE)
   vars <- vars[!vapply(vars, is.function, NA) & !names(vars) %in% c("setup", "bayesianSetup")]
   if(!is.null(vars$mcmcSampler)) vars$mcmcSampler$setup <- NULL
@@ -82,7 +90,7 @@ saveState <- function(iter = NULL, env = parent.frame()){
 
 # called by the samplers just before the loop; returns the iteration at which the loop starts
 resumeState <- function(iter = NULL, env = parent.frame()){
-  if(!isTRUE(checkpointRun$resuming)) return(iter)
+  if(!isTRUE(checkpointRun$resuming) || !isCheckpointed(env)) return(iter)
   checkpointRun$resuming <- FALSE
   state <- checkpointRun$state
   setup <- if(is.null(env$mcmcSampler)) env$setup else env$mcmcSampler$setup
@@ -95,27 +103,45 @@ resumeState <- function(iter = NULL, env = parent.frame()){
 }
 
 
-# The likelihood function is saved, but not the packages and global variables it uses. Without this check, the errors of
-# the likelihood would be set to -Inf, and the run would go on with wrong results
+# The prior and likelihood functions are saved, but not the packages and global variables they use. Without this check, their
+# errors would be set to -Inf, and the run would go on with wrong results
 checkSavedValues <- function(setup, env){
   if(!is.null(env$mcmcSampler)) saved <- list(rbind(env$mcmcSampler$current), rbind(env$mcmcSampler$currentEval))
   else if(!is.null(env$particles)) saved <- list(env$particles, env$post)
   else if(!is.null(env$X)) saved <- list(env$X, env$logfitness_X)
   else saved <- list(rbind(env$x, env$x2), rbind(env$Eval, env$Eval2)) # Twalk
   rows <- utils::head(which(is.finite(saved[[2]][, 2])), 2)
-  if(!length(rows)) return(invisible())
+  if(!length(rows)){
+    message("BayesianTools: the prior and the likelihood can not be compared with the checkpoint file, because all saved likelihood values are -Inf")
+    return(invisible())
+  }
   x <- if(length(rows) == 1) saved[[1]][rows, ] else saved[[1]][rows, , drop = FALSE]
   same <- function(a, b) isTRUE(all.equal(as.numeric(a), as.numeric(b), tolerance = 1e-10))
-  value <- setup$likelihood$density(x)
-  if(same(value, saved[[2]][rows, 2])) return(invisible())
-  if(all(is.finite(value)) && !same(value, setup$likelihood$density(x))) return(invisible()) # the likelihood draws random numbers
-  stop("the likelihood gives other values than in the checkpoint file. Load the packages and create the data and functions that the likelihood uses, as in the original script, before calling runMCMC(\"", basename(checkpointRun$file), "\").", call. = FALSE)
+  check <- function(density, column){
+    value <- density(x)
+    if(same(value, saved[[2]][rows, column])) return(invisible())
+    if(all(is.finite(value)) && !same(value, density(x))) return(invisible()) # draws random numbers
+    stop("the ", c("likelihood", "prior")[column - 1], " gives other values than in the checkpoint file. Load the packages and create the data and functions that it uses, as in the original script, before calling runMCMC(\"", basename(checkpointRun$file), "\").", call. = FALSE)
+  }
+  check(setup$prior$density, 3)
+  check(setup$likelihood$density, 2)
+}
+
+
+# TRUE if env is the frame of runMCMC() or of the sampler of the run with the checkpoint file, and not of another run that is
+# started inside it (by the likelihood, or by a prior without sampler, which uses smcSampler())
+isCheckpointed <- function(env){
+  if(is.null(checkpointRun$file)) return(FALSE)
+  frames <- sys.frames()
+  position <- function(e) which(vapply(frames, identical, NA, e))[1]
+  between <- seq_len(position(env) - 1)
+  all(vapply(between[between > position(checkpointRun$frame)], function(i) identical(sys.function(i), runMCMC) || identical(sys.function(i), do.call), NA))
 }
 
 
 # a finished chain of a run with nrChains > 1; the next chain saves its first iteration
-saveChains <- function(out){
-  if(is.null(checkpointRun$file)) return(invisible())
+saveChains <- function(out, env = parent.frame()){
+  if(!isCheckpointed(env)) return(invisible())
   checkpointRun$chains <- out
   checkpointRun$lastSave <- NULL
 }

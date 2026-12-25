@@ -19,8 +19,8 @@
 #' @export
 createPosterior <- function(prior, likelihood){
 
-  # when a run is resumed, the start values are not evaluated again (#284)
-  logLik <- function(x) if(isTRUE(checkpointRun$resuming)) rep(0, NROW(rbind(x))) else likelihood$density(x)
+  # when a run is resumed, the likelihood is not called for the start values (#284)
+  logLik <- function(x) if(isTRUE(checkpointRun$resuming) && identical(likelihood$density, checkpointRun$likelihood)) rep(0, NROW(rbind(x))) else likelihood$density(x)
 
   posterior <- function(x, returnAll = F){
     
