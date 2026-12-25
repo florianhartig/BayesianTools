@@ -79,9 +79,9 @@ With a function and lower and upper, but without priorSampler, the sampler is ge
 
 With parallel = TRUE, "auto" or a number of cores, the likelihood function is evaluated for the rows of the matrix on a socket cluster created by \code{\link{generateParallelExecuter}}. The packages, objects and DLLs given in parallelOptions are loaded on the workers; listing them explicitly is faster than copying the whole workspace. The likelihood must be well encapsulated, i.e. several copies must be able to run at the same time without interfering with each other (e.g. no shared files). Close the cluster with \code{\link{stopParallel}} when it is no longer needed.
 
-Use parallel = "external" only if the parallelization of the R cluster is not possible (e.g. because DLLs are not thread-safe or write to a shared disk), or for complicated parallel architectures. The likelihood function must return one value per row of the matrix and run these evaluations in parallel in a way chosen by the user. It must also accept a single parameter vector, because the samplers and functions listed above that evaluate single vectors pass a vector.
+Use parallel = "external" only if the parallelization of the R cluster is not possible (e.g. because DLLs are not thread-safe or write to a shared disk), or for complicated parallel architectures. The likelihood function must return one value per row of the matrix and run these evaluations in parallel in a way chosen by the user. The samplers and functions listed above that evaluate single parameter vectors pass a matrix with one row. A likelihood f for one parameter vector becomes a likelihood for "external" by applying it to the rows, e.g. function(x) apply(x, 1, f), with apply replaced by a parallel version such as parallel::parApply (see the examples).
 
-If likelihood is an object from \code{\link{createLikelihood}}, the cluster (if any) was created there. Its parallel setting is used if parallel is not given here; a parallel value given here does not create a cluster (with a warning if the likelihood object is not parallel), it only changes whether the samplers pass matrices to the likelihood. Note also that independent chains (nrChains in \code{\link{runMCMC}}) are not run in parallel.
+If likelihood is an object from \code{\link{createLikelihood}}, the cluster (if any) was created there. Its parallel setting is used if parallel is not given here; a parallel value given here does not create a cluster (with a warning if the likelihood object is not parallel), it only changes whether the samplers pass matrices to the likelihood. The samplers take their setting parallel from the BayesianSetup, so it does not need to be given in the sampler settings; a number given in the sampler settings neither creates a cluster nor changes the number of workers. Note also that independent chains (nrChains in \code{\link{runMCMC}}) are not run in parallel.
 
 For errors and non-finite values of the likelihood, see the details of \code{\link{createLikelihood}}; for the prior, see the note in \code{\link{createPrior}}.
 
@@ -103,6 +103,14 @@ test$posterior$density(1, returnAll = TRUE) # log posterior, log likelihood, log
 # ... or a matrix with one parameter vector per row
 test$likelihood$density(matrix(1:4, nrow = 4))
 test$posterior$density(matrix(1:4, nrow = 4))
+
+# likelihood for parallel = "external": takes a matrix with one parameter vector
+# per row and one column per parameter, and returns one value per row. Here, the
+# rows are evaluated with apply(); replace it by your own parallel code
+llExternal <- function(x) apply(x, 1, ll)
+testExternal <- createBayesianSetup(llExternal, lower = -10, upper = 10, parallel = "external")
+testExternal$likelihood$density(matrix(1:4, nrow = 4))
+testExternal$likelihood$density(1) # passed to llExternal as a matrix with one row
 
 \dontrun{
 

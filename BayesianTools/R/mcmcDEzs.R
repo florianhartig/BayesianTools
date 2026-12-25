@@ -119,7 +119,7 @@ DEzs <- function(bayesianSetup,
   
   if(is.null(settings$parallel)) parallel = setup$parallel else parallel <- settings$parallel
   if(is.numeric(parallel)) parallel <- TRUE # number of cores; converted as in runMCMC()
-  if(parallel == T & setup$parallel == F) stop("parallel = T requested in DEzs but BayesianSetup does not support parallelization. See help of BayesianSetup on how to enable parallelization") 
+  checkBayesianSetup(setup, parallel) # again, for a number of cores
 
   ## Initialize blockUpdate parameters and settings
   blockdefault <- list("none", k = NULL, h = NULL, pSel = NULL, pGroup = NULL, 

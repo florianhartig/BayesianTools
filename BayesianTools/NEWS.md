@@ -42,6 +42,7 @@ Bugfixes
 - updateProposalGenerator(), used by AM and adaptive SMC, reset method and scalingFactor of the proposal generator to their defaults (#206).
 - Metropolis, AM, DR, DRAM with infinite prior bounds (e.g. the default of createPriorDensity()): the start proposal had an infinite standard deviation, so with optimize = FALSE the chain did not move (AM and DRAM until adaptation), and with one parameter the run stopped; one parameter without two finite bounds also printed an optim error (#349).
 - Metropolis, AM, DR, DRAM with optimize = TRUE and the posterior mode on a prior bound: the numerical Hessian was evaluated outside the prior, giving a near-zero proposal covariance, so the chain did not move; the start covariance is now kept (#349).
+- createBayesianSetup(parallel = "external"): a likelihood that only accepts a matrix failed for single parameter vectors, so DIC() and marginalLikelihood() (default method) returned -Inf, the Metropolis samplers and Twalk stopped, and DE and DREAM chains did not move; a single vector is now passed as a matrix with one row. Likelihoods that handle both cases now use their code for matrices, which can be slower for single vectors, e.g. with an own cluster (#181).
 - Various smaller bug fixes, e.g. Twalk() with partial settings stopped with an error (#350); details in PR #353.
 - createPriorDensity(): many draws from the prior are much faster (same draws for a given seed), and the warning about a slow sampler is given only once; createTruncatedNormalPrior(): best is finite with infinite bounds (#88).
 

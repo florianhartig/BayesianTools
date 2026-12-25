@@ -14,6 +14,14 @@ test$posterior$density(1, returnAll = TRUE) # log posterior, log likelihood, log
 test$likelihood$density(matrix(1:4, nrow = 4))
 test$posterior$density(matrix(1:4, nrow = 4))
 
+# likelihood for parallel = "external": takes a matrix with one parameter vector
+# per row and one column per parameter, and returns one value per row. Here, the
+# rows are evaluated with apply(); replace it by your own parallel code
+llExternal <- function(x) apply(x, 1, ll)
+testExternal <- createBayesianSetup(llExternal, lower = -10, upper = 10, parallel = "external")
+testExternal$likelihood$density(matrix(1:4, nrow = 4))
+testExternal$likelihood$density(1) # passed to llExternal as a matrix with one row
+
 \dontrun{
 
 ## Example of how to use parallelization with the VSEM model

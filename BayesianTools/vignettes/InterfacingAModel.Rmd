@@ -250,7 +250,7 @@ stopParallel(bayesianSetup) # stop the cluster when done
 
 The same mechanism is available outside of a BayesianSetup: `generateParallelExecuter()` turns a model function into a function that evaluates a matrix of parameters on a cluster, e.g. for a sensitivity analysis.
 
-**External parallelization.** With `parallel = "external"`, the likelihood receives the whole matrix (one row per parameter vector) and must return a vector with one likelihood value per row. You can then parallelize in any way you like, e.g. with your own cluster or by submitting jobs to an HPC system. The likelihood must also accept a single parameter vector, because some samplers and functions such as `DIC()` pass single vectors.
+**External parallelization.** With `parallel = "external"`, the likelihood receives the whole matrix (one row per parameter vector) and must return a vector with one likelihood value per row. You can then parallelize in any way you like, e.g. with your own cluster or by submitting jobs to an HPC system. Some samplers and functions such as `DIC()` evaluate single parameter vectors; these are passed as a matrix with one row. The example turns a likelihood for one parameter vector into one for `"external"` by applying it to the rows of the matrix on a cluster:
 
 ```{r, eval = FALSE}
 library(parallel)
@@ -259,8 +259,7 @@ cl <- makeCluster(n)
 likelihood <- function(param) sum(dnorm(1:10, mean = param, log = TRUE))
 clusterExport(cl, varlist = "likelihood")
 
-parallelLikelihood <- function(param){
-  if (!is.matrix(param)) return(likelihood(param)) # a single parameter vector
+parallelLikelihood <- function(param){ # matrix: rows = parameter vectors, columns = parameters
   parApply(cl = cl, X = param, MARGIN = 1, FUN = likelihood)
 }
 
@@ -269,7 +268,7 @@ bayesianSetup <- createBayesianSetup(parallelLikelihood, lower = -10, upper = 10
 # n internal chains, so that n proposals are evaluated at the same time
 out <- runMCMC(bayesianSetup, sampler = "DEzs", settings = list(iterations = 1000, startValue = n))
 
-stopCluster(cl)
+stopCluster(cl) # after DIC() and other functions that evaluate the likelihood
 ```
 
 **Parallel model.** If the model itself runs in parallel, e.g. it distributes its calculations to a cluster, keep the default `parallel = FALSE`: BayesianTools then passes one parameter vector at a time to the likelihood, and the parallelization happens within the model.
