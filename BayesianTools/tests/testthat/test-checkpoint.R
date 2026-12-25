@@ -89,6 +89,14 @@ test_that("a parallel run is resumed with a new cluster", {
   expect_identical(out[[1]]$setup$likelihood$cl, out[[2]]$setup$likelihood$cl)
   stopParallel(out[[1]]$setup)
   unlink(file)
+
+  # a continued run whose cluster was already stopped: the file contains the new cluster
+  with_mocked_bindings(expect_error(suppressMessages(runMCMC(full, checkpoint = file)), "crash"),
+    saveState = function(iter, env = parent.frame()){ original(iter, env); stop("crash") }, .package = "BayesianTools")
+  cl <- readRDS(file)$x[[1]]$setup$likelihood$cl
+  expect_false(identical(cl, bsP$likelihood$cl))
+  stopParallel(list(likelihood = list(cl = cl)))
+  unlink(file)
 })
 
 test_that("a missing object, changed data or another file stop the resumed run", {

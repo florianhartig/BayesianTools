@@ -13,6 +13,7 @@ runCheckpointed <- function(x, sampler, settings, checkpoint){
   if(!dir.exists(dirname(file))) stop("checkpoint: the folder ", dirname(file), " does not exist")
   if(file.exists(file)) stop("the checkpoint file ", file, " exists already. To continue its run, use runMCMC(", encodeString(file, quote = "\""), "); for a new run, give another file name or delete the file")
   if(!exists(".Random.seed", envir = globalenv())) stats::runif(1) # creates the random number state
+  if(inherits(x, "bayesianOutput")) x <- renewCluster(x) # so that the file contains the cluster that the finished chains use
   runSaved(list(x = x, sampler = sampler, settings = settings, interval = checkpoint$interval), file)
 }
 

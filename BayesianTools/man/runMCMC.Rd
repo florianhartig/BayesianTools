@@ -78,7 +78,7 @@ The further settings of each sampler and their defaults are described in its hel
 \item With parallel = TRUE or a number of cores, a new cluster is created if needed. Random numbers drawn on the workers are not restored.
 \item Work before the first iteration (optimization of the start values, initial particles of SMC) is not saved. With nrChains > 1, a finished chain is saved at the first iteration of the next one.
 \item An existing file is not overwritten by a new run. If the first save fails, the run stops; later failures give a warning. After the run, the file contains the output, which runMCMC("run1.ckpt") returns. To sample further, use e.g. runMCMC(out, checkpoint = "run2.ckpt").
-\item info$runtime does not include the time of the interrupted sessions.
+\item For a chain that was interrupted, info$runtime counts only the time since the run was last continued.
 }
 
 \strong{Discrete parameters} can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}, and with "DE", "DEzs", "DREAM", "DREAMzs" and "SMC" (mutate.method = "DE") using the setting discrete for parameters with whole-number values, see \code{\link{DEzs}}. "DR", "DRAM" and "Twalk" do not support them. For the samplers that do not support them, a discrete parameter can be given a continuous prior (e.g. uniform on 0.5 to 4.5 for the values 1 to 4) and be rounded in the likelihood; its samples then need to be rounded as well.
