@@ -18,7 +18,7 @@ createLikelihood(
 
 \item{names}{parameter names (optional)}
 
-\item{parallel}{parallelization option, as in \code{\link{createBayesianSetup}}: FALSE, TRUE or "auto", a number of workers, or "external". With "external" and sum = FALSE, the likelihood must return a matrix with one row per observation and one column per parameter vector, as the other options do (see \code{\link{WAIC}}).}
+\item{parallel}{parallelization option, as in \code{\link{createBayesianSetup}}: FALSE, TRUE or "auto", a number of workers, or "external". With "external", the likelihood receives a matrix with one parameter vector per row and returns one value per row; with sum = FALSE, the likelihood must return a matrix with one row per observation and one column per parameter vector, as the other options do (see \code{\link{WAIC}}).}
 
 \item{catchDuplicates}{logical; if TRUE, identical parameter vectors (rows) in a matrix of parameters are evaluated only once, and the value is copied to the duplicates. This applies whenever the likelihood is evaluated for a matrix, in serial or in parallel, except for point-wise values (sum = FALSE, see \code{\link{WAIC}}).}
 
@@ -33,7 +33,7 @@ An object of class likelihood: a list with the function density (log likelihood 
 Creates a likelihood object from a log likelihood function. The object evaluates the function for a parameter vector or a matrix of parameter vectors, catches errors and NA, NaN or +Inf values (see Details), and can evaluate a matrix in parallel; createBayesianSetup() combines it with a prior.
 }
 \details{
-Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see \link{WAIC}). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
+Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see \link{WAIC}). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
 }
 \examples{
 # data comes from normal distribution 
