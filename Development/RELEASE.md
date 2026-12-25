@@ -9,6 +9,7 @@ Steps for a CRAN release of BayesianTools, on a branch `release-<version>` with 
 3. **Documentation, for all exported functions, not only the changed ones:**
    - every NEWS item is described correctly in the help pages, examples, vignettes and README; no page describes the old behaviour;
    - every help page has an informative title, `\value`, an example and a `@seealso` or `@family` link;
+   - the sampler comparison in the user guide, which is not run when the vignette is built, is updated with `Rscript Development/samplerComparison.R`, and its text agrees with the new table;
    - the vignettes are read in full (source), not only rendered;
    - roxygen output is regenerated with the current roxygen2 (`devtools::document()`), and `tools::checkRd` gives no problems.
 4. **pkgdown:** `pkgdown::check_pkgdown()` (every exported topic in `_pkgdown.yml`), and a local `pkgdown::build_site()` into a temporary folder without errors; look at the reference index, the sampler pages, the vignettes and the NEWS page.
