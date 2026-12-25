@@ -120,7 +120,7 @@ DREAMzs <- function(bayesianSetup,
     if(is.matrix(settings$Z)) Z <- settings$Z
     
   }else{
-    X <- matrix(bayesianSetup$X, ncol = setup$numPars) # a single internal chain is stored as a column
+    X <- matrix(bayesianSetup$X, ncol = setup$numPars) # up to 0.2.0, a single internal chain was stored as a column
     Z <- bayesianSetup$Z
     if(is.vector(Z)) Z = as.matrix(Z)
   }
@@ -132,6 +132,8 @@ DREAMzs <- function(bayesianSetup,
   
   FUN = setup$posterior$density
   if(!is.null(settings$gamma)) warning("setting gamma is not used by DREAMzs; use f to scale the jump rate")
+  checkPositiveWhole(settings, c("DEpairs", "nCR", "updateInterval"))
+  if(!isTRUE(settings$ZupdateFrequency > 0)) stop("ZupdateFrequency must be a positive number")
   
   pCRupdate <- settings$pCRupdate
   nCR <- settings$nCR
@@ -440,6 +442,6 @@ DREAMzs <- function(bayesianSetup,
   pChain<- coda::as.mcmc.list(lapply(1:Npop,function(i) coda::as.mcmc(matrix(pChain[,1:(Npar+3),i], ncol = Npar+3, dimnames = dimnames(pChain)[1:2])))) # a single recorded row stays a matrix
   
   
-  list(chains = pChain, X = as.matrix(X[,1:Npar]), Z = Z, pCR = pCR, generationsDone = done + n.iter)
+  list(chains = pChain, X = X, Z = Z, pCR = pCR, generationsDone = done + n.iter)
 
 }

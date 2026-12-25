@@ -105,7 +105,7 @@ DEzs <- function(bayesianSetup,
     if(is.matrix(settings$Z)) Z <- settings$Z
     
   }else{
-    X <- matrix(bayesianSetup$X, ncol = setup$numPars) # a single internal chain is stored as a column
+    X <- matrix(bayesianSetup$X, ncol = setup$numPars) # up to 0.2.0, a single internal chain was stored as a column
     Z <- bayesianSetup$Z
     if(is.vector(Z)) Z = as.matrix(Z)
   }
@@ -154,6 +154,7 @@ DEzs <- function(bayesianSetup,
   iterations <- settings$iterations
   pSnooker <- settings$pSnooker
   zUpdateFrequency <- settings$zUpdateFrequency
+  if(!isTRUE(zUpdateFrequency > 0)) stop("zUpdateFrequency must be a positive number")
   pGamma1 <- settings$pGamma1
   eps.mult <- settings$eps.mult
   eps.add <- settings$eps.add
@@ -387,7 +388,7 @@ DEzs <- function(bayesianSetup,
   
   
 
-  list(Draws = pChain,  X = as.matrix(X[,1:Npar]), Z = Z, generationsDone = done + n.iter)
+  list(Draws = pChain,  X = X, Z = Z, generationsDone = done + n.iter)
 }
 
 # fixes #357 (all internal chains at one point: they try smaller jumps, otherwise they may never move again)

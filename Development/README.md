@@ -12,7 +12,7 @@ Scripts for developing and checking BayesianTools. Nothing here is part of the p
 | `Examples/` | Worked application examples | no |
 | `Figures/` | `figures.R` creates the figures in `BayesianTools/man/figures` | yes |
 
-The steps of a CRAN release are listed in `RELEASE.md`. The SMC paper is in `Publications/` at the repository root.
+The steps of a CRAN release are listed in `RELEASE.md`; `samplerComparison.R` makes the stored table of the sampler comparison in the user guide. The SMC paper is in `Publications/` at the repository root.
 
 ## Adding files
 

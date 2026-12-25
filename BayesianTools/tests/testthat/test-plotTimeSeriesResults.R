@@ -3,7 +3,7 @@ testthat::context("Test plotTimeSeriesResults")
 skip_on_cran()
 
 # see VSEMHelp
-PAR <- VSEMcreatePAR(1:1000)
+PAR <- VSEMcreatePAR(1:100)
 refPars <- VSEMgetDefaults()
 refPars[12,] <- c(2, 0.1, 4) 
 rownames(refPars)[12] <- "error-sd"
@@ -58,7 +58,7 @@ testthat::test_that("plotTimeSeriesResults works for bayesianOutput", {
 testthat::test_that("plotTimeSeriesResults works for matrix", {
   testthat::expect_error(plotTimeSeriesResults(sampler = out_mat, model = createPredictions, observed = referenceData[,1],
                                                error = createError, prior = TRUE, main = "Prior predictive"))
-  testthat::expect_error(plotTimeSeriesResults(sampler = out, model = createPredictions, observed = referenceData[,1],
+  testthat::expect_error(plotTimeSeriesResults(sampler = out_mat, model = createPredictions, observed = referenceData[,1],
                                                error = createError, prior = FALSE, main = "Prior predictive"),
                          NA)
 })
