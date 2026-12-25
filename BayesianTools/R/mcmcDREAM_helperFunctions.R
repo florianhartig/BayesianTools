@@ -1,3 +1,12 @@
+# stops if one of the given settings is not a whole number >= 1
+checkPositiveWhole <- function(settings, names){
+  for(s in names){
+    x <- settings[[s]]
+    if(!is.numeric(x) || length(x) != 1 || !isTRUE(x >= 1 && x %% 1 == 0)) stop(s, " must be a positive whole number, but is ", paste(x, collapse = ", "), call. = FALSE)
+  }
+}
+
+
 #' Draw the crossover values of the chains in DREAM and DREAMzs
 #' @description Draws the crossover value of each chain for the next updateInterval generations of DREAM and DREAMzs, from the values 1/nCR, ..., 1 with probabilities pCR.
 #' @param pCR vector of crossover probabilities. Needs to be of length nCR.

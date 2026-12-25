@@ -124,6 +124,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   disc <- getDiscrete(settings$discrete, Npar, setup$names, X)
   
   # Check for consistency of DEpairs
+  checkPositiveWhole(settings, c("DEpairs", "nCR", "updateInterval"))
   if(settings$DEpairs > (Npop-2)) stop("DEpairs too large for number of chains")
   DEpairs <- min(settings$DEpairs, (Npop - 1) %/% 2) # fixes #352 (each chain is used in only one pair)
 

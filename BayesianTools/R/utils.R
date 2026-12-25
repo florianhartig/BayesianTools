@@ -19,6 +19,7 @@ getSetup <- function(x) {
 #' @return logical vector of length iterations; element k says whether iteration done + k is recorded. A continued run thus keeps the thinning of one long run.
 #' @keywords internal
 recordSchedule <- function(iterations, burnin = 0, thin = 1, done = 0){
+  if(!isTRUE(thin > 0)) stop("thin must be a positive number", call. = FALSE)
   k <- seq_len(iterations)
   k > burnin & (done + k) %% thin == 0
 }

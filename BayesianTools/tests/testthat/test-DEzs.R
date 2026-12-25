@@ -46,6 +46,10 @@ test_that("DEzs and DREAMzs runs with a single internal chain can be continued",
     set.seed(1)
     out <- runMCMC(bs, sampler, list(iterations = 300, startValue = 1, message = FALSE))
     n <- nrow(getSample(out, start = 1))
-    expect_equal(dim(getSample(runMCMC(out), start = 1)), c(2 * n, 3))
+    expect_equal(dim(out$X), c(1, 3))
+    set.seed(2); continued <- getSample(runMCMC(out), start = 1)
+    expect_equal(dim(continued), c(2 * n, 3))
+    out$X <- t(out$X) # as stored up to 0.2.0
+    set.seed(2); expect_equal(getSample(runMCMC(out), start = 1), continued)
   }
 })

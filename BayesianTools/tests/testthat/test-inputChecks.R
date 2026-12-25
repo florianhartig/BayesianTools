@@ -49,7 +49,7 @@ test_that("a likelihood returning several values gives an error with matrix eval
 
 test_that("a likelihood returning several values gives an error with a cluster (#329)", {
   skip_on_cran()
-  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = c(-5, -5), upper = c(5, 5), parallel = 2)
+  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = c(-5, -5), upper = c(5, 5), parallel = 1)
   on.exit(stopParallel(bs))
   expect_error(withCallingHandlers(runMCMC(bs, settings = list(iterations = 60, message = FALSE)),
                                  warning = function(w) stop("unexpected warning: ", conditionMessage(w))),
