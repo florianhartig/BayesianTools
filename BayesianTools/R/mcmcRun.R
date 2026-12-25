@@ -1,10 +1,10 @@
 #' Run an MCMC or SMC sampler on a BayesianSetup
 #' @description Samples the posterior of a BayesianSetup with one of the MCMC samplers of the package or with the SMC sampler, and returns the samples together with the setup and the settings. The same function continues a previous run: given the output of runMCMC instead of a BayesianSetup, it samples further from the last state.
 #' @author Florian Hartig
-#' @param bayesianSetup either a BayesianSetup (see \code{\link{createBayesianSetup}}), or the output of a previous call of runMCMC (class bayesianOutput), which continues that run (see Details). A plain function is not accepted; wrap it with createBayesianSetup() first.
+#' @param bayesianSetup either a BayesianSetup (see \code{\link{createBayesianSetup}}), or the output of a previous call of runMCMC (class bayesianOutput), which continues that run (see Details), or the name of a checkpoint file, which continues an interrupted run (see the section on the checkpoint file). A plain function is not accepted; wrap it with createBayesianSetup() first.
 #' @param sampler sampling algorithm to be run. Default is DEzs. Options are "Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk", "SMC". For details see the help of the individual functions. For "SMC", the settings are the arguments of \code{\link{smcSampler}} (e.g. initialParticles, ess.limit, resamplingSteps); iterations, burnin, thin and startValue do not apply, and nrChains runs independent SMCs. When a run is continued, the sampler of that run is used and this argument is ignored.
 #' @param settings list with settings for each sampler (a value that is not a list gives an error). If a setting is not provided, defaults (see \code{\link{applySettingsDefault}}) will be used. When continuing a run, settings that are not provided or given as NULL keep the values of the previous run.
-#' @param checkpoint optional name of a file in which all likelihood evaluations are saved during the run, so that the run can be resumed after a crash (see Details). NULL (default): no file is written.
+#' @param checkpoint optional name of a file in which the state of the run is saved every 5 minutes, or a list with the name and another interval in minutes, e.g. list(file = "run1.ckpt", interval = 30). After a crash, runMCMC("run1.ckpt") continues the run (see Details). NULL (default): no file is written.
 #' @details
 #' \strong{Samplers.} If in doubt, use the default "DEzs" (\code{\link{DEzs}}): it needs no tuning and adapts its proposals to correlated posteriors (ter Braak & Vrugt, 2008). Run it with nrChains = 3 or more, because convergence diagnostics such as \code{\link{gelmanDiagnostics}} compare independent runs. The samplers, with the settings that define "AM", "DR" and "DRAM" and the mechanisms by which a chain can jump between separated modes of the posterior:
 #'
@@ -53,13 +53,11 @@
 #' * consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). The progress bar counts in the unit of the setting iterations: for the DE and DREAM samplers, generations x internal chains (the total is iterations rounded up to whole generations), for Twalk, steps x 2 (the total is iterations rounded down to an even number). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 % from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
 #' * nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each.
 #'
-#' \strong{Checkpoint file.} For long runs with a slow model, checkpoint = "run1.ckpt" writes every likelihood evaluation to this file. If R crashes or is stopped, run the same script again, with the same file: the values in the file are used instead of the model, and the run then continues where it stopped, with the same random numbers. The result is identical to that of an uninterrupted run, for all samplers and with nrChains > 1; only the evaluation that was running is lost (with parallel evaluation and SMC: the set of parameter vectors that was evaluated together). Notes:
-#' * Use one file per call of runMCMC. The file is kept after the run, and calling runMCMC again with it returns the same run without repeating the model evaluations, also after a different set.seed(). For a new run, use a new file; to sample further, continue the output with a new file, e.g. out2 <- runMCMC(out, checkpoint = "run2.ckpt").
-#' * Everything before runMCMC must be the same in the rerun; use set.seed() if the script draws random numbers there (e.g. start values). If parameters or likelihood values differ from the file, e.g. because settings, model or data were changed, the run stops with an error and the file is kept. To check the likelihood, one or two saved evaluations are repeated; a model change that does not affect them is not noticed. Changes of burnin, thin or nrChains are accepted; to change the number of iterations, continue the output instead.
-#' * If the model crashes R for certain parameters, it will do so again in the rerun; the likelihood should return -Inf for them.
-#' * If the likelihood draws random numbers, the rerun is identical only if they are drawn in the main R process, not on the workers of a cluster; a changed model or changed data are then not detected. A likelihood that depends on its previous calls (e.g. a counter or a warm start) can give a different result after resuming, because the saved evaluations are not repeated.
-#' * For SMC with an earlier run as initialParticles, only the likelihood of the new data is saved; that of the old data is evaluated again.
-#' * With 10 parameters, one evaluation needs about 0.2 kB in the file (thin has no effect on it), 0.7 kB of memory when resuming, and up to about 1 ms for writing. info$runtime counts only the last rerun.
+#' \strong{Checkpoint file.} For long runs, checkpoint = "run1.ckpt" saves the state of the run to this file at the start of the sampling and then every 5 minutes (at the next iteration; for SMC, at the next tempering step). If R crashes or is stopped, runMCMC("run1.ckpt") continues from the last saved iteration, with the sampler and the settings in the file, and goes on saving to it. The result is identical to that of an uninterrupted run, for all samplers and with nrChains > 1. Notes:
+#' * The BayesianSetup is saved in the file, but not the packages, global variables and compiled code that the likelihood uses. In a new R session, load or create them first, e.g. by running the script up to the call of runMCMC. When the run is continued, one or two saved likelihood values are calculated again, and the run stops with an error if they differ. This check is not possible for likelihoods that draw random numbers.
+#' * If the likelihood draws random numbers, the result is identical only if they are drawn in the main R process, not on the workers of a cluster. For a parallel likelihood, a new cluster is created if needed.
+#' * An existing file is not overwritten by a new run. After the run, the file contains the output, which runMCMC("run1.ckpt") returns. To sample further, continue the output with a new file, e.g. runMCMC(out, checkpoint = "run2.ckpt").
+#' * The optimization of the start values (setting optimize) is before the first save and is repeated if R crashes during it. A likelihood that itself calls runMCMC can not be used with a checkpoint file. info$runtime counts only the time since the run was last continued.
 #'
 #' \strong{Discrete parameters} can be sampled with "Metropolis", "AM" and "SMC" (mutate.method = "Metropolis") using a proposal generator with otherDistribution, see \code{\link{createProposalGenerator}}, and with "DE", "DEzs", "DREAM", "DREAMzs" and "SMC" (mutate.method = "DE") using the setting discrete for parameters with whole-number values, see \code{\link{DEzs}}. "DR", "DRAM" and "Twalk" do not support them. For the samplers that do not support them, a discrete parameter can be given a continuous prior (e.g. uniform on 0.5 to 4.5 for the values 1 to 4) and be rounded in the likelihood; its samples then need to be rounded as well.
 #'
@@ -75,8 +73,12 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
   
   ptm <- proc.time()  
   if(!is.null(settings) && !is.list(settings)) stop("settings must be a list, e.g. settings = list(iterations = 3000)")
+  if(is.character(bayesianSetup)){ # continue the run of a checkpoint file (#284)
+    if(!is.null(settings) || !is.null(checkpoint)) stop("runMCMC: a run is continued from its checkpoint file with the settings in the file; settings and checkpoint can not be given")
+    return(resumeCheckpointed(bayesianSetup))
+  }
   if(!inherits(bayesianSetup, c("BayesianSetup", "bayesianOutput"))) stop("runMCMC requires a class of type BayesianOutput or BayesianSetup")
-  if(!is.null(checkpoint)) return(runCheckpointed(bayesianSetup, sampler, settings, checkpoint)) # #284
+  if(!is.null(checkpoint)) return(runCheckpointed(bayesianSetup, sampler, settings, checkpoint))
  
   ######## RESTART ########## 
   
@@ -159,11 +161,11 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
      (restart && inherits(bayesianSetup, "mcmcSamplerList"))){
 
     # Initialize output list
-    out<- list()
+    out <- as.list(checkpointRun$chains) # chains that were finished before a resumed run was interrupted (#284)
     
     # Run several samplers
     on.exit(progressChain$chain <- NULL, add = TRUE)
-    for(i in 1:settings$nrChains){
+    for(i in setdiff(seq_len(settings$nrChains), seq_along(out))){
       progressChain$chain <- c(i, settings$nrChains) # "chain i/n" in the progress bar (#324)
       
       settingsTemp <- settings
@@ -176,6 +178,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
         if(is.list(settings$startValue)) settingsTemp$startValue = settings$startValue[[i]]
         out[[i]] <- runMCMC(bayesianSetup = setup, sampler = settings$sampler, settings = settingsTemp)
       }
+      saveChains(out)
     }
     if(settings$sampler == "SMC") class(out) = c("smcSamplerList", "bayesianOutput")
     else class(out) = c("mcmcSamplerList", "bayesianOutput")
@@ -541,7 +544,7 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
     if(is.null(settings$message) || settings$message == TRUE) message("BT runMCMC: optimize = TRUE is ignored for a proposalGenerator with otherDistribution; the start values and covariance are used as given")
   }
   
-  if (settings$optimize == T){
+  if (settings$optimize == T && !isTRUE(checkpointRun$resuming)){
     if(is.null(settings$message) || settings$message == TRUE){
     message("BT runMCMC: trying to find optimal start and covariance values")
     }

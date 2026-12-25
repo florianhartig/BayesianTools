@@ -1,165 +1,159 @@
 context("checkpoint file of runMCMC (#284)")
 
 set.seed(1)
-calls <- 0
-stopAt <- Inf
-# calls runMCMC() with a likelihood that "crashes" at call stopAt; an interrupt is not caught by the likelihood object
+# likelihood that "crashes" at call checkpointStop, soon after a save (30 calls before). The file contains a copy of the
+# likelihood, so the counters are options; the condition is not caught by the likelihood object
 ll <- function(x){
-  calls <<- calls + 1
-  if(calls >= stopAt) signalCondition(structure(list(message = "crash"), class = c("crash", "condition")))
-  sum(dnorm(x, c(0, 1), log = TRUE))
+  n <- getOption("checkpointCalls") + 1
+  options(checkpointCalls = n)
+  if(n == getOption("checkpointStop") - 30) assign("lastSave", NULL, envir = utils::getFromNamespace("checkpointRun", "BayesianTools")) # save at the next iteration
+  if(n >= getOption("checkpointStop")) signalCondition(structure(list(message = "crash"), class = c("crash", "condition")))
+  sum(stats::dnorm(x, c(0, 1), log = TRUE))
+}
+environment(ll) <- globalenv() # small files
+calls <- function() getOption("checkpointCalls")
+run <- function(..., crash = Inf){
+  options(checkpointCalls = 0, checkpointStop = crash)
+  tryCatch(suppressMessages(runMCMC(...)), crash = function(e) "crashed")
 }
 bs <- createBayesianSetup(ll, lower = rep(-10, 2), upper = rep(10, 2))
-run <- function(..., crash = Inf){
-  calls <<- 0
-  stopAt <<- crash
-  tryCatch(runMCMC(...), crash = function(e) "crashed")
-}
 samples <- function(x) getSample(x, start = 1)
+quiet <- list(iterations = 300, message = FALSE)
 
 for(sampler in getPossibleSamplerTypes()$BTname){
   test_that(paste(sampler, ": an interrupted run is resumed exactly"), {
     if(!sampler %in% c("DEzs", "SMC")) skip_on_cran() # time
-    settings <- if(sampler == "SMC") list(initialParticles = 40, resamplingSteps = 1, message = FALSE) else
-      list(iterations = 300, burnin = 60, thin = 3, nrChains = 2, optimize = TRUE, adaptationNotBefore = 100, adaptationInterval = 50)[
-        c("iterations", "burnin", "thin", "nrChains", if(sampler %in% c("AM", "DR", "DRAM", "Metropolis")) c("optimize", "adaptationNotBefore", "adaptationInterval"))]
+    settings <- if(sampler == "SMC") list(initialParticles = 40, resamplingSteps = 1, lastMutateSteps = 1, nrChains = 2) else
+      list(iterations = 300, burnin = 60, thin = 3, nrChains = 2)
+    if(sampler %in% c("AM", "DR", "DRAM", "Metropolis")) settings <- c(settings, adaptationNotBefore = 100, adaptationInterval = 50)
+    if(sampler %in% c("DREAM", "DREAMzs")) settings$pCRupdate <- TRUE
+    if(sampler %in% c("DE", "DEzs")) settings$blockUpdate <- list("correlation", h = 0.5, groupStart = 40, groupIntervall = 20)
     settings$message <- FALSE
     set.seed(2)
     full <- run(bs, sampler, settings)
-    n <- calls
+    n <- calls()
     nextNumber <- runif(1)
 
     file <- tempfile()
     set.seed(2)
-    expect_identical(run(bs, sampler, settings, checkpoint = file, crash = 130), "crashed")
-    writeBin(readBin(file, "raw", 1e7)[seq_len(file.size(file) - 20)], file) # incomplete last record
+    expect_identical(run(bs, sampler, settings, checkpoint = list(file = file, interval = if(sampler == "SMC") 0 else 5), crash = round(0.4 * n)), "crashed")
     set.seed(3) # the random number state comes from the file
-    expect_identical(run(bs, sampler, settings, checkpoint = file, crash = 100), "crashed")
-    out <- run(bs, sampler, settings, checkpoint = file)
+    expect_identical(run(file, crash = round(0.3 * n)), "crashed") # in the second chain
+    expect_length(readRDS(file)$chains, 1)
+    out <- run(file)
     expect_identical(samples(out), samples(full))
     expect_identical(runif(1), nextNumber)
-    expect_lt(calls, n - 150)
+    expect_lt(calls(), 0.5 * n)
 
-    # the finished run is read from the file (one or two evaluations to check the likelihood);
-    # the output has the original likelihood
-    out <- run(bs, sampler, settings, checkpoint = file)
+    # the file of the finished run returns the output
+    expect_message(out <- runMCMC(file), "is finished")
     expect_identical(samples(out), samples(full))
-    expect_lte(calls, 2)
-    setup <- if(inherits(out, "mcmcSamplerList")) out[[2]]$setup else out$setup
-    expect_identical(setup$likelihood, bs$likelihood)
+    expect_length(ls(checkpointRun), 0)
     unlink(file)
   })
 }
 
 test_that("a continued run can be resumed, also for a list of chains", {
-  for(nrChains in 1:2){
-    first <- run(bs, "DEzs", list(iterations = 300, nrChains = nrChains, message = FALSE))
+  for(nrChains in 1:2) for(sampler in c("DEzs", "Metropolis")){
+    first <- run(bs, sampler, c(quiet, nrChains = nrChains))
     set.seed(2)
     full <- run(first)
     file <- tempfile()
     set.seed(2)
-    expect_identical(run(first, checkpoint = file, crash = 100), "crashed")
-    expect_identical(samples(run(first, checkpoint = file)), samples(full))
+    expect_identical(run(first, checkpoint = file, crash = 250 * nrChains), "crashed")
+    out <- run(file)
+    expect_identical(samples(out), samples(full))
+    expect_identical(out[[1]]$info$burnin, full[[1]]$info$burnin)
     unlink(file)
   }
 })
 
+test_that("a parallel run is resumed with a new cluster", {
+  skip_on_cran()
+  likelihood <- function(x) sum(stats::dnorm(x, log = TRUE))
+  environment(likelihood) <- globalenv()
+  bsP <- createBayesianSetup(likelihood, lower = rep(-10, 2), upper = rep(10, 2), parallel = 2,
+                             parallelOptions = list(variables = NULL, packages = NULL, dlls = NULL))
+  settings <- c(quiet, nrChains = 2)
+  set.seed(2)
+  full <- runMCMC(bsP, "DEzs", settings)
+  file <- tempfile()
+  iterations <- 0
+  original <- saveState
+  set.seed(2)
+  with_mocked_bindings(expect_error(runMCMC(bsP, "DEzs", settings, checkpoint = list(file = file, interval = 100)), "crash"),
+    saveState = function(iter, env = parent.frame()){ iterations <<- iterations + 1; if(iterations == 140) checkpointRun$lastSave <- NULL; original(iter, env); if(iterations == 150) stop("crash") }, .package = "BayesianTools")
+  stopParallel(bsP)
+  expect_message(out <- runMCMC(file), "creating a new one")
+  expect_identical(samples(out), samples(full))
+  expect_identical(out[[1]]$setup$likelihood$cl, out[[2]]$setup$likelihood$cl)
+  stopParallel(out[[1]]$setup)
+  unlink(file)
+})
+
+test_that("a missing object, changed data or another file stop the resumed run", {
+  assign("checkpointData", 1, envir = globalenv())
+  on.exit(suppressWarnings(rm("checkpointData", envir = globalenv())))
+  likelihood <- function(x){ ll(x); sum(dnorm(x, checkpointData, log = TRUE)) }
+  setup <- createBayesianSetup(likelihood, lower = rep(-10, 2), upper = rep(10, 2))
+  for(sampler in c("DEzs", "Metropolis", "Twalk", "SMC")){
+    settings <- if(sampler == "SMC") list(initialParticles = 40, message = FALSE) else quiet
+    file <- tempfile()
+    expect_identical(run(setup, sampler, settings, checkpoint = list(file = file, interval = if(sampler == "SMC") 0 else 5), crash = 100), "crashed")
+    content <- tools::md5sum(file)
+    assign("checkpointData", 2, envir = globalenv())
+    expect_error(run(file), "gives other values")
+    rm("checkpointData", envir = globalenv())
+    capture.output(expect_error(run(file), "gives other values"))
+    expect_identical(tools::md5sum(file), content)
+    assign("checkpointData", 1, envir = globalenv())
+    expect_s3_class(run(file), "bayesianOutput")
+    unlink(file)
+  }
+  writeLines("some text", file)
+  expect_error(runMCMC(file), "not a checkpoint file")
+  unlink(file)
+  expect_error(runMCMC(file), "does not exist")
+})
+
 test_that("a likelihood that draws random numbers is resumed exactly", {
   noisy <- createBayesianSetup(function(x) ll(x) + rnorm(1, sd = 0.1), lower = rep(-10, 2), upper = rep(10, 2))
-  settings <- list(iterations = 300, message = FALSE)
   set.seed(2)
-  full <- run(noisy, "DEzs", settings)
+  full <- run(noisy, "DEzs", quiet)
   file <- tempfile()
   set.seed(2)
-  expect_identical(run(noisy, "DEzs", settings, checkpoint = file, crash = 100), "crashed")
-  expect_identical(samples(run(noisy, "DEzs", settings, checkpoint = file)), samples(full))
+  expect_identical(run(noisy, "DEzs", quiet, checkpoint = file, crash = 100), "crashed")
+  expect_identical(samples(run(file)), samples(full))
   unlink(file)
 })
 
-test_that("a parallel run is resumed exactly", {
-  skip_on_cran()
-  bsP <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2), parallel = 2,
-                             parallelOptions = list(variables = NULL, packages = NULL, dlls = NULL))
-  on.exit(stopParallel(bsP))
-  settings <- list(iterations = 300, message = FALSE)
+test_that("checkpoint and interval are checked, and an existing file is not overwritten", {
   file <- tempfile()
-  set.seed(2)
-  full <- runMCMC(bsP, "DEzs", settings, checkpoint = file)
-  writeBin(readBin(file, "raw", 1e7)[seq_len(file.size(file) / 2)], file)
-  expect_identical(samples(runMCMC(bsP, "DEzs", settings, checkpoint = file)), samples(full))
-  # continuing with a stopped cluster creates a new one (#199)
-  stopParallel(bsP)
-  unlink(file)
-  expect_message(out <- runMCMC(full, checkpoint = file), "creating a new one")
-  bsP <- out$setup
-  expect_equal(nrow(samples(out)), 2 * nrow(samples(full)))
+  expect_error(runMCMC(bs, "DEzs", quiet, checkpoint = TRUE), "file name")
+  expect_error(runMCMC(bs, "DEzs", quiet, checkpoint = tempdir()), "file name")
+  expect_error(runMCMC(bs, "DEzs", quiet, checkpoint = list(interval = 5)), "file name")
+  expect_error(runMCMC(bs, "DEzs", quiet, checkpoint = list(file = file, intervall = 5)), "file name")
+  expect_error(runMCMC(bs, "DEzs", quiet, checkpoint = list(file = file, interval = -1)), "interval")
+  expect_error(runMCMC(bs, "DEzs", quiet, checkpoint = file.path(tempdir(), "missing", "file")), "folder")
+
+  # default interval: 5 minutes
+  expect_identical(run(bs, "DEzs", quiet, checkpoint = file, crash = 200), "crashed")
+  expect_equal(readRDS(file)$interval, 5)
+  expect_gt(readRDS(file)$state$iter, 50)
+  expect_error(run(bs, "DEzs", quiet, checkpoint = file), "exists already")
+  expect_error(runMCMC(file, settings = quiet), "settings in the file")
   unlink(file)
 })
 
-test_that("changed settings, likelihood or a foreign file stop, and the file is kept", {
-  settings <- list(iterations = 300, message = FALSE)
-  file <- tempfile()
-  set.seed(2)
-  run(bs, "DEzs", settings, checkpoint = file)
-  content <- tools::md5sum(file)
-  expect_error(run(bs, "DEzs", c(settings, pSnooker = 0.9), checkpoint = file), "the run differs")
-  other <- createBayesianSetup(function(x) sum(dnorm(x, 3, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2))
-  expect_error(run(other, "DEzs", settings, checkpoint = file), "was the model or the data changed", ignore.case = TRUE)
-  expect_identical(tools::md5sum(file), content)
-  writeLines("some text", file)
-  expect_error(run(bs, "DEzs", settings, checkpoint = file), "not a checkpoint file")
-  expect_identical(readLines(file), "some text")
-  expect_error(run(bs, "DEzs", settings, checkpoint = TRUE), "file name")
-  expect_error(run(bs, "DEzs", settings, checkpoint = tempdir()), "file name")
-  expect_error(run(bs, "DEzs", settings, checkpoint = file.path(tempdir(), "missing", "file")), "does not exist")
-  unlink(file)
-})
-
-test_that("changed start values stop also during the optimization of the Metropolis samplers", {
-  settings <- list(iterations = 300, message = FALSE)
-  file <- tempfile()
-  expect_identical(run(bs, "Metropolis", settings, checkpoint = file, crash = 2), "crashed") # one record, so that the first comparison has to stop the run
-  capture.output(expect_error(run(bs, "Metropolis", c(settings, list(startValue = c(3, 3))), checkpoint = file), "the run differs"), type = "message")
-  unlink(file)
-})
-
-test_that("likelihoods that return a 1x1 matrix or change the working directory can be resumed", {
-  oldwd <- getwd()
+test_that("a write error gives a warning, and the run goes on", {
   dir <- tempfile()
   dir.create(dir)
-  on.exit(setwd(oldwd))
-  setwd(tempdir())
-  setup <- createBayesianSetup(function(x){ ll(x); setwd(dir); -0.5 * t(x) %*% x }, lower = rep(-10, 2), upper = rep(10, 2))
-  settings <- list(iterations = 300, message = FALSE)
-  expect_identical(run(setup, "DEzs", settings, checkpoint = "relative.ckpt", crash = 100), "crashed")
-  setwd(tempdir())
-  suppressMessages(expect_message(run(setup, "DEzs", list(iterations = 300), checkpoint = "relative.ckpt"), "likelihood evaluations are read"))
-  expect_false(file.exists(file.path(dir, "relative.ckpt")))
-  unlink(file.path(tempdir(), "relative.ckpt"))
-})
-
-test_that("a write error gives a warning and the run goes on", {
-  settings <- list(iterations = 300, message = FALSE)
-  file <- tempfile()
+  file <- file.path(dir, "run.ckpt")
   set.seed(2)
-  full <- run(bs, "DEzs", settings)
+  full <- run(bs, "DEzs", quiet)
+  removeFolder <- createBayesianSetup(function(x){ if(calls() == 100){ unlink(dir, recursive = TRUE); checkpointRun$lastSave <- NULL }; ll(x) }, lower = rep(-10, 2), upper = rep(10, 2))
   set.seed(2)
-  original <- writeRecord
-  failAt <- 100
-  local_mocked_bindings(writeRecord = function(...) if(calls == failAt) stop("disk full") else original(...), .package = "BayesianTools")
-  expect_warning(out <- run(bs, "DEzs", settings, checkpoint = file), "continues without checkpoint")
+  warnings <- capture_warnings(out <- run(removeFolder, "DEzs", quiet, checkpoint = file))
+  expect_true(any(grepl("saving to the checkpoint file .* failed, the run goes on", warnings)))
   expect_identical(samples(out), samples(full))
-  failAt <- Inf
-  expect_length(unlist(lapply(readCheckpoint(file), `[[`, "value")), 99)
-  con <- file(file, "ab") # the file has another size than expected
-  expect_error(original(list(1), con, file, 0), "not complete")
-  close(con)
-  unlink(file)
-})
-
-test_that("createPosterior() evaluates its arguments at once, so that the output does not keep the log", {
-  likelihood <- createLikelihood(function(x) 1)
-  posterior <- createPosterior(createUniformPrior(0, 1), likelihood)
-  likelihood <- createLikelihood(function(x) 2)
-  expect_equal(posterior$density(0.5), 1)
 })

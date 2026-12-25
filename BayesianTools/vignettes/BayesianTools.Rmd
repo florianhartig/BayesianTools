@@ -163,7 +163,7 @@ If the chains have not converged, the run can be continued: `runMCMC()` with the
 out <- runMCMC(out)
 ```
 
-For runs with a slow model that take hours or days, `runMCMC(..., checkpoint = "run1.ckpt")` saves every likelihood evaluation to a file. If R crashes, running the same script again resumes the run where it stopped (see `?runMCMC`).
+For runs that take hours or days, `runMCMC(..., checkpoint = "run1.ckpt")` saves the state of the run to a file every 5 minutes. If R crashes, load the packages and data that the likelihood uses, and `runMCMC("run1.ckpt")` continues from the last saved iteration (see `?runMCMC`).
 
 If the chains do not converge even in longer runs:
 

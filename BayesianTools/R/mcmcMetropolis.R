@@ -159,7 +159,9 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   proposal = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = mcmcSampler$setup$numPars)
   
   if(mcmcSampler$settings$message) progress <- progressBar(mcmcSampler$settings$sampler, iterations)
-  for (k in seq_len(iterations)){
+  first <- resumeState(1)
+  for (k in seq_len(iterations - first + 1) + first - 1){
+    saveState(k) # checkpoint file (#284)
   
     i <- done + k # counts the iterations of all calls, as in one long run (#306)
     accepted = F

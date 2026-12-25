@@ -18,7 +18,7 @@ Progress bar (#324)
 
 Checkpoint file for long runs (#284)
 
-- runMCMC() has a new argument checkpoint, the name of a file to which all likelihood evaluations are written during the run (default NULL: no file). After a crash, running the same script again resumes the run where it stopped, with the same result as an uninterrupted run, for all samplers including SMC.
+- runMCMC() has a new argument checkpoint, the name of a file in which the state of the run is saved every 5 minutes (default NULL: no file); list(file = "run1.ckpt", interval = 30) changes the interval. After a crash, runMCMC("run1.ckpt") continues from the last saved iteration, with the same result as an uninterrupted run, for all samplers including SMC.
 
 createPriorDensity(): more flexible density, no tmvtnorm (#88, #340)
 

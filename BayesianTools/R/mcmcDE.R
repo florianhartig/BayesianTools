@@ -195,7 +195,8 @@ DE <- function(bayesianSetup,
   iterations <- settings$iterations
   
   if(settings$message) progress <- progressBar("DE", n.iter*Npop)
-  for (iter in firstIter:n.iter) {
+  for (iter in resumeState(firstIter):n.iter) {
+    saveState(iter) # checkpoint file (#284)
     
     if (iter%%10) F_cur = F2 else F_cur = F1
 

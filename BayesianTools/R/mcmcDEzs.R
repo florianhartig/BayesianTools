@@ -211,7 +211,8 @@ DEzs <- function(bayesianSetup,
   
   
   if(settings$message) progress <- progressBar("DEzs", n.iter*Npop)
-  for (iter in firstIter:n.iter) {
+  for (iter in resumeState(firstIter):n.iter) {
+    saveState(iter) # checkpoint file (#284)
     #accept <- 0
     
     
