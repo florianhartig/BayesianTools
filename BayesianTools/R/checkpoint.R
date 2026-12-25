@@ -11,7 +11,7 @@ runCheckpointed <- function(x, sampler, settings, checkpoint){
   if(length(setdiff(names(checkpoint), c("file", "interval"))) || !is.character(file) || length(file) != 1 || is.na(file) || file == "" || dir.exists(file)) stop("checkpoint must be a file name or a list with the elements file and interval")
   if(!is.numeric(checkpoint$interval) || length(checkpoint$interval) != 1 || !isTRUE(checkpoint$interval >= 0)) stop("checkpoint: interval must be a number of minutes")
   if(!dir.exists(dirname(file))) stop("checkpoint: the folder ", dirname(file), " does not exist")
-  if(file.exists(file)) stop("the checkpoint file ", file, " exists already. To continue its run, use runMCMC(\"", file, "\"); for a new run, give another file name or delete the file")
+  if(file.exists(file)) stop("the checkpoint file ", file, " exists already. To continue its run, use runMCMC(", encodeString(file, quote = "\""), "); for a new run, give another file name or delete the file")
   if(!exists(".Random.seed", envir = globalenv())) stats::runif(1) # creates the random number state
   runSaved(list(x = x, sampler = sampler, settings = settings, interval = checkpoint$interval), file)
 }
@@ -26,7 +26,7 @@ resumeCheckpointed <- function(file){
     return(run$out)
   }
   version <- as.character(utils::packageVersion("BayesianTools"))
-  if(!identical(run$version, version)) stop("the run in ", file, " was started with BayesianTools ", run$version, " and can not be continued with version ", version)
+  if(!identical(run$version, version)) stop("the run in ", file, " was started with BayesianTools ", run$version, " and cannot be continued with version ", version, "; install that version to continue it")
   message("BayesianTools: continuing the run in ", file, ", saved at ", format(run$time, "%Y-%m-%d %H:%M:%S"))
 
   # the cluster of a parallel likelihood does not exist in a new R session (#199)
@@ -35,6 +35,7 @@ resumeCheckpointed <- function(file){
   run$x <- if(inherits(run$x, "BayesianSetup")) renewParallelSetup(run$x) else renewCluster(run$x)
   likelihood <- getLikelihood(run$x)
   if(!identical(likelihood$cl, old)) run$chains <- lapply(run$chains, function(chain){
+    if(!identical(chain$setup$likelihood$cl, old)) return(chain)
     chain$setup$likelihood <- likelihood
     chain$setup$posterior <- createPosterior(chain$setup$prior, likelihood)
     chain
@@ -45,7 +46,10 @@ resumeCheckpointed <- function(file){
 
 
 runSaved <- function(run, file){
-  on.exit(rm(list = ls(checkpointRun), envir = checkpointRun))
+  outer <- as.list(checkpointRun) # not empty if the likelihood of another run with a checkpoint file calls runMCMC()
+  clear <- function() rm(list = ls(checkpointRun), envir = checkpointRun)
+  on.exit({ clear(); list2env(outer, checkpointRun) })
+  clear()
   list2env(run, checkpointRun)
   checkpointRun$frame <- environment()
   checkpointRun$likelihood <- (if(inherits(run$x, "BayesianSetup")) run$x else getSetup(run$x))$likelihood$density
@@ -62,11 +66,11 @@ writeCheckpoint <- function(content){
   tmp <- paste0(checkpointRun$file, ".tmp")
   tryCatch({
     saveRDS(c(list(BayesianToolsCheckpoint = 1, version = as.character(utils::packageVersion("BayesianTools")), time = Sys.time()), content), tmp, compress = FALSE)
-    if(is.null(readRDS(tmp)$BayesianToolsCheckpoint) || !file.rename(tmp, checkpointRun$file)) stop("the file can not be replaced") # R does not report all write errors
+    if(is.null(readRDS(tmp)$BayesianToolsCheckpoint) || !file.rename(tmp, checkpointRun$file)) stop("the file cannot be replaced") # R does not report all write errors
     checkpointRun$saved <- TRUE
   }, error = function(e){
     unlink(tmp)
-    if(!checkpointRun$saved) stop("the checkpoint file ", checkpointRun$file, " can not be written: ", conditionMessage(e), call. = FALSE)
+    if(!checkpointRun$saved) stop("the checkpoint file ", checkpointRun$file, " cannot be written: ", conditionMessage(e), call. = FALSE)
     warning("runMCMC: saving to the checkpoint file ", checkpointRun$file, " failed, the run goes on: ", conditionMessage(e), call. = FALSE, immediate. = TRUE)
   })
   checkpointRun$lastSave <- proc.time()[[3]]
@@ -112,7 +116,7 @@ checkSavedValues <- function(setup, env){
   else saved <- list(rbind(env$x, env$x2), rbind(env$Eval, env$Eval2)) # Twalk
   rows <- utils::head(which(is.finite(saved[[2]][, 2])), 2)
   if(!length(rows)){
-    message("BayesianTools: the prior and the likelihood can not be compared with the checkpoint file, because all saved likelihood values are -Inf")
+    message("BayesianTools: the prior and the likelihood cannot be compared with the checkpoint file, because all saved likelihood values are -Inf")
     return(invisible())
   }
   x <- if(length(rows) == 1) saved[[1]][rows, ] else saved[[1]][rows, , drop = FALSE]
@@ -121,7 +125,7 @@ checkSavedValues <- function(setup, env){
     value <- density(x)
     if(same(value, saved[[2]][rows, column])) return(invisible())
     if(all(is.finite(value)) && !same(value, density(x))) return(invisible()) # draws random numbers
-    stop("the ", c("likelihood", "prior")[column - 1], " gives other values than in the checkpoint file. Load the packages and create the data and functions that it uses, as in the original script, before calling runMCMC(\"", basename(checkpointRun$file), "\").", call. = FALSE)
+    stop("the ", c("likelihood", "prior")[column - 1], " gives other values than in the checkpoint file. Load the packages and create the data and functions that it uses, as in the original script, before calling runMCMC(", encodeString(checkpointRun$file, quote = "\""), ").", call. = FALSE)
   }
   check(setup$prior$density, 3)
   check(setup$likelihood$density, 2)

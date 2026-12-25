@@ -144,7 +144,9 @@ test_that("runs that are started inside the run do not use its file", {
   inner <- createBayesianSetup(function(y) dnorm(y, log = TRUE), lower = -5, upper = 5)
   nested <- function(x){
     if(abs(x[1]) > 0.5) return(ll(x)) # time
-    out <- runMCMC(inner, "Metropolis", list(iterations = 20, nrChains = 2, optimize = FALSE, message = FALSE))
+    innerFile <- tempfile() # an own file
+    out <- runMCMC(inner, "Metropolis", list(iterations = 20, nrChains = 2, optimize = FALSE, message = FALSE), checkpoint = if(x[2] > 1) innerFile)
+    unlink(innerFile)
     ll(x) + 0.1 * mean(getSample(out, start = 1))
   }
   # by a prior without sampler
@@ -177,7 +179,12 @@ test_that("checkpoint and interval are checked, and an existing file is not over
   expect_equal(readRDS(file)$interval, 5)
   expect_gt(readRDS(file)$state$iter, 50)
   expect_error(run(bs, "DEzs", quiet, checkpoint = file), "exists already")
-  expect_error(runMCMC(file, settings = quiet), "settings in the file")
+  expect_error(runMCMC(file, settings = quiet), "no other arguments")
+  expect_error(runMCMC(file, sampler = "DEzs"), "no other arguments")
+  content <- readRDS(file)
+  content$version <- "0"
+  saveRDS(content, file)
+  expect_error(runMCMC(file), "started with BayesianTools 0")
   unlink(file)
 })
 
