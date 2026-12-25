@@ -1,9 +1,9 @@
 # Runs the sampler comparison of the user guide (chunks comparison-posteriors and comparison in
 # BayesianTools/vignettes/BayesianTools.Rmd) and stores the table that the vignette shows. The vignette does
-# not run the comparison itself, because it takes too long (1-2 minutes, on a busy computer much longer). Run before each release, from
-# the repository root: Rscript Development/samplerComparison.R (package from the library in BT_LIB, or
+# not run the comparison itself, because it takes too long (10 runs of 1-3 minutes each). Run before each release,
+# from the repository root: Rscript Development/samplerComparison.R (package from the library in BT_LIB, or
 # devtools::load_all()). Afterwards, check the text of the section against the new table.
-# Seed: set in the chunk. Last run: R 4.6.2 on Windows, BayesianTools 0.2.0.9000 (master 205ad39).
+# Seeds: set in the chunk. Last run: R 4.6.2 on Windows, BayesianTools 0.2.0.9000 (master a086662).
 
 if (Sys.getenv("BT_LIB") != "") library(BayesianTools, lib.loc = Sys.getenv("BT_LIB")) else
   devtools::load_all("BayesianTools", quiet = TRUE)

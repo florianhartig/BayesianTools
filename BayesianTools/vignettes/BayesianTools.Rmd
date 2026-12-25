@@ -336,9 +336,9 @@ knitr::kable(data.frame(
 
 No sampler is best for all posteriors. The comparison below runs each sampler with its default settings on three 3-dimensional test posteriors: a normal distribution without correlations, one with correlations of 0.9 between all parameters (correlated parameters are a typical difficulty in the calibration of process models), and a bimodal distribution with two equally probable modes (figure).
 
-The results (table) show two typical patterns. The Metropolis samplers are efficient for the normal posteriors, because by default they start from the optimum and adapt their proposal to the shape of the posterior there, but for the bimodal posterior, the non-adaptive Metropolis and DR switch between the modes only rarely and have the lowest effective sample sizes. AM and DRAM switch more often, because they adapt their proposal to the samples from both modes. Samplers that work with a population of chains or particles can also find both modes; here, DE had the highest effective sample size, while the t-walk, with its two walkers, had the largest error. The runs also differ in the number of posterior evaluations: with 6000 iterations, most MCMC samplers used about 5000 to 6000, DR and DRAM about 10,000 because of their second try, and the t-walk at most 3000, because it records both walkers after each evaluation. The SMC with 1000 particles used about 40,000 to 56,000, so its results are not directly comparable with those of the MCMC runs.
+The results (table) show two typical patterns. The Metropolis samplers are efficient for the normal posteriors, because by default they start from the optimum and adapt their proposal to the shape of the posterior there, but for the bimodal posterior, the non-adaptive Metropolis and DR switch between the modes only rarely and have the lowest effective sample sizes. AM and DRAM switch more often, because they adapt their proposal to the samples from both modes. Samplers that work with a population of chains or particles (DE, DEzs, DREAM, DREAMzs and the SMC) had the smallest errors for the bimodal posterior, and DE the highest effective sample size, while the t-walk, with its two walkers, had a large error, similar to DR. The runs also differ in the number of posterior evaluations: with 6000 iterations, most MCMC samplers used about 5000 to 6000, DR and DRAM about 10,000 because of their second try, and the t-walk at most 3000, because it records both walkers after each evaluation. The SMC with 1000 particles used about 40,000 to 56,000, so its results are not directly comparable with those of the MCMC runs.
 
-The comparison uses one random seed and short runs. The errors in particular change a lot with the seed (that of DREAMzs for the bimodal posterior, for example, is unusually large here), so small differences between the samplers should not be interpreted. To keep the build time of this vignette short, the table shows a stored result of the code below.
+The table shows medians of 10 short runs with different random seeds. The errors for the bimodal posterior still vary a lot between these runs, so small differences between the samplers should not be interpreted. To keep the build time of this vignette short, the table shows a stored result of the code below.
 
 ```{r, echo = FALSE, fig.width = 7, fig.height = 2.6, fig.cap = "The three test posteriors of the comparison: true marginal density of the first two of their three parameters (darker colors and contour lines: higher density)."}
 g <- seq(-5, 5, length.out = 151)
@@ -354,7 +354,7 @@ for (i in names(dens)) {
 par(oldpar)
 ```
 
-For each posterior and sampler, the table shows the smallest effective sample size (ESS) of the three parameters, i.e. the number of independent samples that the correlated samples of a run are worth, and the largest error of the estimated posterior means (all true means are 0; the posterior standard deviations are 1 for the normal posteriors and 2.24 for the bimodal one). The ESS is not computed for the SMC, whose particles result from resampling. The ESS of a run that stays in one mode is misleading, because it measures only the mixing within that mode.
+For each posterior and sampler, the table shows the median of the smallest effective sample size (ESS) of the three parameters, i.e. the number of independent samples that the correlated samples of a run are worth, and of the largest error of the estimated posterior means (all true means are 0; the posterior standard deviations are 1 for the normal posteriors and 2.24 for the bimodal one). The ESS is not computed for the SMC, whose particles result from resampling. The ESS of a run that stays in one mode is misleading, because it measures only the mixing within that mode.
 
 ```{r comparison-posteriors, include = FALSE}
 sigma <- matrix(0.9, nrow = 3, ncol = 3)
@@ -369,24 +369,27 @@ posteriors <- list(
 <<comparison-posteriors>>
 
 samplers <- c("Metropolis", "AM", "DR", "DRAM", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk", "SMC")
-set.seed(123)
-compare <- do.call(cbind, lapply(posteriors, function(ll){
-  bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
-  t(sapply(samplers, function(sampler){
-    settings <- if (sampler == "SMC") list(initialParticles = 1000, message = FALSE)
-                else list(iterations = 6000, message = FALSE)
-    out <- runMCMC(bayesianSetup, sampler = sampler, settings = settings)
-    c(ESS = if (sampler == "SMC") NA else round(min(coda::effectiveSize(getSample(out, coda = TRUE)))),
-      error = round(max(abs(colMeans(getSample(out)))), 2))
+runs <- sapply(1:10, function(seed){
+  set.seed(seed)
+  do.call(cbind, lapply(posteriors, function(ll){
+    bayesianSetup <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3))
+    t(sapply(samplers, function(sampler){
+      settings <- if (sampler == "SMC") list(initialParticles = 1000, message = FALSE)
+                  else list(iterations = 6000, message = FALSE)
+      out <- runMCMC(bayesianSetup, sampler = sampler, settings = settings)
+      c(ESS = if (sampler == "SMC") NA else min(coda::effectiveSize(getSample(out, coda = TRUE))),
+        error = max(abs(colMeans(getSample(out)))))
+    }))
   }))
-}))
+}, simplify = "array")
+compare <- round(apply(runs, 1:2, median), 2)
 colnames(compare) <- paste(rep(names(posteriors), each = 2), c("ESS", "error"))
 ```
 
 ```{r, echo = FALSE}
 # stored result of the chunk above, which takes too long to run here (made by Development/samplerComparison.R)
 compare <- read.csv("samplerComparison.csv", row.names = 1, check.names = FALSE)
-knitr::kable(compare, caption = "Samplers with default settings on three 3-d test posteriors: smallest effective sample size (ESS) and largest absolute error of the posterior means. Runs of 6000 iterations (SMC: 1000 particles), after the default burn-in.")
+knitr::kable(compare, digits = rep(c(0, 2), 3), caption = "Samplers with default settings on three 3-d test posteriors: smallest effective sample size (ESS) and largest absolute error of the posterior means, medians of 10 runs. Runs of 6000 iterations (SMC: 1000 particles), after the default burn-in.")
 ```
 
 To test a sampler or a likelihood, BayesianTools provides test densities with known properties (`testDensityNormal()`, `testDensityBanana()`, `generateTestDensityMultiNormal()`, see `?testDensities`), and `calibrationTest()`, which checks a sampler and a likelihood by simulation-based calibration: parameters drawn from the prior are used to simulate data, and their ranks within the posteriors fitted to these data should be uniformly distributed.
