@@ -145,3 +145,15 @@ renewParallelSetup <- function(setup){
   setup$posterior <- createPosterior(setup$prior, setup$likelihood)
   return(setup)
 }
+
+
+# renewParallelSetup() for the output of runMCMC(); in a list, all chains that shared the old cluster get the same new one
+renewCluster <- function(sampler){
+  setup <- getSetup(sampler)
+  newSetup <- renewParallelSetup(setup)
+  if(identical(newSetup$likelihood$cl, setup$likelihood$cl)) return(sampler)
+  if(inherits(sampler, c("mcmcSamplerList", "smcSamplerList"))){
+    for(i in seq_along(sampler)) if(identical(sampler[[i]]$setup$likelihood$cl, setup$likelihood$cl)) sampler[[i]]$setup <- newSetup
+  } else sampler$setup <- newSetup
+  sampler
+}

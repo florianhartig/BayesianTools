@@ -128,7 +128,9 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
                logZ = 0, diagnostics = list())
 
   if(message) progress <- progressBar("SMC", 1)
+  resumeState()
   while(beta < 1){
+    saveState() # checkpoint file (#284)
 
     # 1) next exponent: effective sample size of the reweighted particles = ess.limit * N
     inc <- post[,1] - imp # log weight increment per unit of beta
@@ -170,6 +172,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
     if(message && beta < 1) progress(beta, post[,1], length(info$exponents))
   }
 
+  saveState()
   m <- smcMutate(setup, particles, post, imp, importanceDensity, 1, lastMutateSteps, mutate.method, proposalScale, proposal, adaptive, b, disc, fixed)
   info$lastAcceptance <- m$acceptance
   if(message) progress(1, m$post[,1], length(info$exponents)) # final line after the last mutation steps

@@ -125,7 +125,8 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   
   
   if(settings$message) progress <- progressBar("Twalk", iterations*2)
-  for (i in 1:iterations) {
+  for (i in resumeState(1):iterations) {
+    saveState(i) # checkpoint file (#284)
     
     move <- TwalkMove(Npar = Npar, FUN = FUN, x = x, 
                  Eval = Eval, x2 = x2, Eval2 = Eval2, 

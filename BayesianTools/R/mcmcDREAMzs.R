@@ -219,7 +219,8 @@ DREAMzs <- function(bayesianSetup,
   
   ##################### Start iterations ##############################
   if(settings$message) progress <- progressBar("DREAMzs", n.iter*Npop)
-  for(iter in firstIter:n.iter){
+  for(iter in resumeState(firstIter):n.iter){
+    saveState(iter) # checkpoint file (#284)
     
     xOld <- X
     counter_update <- counter_update + 1 # column of CR used in this generation

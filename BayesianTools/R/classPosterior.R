@@ -19,11 +19,14 @@
 #' @export
 createPosterior <- function(prior, likelihood){
 
+  # when a run is resumed, the likelihood is not called for the start values (#284)
+  logLik <- function(x) if(isTRUE(checkpointRun$resuming) && identical(likelihood$density, checkpointRun$likelihood)) rep(0, NROW(rbind(x))) else likelihood$density(x)
+
   posterior <- function(x, returnAll = F){
     
     if (is.vector(x)){
       priorResult = prior$density(x) # Checking if outside prior to save calculation time
-      if (! (priorResult == -Inf)) ll = likelihood$density(x)
+      if (! (priorResult == -Inf)) ll = logLik(x)
       else ll = -Inf
       if (returnAll == F) return(ll + priorResult)    
       else return(c(ll + priorResult, ll, priorResult)) 
@@ -32,9 +35,9 @@ createPosterior <- function(prior, likelihood){
       
       priorResult = prior$density(x) # Checking first if outside the prior to save calculation time
       feasible <- (! priorResult == -Inf)
-      if (dim(x)[2] == 1) llResult <- likelihood$density(matrix(x[feasible, ], ncol = 1))
+      if (dim(x)[2] == 1) llResult <- logLik(matrix(x[feasible, ], ncol = 1))
       else{
-        if(TRUE %in% feasible) llResult <- likelihood$density(x[feasible, , drop = FALSE]) # keep a matrix if only one row is feasible
+        if(TRUE %in% feasible) llResult <- logLik(x[feasible, , drop = FALSE]) # keep a matrix if only one row is feasible
         else llResult <- -Inf 
       }
       post = priorResult

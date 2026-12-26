@@ -202,7 +202,7 @@ checkBayesianSetup <- function(bayesianSetup, parallel = F){
 
 #' Stop the parallel cluster of a BayesianSetup
 #' @author Stefan Paul
-#' @description Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors are ignored. For a BayesianSetup without own cluster, it does nothing. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run (a bayesianOutput) of this setup does it create a new cluster with the same settings.
+#' @description Stops the R cluster that \code{\link{createBayesianSetup}} or \code{\link{createLikelihood}} created for parallel = TRUE, "auto" or a number of cores, and frees its workers. Errors are ignored. For a BayesianSetup without own cluster, it does nothing. After stopping, the setup can no longer evaluate the likelihood in parallel; only when \code{\link{runMCMC}} continues a previous run of this setup (a bayesianOutput or a checkpoint file) does it create a new cluster with the same settings.
 #' @param  bayesianSetup object of class BayesianSetup
 #' @return No return value, called for its side effect.
 #' @family BayesianSetup

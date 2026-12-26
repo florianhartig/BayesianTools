@@ -163,6 +163,8 @@ If the chains have not converged, the run can be continued: `runMCMC()` with the
 out <- runMCMC(out)
 ```
 
+For runs that take hours or days, `runMCMC(..., checkpoint = "run1.ckpt")` saves the state of the run to a file every 5 minutes. If R crashes, load the packages and create the data and functions that the prior and the likelihood use; then `runMCMC("run1.ckpt")` continues from the last saved iteration (see `?runMCMC`).
+
 If the chains do not converge even in longer runs:
 
 - check the trace plots for chains that stay in different regions, which indicates several modes of the posterior or chains stuck at poor start values;
