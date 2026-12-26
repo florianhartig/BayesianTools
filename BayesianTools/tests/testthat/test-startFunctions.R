@@ -82,6 +82,8 @@ test_that("createTruncatedNormalPrior(): density for bounds far in a tail", {
 
 test_that("start values with a wrong number of parameters give a clear error", {
   expect_error(runMCMC(bs, "Metropolis", quiet(startValue = 0.1)), "one value per parameter (2), but has 1", fixed = TRUE) # was recycled
+  one <- createBayesianSetup(ll, lower = -5, upper = 5)
+  expect_error(runMCMC(one, "DEzs", quiet(startValue = function() matrix(100))), "outside the prior range")
   expect_error(runMCMC(bs, "DEzs", quiet(startValue = function() matrix(0, 4, 3))), "one value per parameter (2), but has 3", fixed = TRUE)
 })
 

@@ -200,7 +200,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
 
     # check start values 
     startValue = settings$startValue
-    if(sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs") && is.numeric(startValue) && length(startValue) == 1) startValue = NULL # number of chains, not a start value (#293)
+    if(sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs") && is.numeric(startValue) && !is.matrix(startValue) && length(startValue) == 1) startValue = NULL # number of chains, not a start value (#293)
     nValues <- if(sampler %in% c("Metropolis", "AM", "DR", "DRAM")) length(startValue) else ncol(startValue)
     if(!restart && sampler != "SMC" && length(nValues) && !is.null(startValue) && nValues != setup$numPars) stop("startValue must have one value per parameter (", setup$numPars, "), but has ", nValues, call. = FALSE)
     draws <- setup$prior$checkStart(startValue)
