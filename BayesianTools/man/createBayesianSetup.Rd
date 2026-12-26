@@ -35,7 +35,7 @@ createBayesianSetup(
 
 \item{best}{vector with best prior values; used if prior is NULL, or a function without priorSampler}
 
-\item{names}{optional vector with parameter names; must have one entry per parameter, otherwise an error is given. If NULL, the names of a likelihood object (argument names of \code{\link{createLikelihood}}) are used, otherwise "par 1", "par 2", ...}
+\item{names}{optional vector with parameter names; must have one entry per parameter, otherwise an error is given. Needed for a prior without sampler, bounds and best values, to know the number of parameters. If NULL, the names of a likelihood object (argument names of \code{\link{createLikelihood}}) are used, otherwise "par 1", "par 2", ...}
 
 \item{parallelOptions}{list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (parallel = TRUE, "auto" or a number of cores; see Details):
 \itemize{

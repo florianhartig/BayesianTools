@@ -45,11 +45,11 @@ DREAMzs(
 
 \item{pSnooker}{probability of a snooker update instead of a normal DREAM proposal}
 
-\item{Z}{starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function), with at least DEpairs + 1 rows (3 with snooker updates). Default: 10 times the number of parameters rows, sampled from the prior.}
+\item{Z}{starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function), with at least DEpairs + 1 rows, and at least 3 if pSnooker > 0. Default: 10 times the number of parameters rows, sampled from the prior.}
 
 \item{parallel}{whether the proposals of a generation are evaluated in parallel: NULL (default, the setting of the BayesianSetup), FALSE, TRUE, a number of cores (treated as TRUE) or "external" (see Details)}
 
-\item{startValue}{either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.}
+\item{startValue}{either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function that returns such a matrix or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.}
 
 \item{consoleUpdates}{interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100.}
 

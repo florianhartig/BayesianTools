@@ -86,6 +86,18 @@ test_that("a resumed run uses the start values and Z that the interrupted run ha
   }
 })
 
+test_that("a continued run with a function as startValue, which is not used, can be resumed", {
+  first <- run(bs, "Metropolis", quiet)
+  settings <- c(quiet, startValue = function() bs$prior$sampler())
+  set.seed(2)
+  full <- run(first, settings = settings)
+  file <- tempfile()
+  set.seed(2)
+  expect_identical(run(first, settings = settings, checkpoint = file, crash = 250), "crashed")
+  expect_identical(samples(run(file)), samples(full))
+  unlink(file)
+})
+
 test_that("a parallel run is resumed with a new cluster", {
   skip_on_cran()
   likelihood <- function(x) sum(stats::dnorm(x, log = TRUE))

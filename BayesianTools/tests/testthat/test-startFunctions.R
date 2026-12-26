@@ -25,6 +25,7 @@ test_that("a function given as startValue or Z is called once per chain, and its
     expect_equal(unname(out$Z[1:20, ]), z, info = s)
   }
   expect_s3_class(runMCMC(bs, "Twalk", quiet(startValue = bs$prior$sampler)), "mcmcSampler") # called with 2
+  expect_s3_class(runMCMC(bs, "SMC", list(startValue = function() c(0, 0), initialParticles = 50, message = FALSE)), "smcSampler") # not used
   expect_error(runMCMC(bs, "DEzs", quiet(startValue = function() c(1, 1))), "startValue must return a numeric matrix")
   expect_error(runMCMC(bs, "Metropolis", quiet(startValue = function() NULL)), "startValue must return a numeric vector")
 })
@@ -43,6 +44,7 @@ test_that("a prior without sampler works with start values", {
     }
     expect_error(runMCMC(setup, "DEzs", quiet()), "sampling function of the prior")
   }
+  expect_s3_class(runMCMC(setup, "SMC", list(initialParticles = matrix(rnorm(100), 50), message = FALSE)), "smcSampler")
   pdf(NULL)
   on.exit(dev.off())
   expect_message(marginalPlot(out), "no sampler")
@@ -58,6 +60,7 @@ test_that("prior draws lie inside the bounds, where the density is finite", {
     expect_true(all(x > b[1] & x < b[2] & is.finite(p$density(x))))
     expect_warning(p$checkStart(), NA)
   }
+  expect_named(createBetaPrior(2, 2, c(a = 0, b = 0), 1)$sampler(), c("a", "b")) # names from lower
   x <- cbind(1 - rbeta(500, 0.05, 5), 1 + rexp(500)^8 * 1e-9)
   x <- x[x[, 1] > 0 & x[, 1] < 1 & x[, 2] > 1, ]
   p <- createPriorDensity(x, lower = c(0, 1), upper = c(1, Inf), transform = TRUE)
@@ -67,6 +70,9 @@ test_that("prior draws lie inside the bounds, where the density is finite", {
 test_that("createTruncatedNormalPrior(): density for bounds far in a tail", {
   p <- createTruncatedNormalPrior(0, 1, c(-1, 20, -41), c(2, 21, -40))
   expect_true(all(is.finite(p$density(p$sampler(20)))))
+  x <- c(0.1, 1, 3) # the same values as before between the tails
+  p <- createTruncatedNormalPrior(c(0.3, -1, 2), c(1.7, 0.8, 2.5), c(-2.1, -3, -1), c(1.9, 2.2, 5))
+  expect_identical(p$density(x), sum(msm::dtnorm(x, c(0.3, -1, 2), c(1.7, 0.8, 2.5), c(-2.1, -3, -1), c(1.9, 2.2, 5), log = TRUE)))
   for(b in list(c(-1, 2), c(8, 9), c(20, 21), c(-41, -40), c(3, Inf), c(-Inf, 1), c(-Inf, Inf))){
     p <- createTruncatedNormalPrior(0, 1, b[1], b[2])
     if(all(is.finite(b))) expect_equal(integrate(function(x) exp(sapply(x, p$density)), b[1], b[2])$value, 1, tolerance = 1e-6)
