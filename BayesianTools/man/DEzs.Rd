@@ -20,7 +20,7 @@ DEzs(
 
 \item{startValue}{(optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that samples a start population. Default: 3 internal chains. As proposals are generated from the Z matrix, a single internal chain is possible, but it can get stuck at one point; 3 or more are recommended. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.}
 
-\item{Z}{starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.}
+\item{Z}{starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function), with at least 3 rows. Default: 10 times the number of parameters rows, sampled from the prior.}
 
 \item{zUpdateFrequency}{number of generations after which the current population is added to Z (also during the burn-in)}
 

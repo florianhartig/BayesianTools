@@ -19,7 +19,7 @@ marginalPlot(
 \arguments{
 \item{x}{bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns}
 
-\item{prior}{if x is a bayesianOutput, TRUE/FALSE determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, then F with a message). If x is a matrix or data.frame, a matrix of prior draws (draws as rows, parameters as columns) can be given here to draw the prior. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.}
+\item{prior}{if x is a bayesianOutput, TRUE/FALSE determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, or if the prior has no sampler, then F with a message). If x is a matrix or data.frame, a matrix of prior draws (draws as rows, parameters as columns) can be given here to draw the prior. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.}
 
 \item{xrange}{vector c(min, max) used for all parameters, or matrix of plot ranges for the x-axis with parameters as columns and two rows (min, max).}
 

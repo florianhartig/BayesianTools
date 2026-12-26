@@ -34,7 +34,7 @@ Twalk(
 
 \item{thin}{thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.}
 
-\item{startValue}{matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix when called with argument 2 and without argument, e.g. function(n = 2) bayesianSetup$prior$sampler(n). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.}
+\item{startValue}{matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix, e.g. function() bayesianSetup$prior$sampler(2) (if the function has arguments, it is called with 2 as the first argument). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.}
 
 \item{consoleUpdates}{interval (in steps per walker) at which the progress bar is updated; the bar counts iterations, i.e. 2 per step}
 

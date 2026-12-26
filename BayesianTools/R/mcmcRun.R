@@ -191,6 +191,13 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
   # MAIN RUN FUNCTION HERE  
   }else{
     
+    # a function given as startValue or Z is called once, here, so that the checked values are the ones used
+    for(s in c("startValue", if(sampler %in% c("DEzs", "DREAMzs")) "Z")) if(is.function(settings[[s]])){
+      value <- if(isTRUE(checkpointRun$resuming) && isCheckpointed(environment())) savedSetting(s) else callStart(settings[[s]], if(sampler == "Twalk") 2)
+      if(!is.numeric(value) || !(is.matrix(value) || sampler %in% c("Metropolis", "AM", "DR", "DRAM"))) stop("the function given as ", s, " must return a numeric ", if(sampler %in% c("Metropolis", "AM", "DR", "DRAM")) "vector" else "matrix with one parameter vector per row", call. = FALSE)
+      settings[[s]] <- value
+    }
+
     # check start values 
     startValue = settings$startValue
     if(sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs") && is.numeric(startValue) && length(startValue) == 1) startValue = NULL # number of chains, not a start value (#293)
@@ -331,6 +338,10 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     return(mcmcSampler)
   }
 }
+
+
+# calls a function given as start values; n is only passed to functions with arguments
+callStart <- function(f, n = NULL) if(!is.null(n) && length(formals(args(f)))) f(n) else f()
 
 
 #bayesianSetup = bayesianSetup, initialParticles = settings$initialParticles, iterations = settings$iterations, resampling = settings$resampling, resamplingSteps = settings$resamplingSteps, proposal = settings$proposal, adaptive = settings$adaptive, parallel = settings$parallel
@@ -512,6 +523,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
   if (! is.null(settings$burnin) && ! is.null(settings$iterations)){ # SMC has no iterations
     if (settings$burnin >= settings$iterations) stop("BayesianTools::applySettingsDefault - setting burnin must be smaller than setting iterations, otherwise no samples are recorded")
   }
+  if(settings$sampler != "SMC" && !isFALSE(settings$message) && !isTRUE(settings$consoleUpdates > 0)) stop("consoleUpdates must be a positive number")
 
   return(settings)  
 }

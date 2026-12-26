@@ -45,7 +45,7 @@ DREAMzs(
 
 \item{pSnooker}{probability of a snooker update instead of a normal DREAM proposal}
 
-\item{Z}{starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.}
+\item{Z}{starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function), with at least DEpairs + 1 rows (3 with snooker updates). Default: 10 times the number of parameters rows, sampled from the prior.}
 
 \item{parallel}{whether the proposals of a generation are evaluated in parallel: NULL (default, the setting of the BayesianSetup), FALSE, TRUE, a number of cores (treated as TRUE) or "external" (see Details)}
 
