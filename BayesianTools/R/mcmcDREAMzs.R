@@ -19,9 +19,9 @@
 #' @param DEpairs number of pairs of rows of Z whose differences are summed to generate the jump
 #' @param ZupdateFrequency number of generations after which the current states are added to Z (also during the burn-in)
 #' @param pSnooker probability of a snooker update instead of a normal DREAM proposal
-#' @param Z starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.
+#' @param Z starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function), with at least DEpairs + 1 rows, and at least 3 if pSnooker > 0. Default: 10 times the number of parameters rows, sampled from the prior.
 #' @param parallel whether the proposals of a generation are evaluated in parallel: NULL (default, the setting of the BayesianSetup), FALSE, TRUE, a number of cores (treated as TRUE) or "external" (see Details)
-#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function to sample the start values or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
+#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function that returns such a matrix or NULL - in which case the values are sampled from the prior (default: 3 internal chains). As proposals are generated from the Z matrix, even a single internal chain works. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
 #' @param consoleUpdates interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100.
 #' @param message logical, determines whether the sampler's progress should be printed. Default TRUE.
 #' @return A list with the elements chains (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), Z (the Z matrix), pCR (the crossover probabilities) and generationsDone. \code{\link{runMCMC}} with sampler = "DREAMzs" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
@@ -170,6 +170,8 @@ DREAMzs <- function(bayesianSetup,
   
   # assign memory for Z and write first values in Z
   M <- nrow(Z[complete.cases(Z),,drop = FALSE])
+  minRows <- max(settings$DEpairs + 1, if(settings$pSnooker > 0) 3)
+  if(M < minRows) stop("DREAMzs with DEpairs = ", settings$DEpairs, " needs a Z matrix with at least ", minRows, " rows, but Z has ", M)
   Zold <- Z[complete.cases(Z),,drop = FALSE]
   Z <- matrix(NA, nrow= M + floor((n.iter) /settings$ZupdateFrequency) * Npop, ncol=Npar)
   Z[1:M,] <- Zold
@@ -238,7 +240,8 @@ DREAMzs <- function(bayesianSetup,
           
           # Avoid that selected chains are identical
           for(k in 1:settings$DEpairs){
-            selectedChains2[k] <- sample((1:M)[-c(selectedChains1[k],selectedChains2[1:k]) ],1)
+            free <- (1:M)[-c(selectedChains1[k],selectedChains2[1:k])]
+            selectedChains2[k] <- free[sample.int(length(free), 1)] # not sample(free, 1), which draws from 1:free if one row is left
           }
           
           # Get indices of parameters that are updated = indX
@@ -311,7 +314,8 @@ DREAMzs <- function(bayesianSetup,
         
         # Avoid that selected chains are identical
         for(k in 1:settings$DEpairs){
-          selectedChains2[k] <- sample((1:M)[-c(selectedChains1[k],selectedChains2[1:k]) ],1)
+          free <- (1:M)[-c(selectedChains1[k],selectedChains2[1:k])]
+          selectedChains2[k] <- free[sample.int(length(free), 1)]
         }
         
         # Get indices of parameters that are updated = indX

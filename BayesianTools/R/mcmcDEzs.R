@@ -5,8 +5,8 @@
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DEzs run to continue it
 #' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DEzs")
-#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that samples a start population. Default: 3 internal chains. As proposals are generated from the Z matrix, a single internal chain is possible, but it can get stuck at one point; 3 or more are recommended. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
-#' @param Z starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function). Default: 10 times the number of parameters rows, sampled from the prior.
+#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the number of internal chains of this one DEzs run (sampled from the prior), or a function that returns such a matrix. Default: 3 internal chains. As proposals are generated from the Z matrix, a single internal chain is possible, but it can get stuck at one point; 3 or more are recommended. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population and Z matrix.
+#' @param Z starting Z matrix of past states (a matrix, a number of rows to sample from the prior, or a function), with at least 3 rows. Default: 10 times the number of parameters rows, sampled from the prior.
 #' @param zUpdateFrequency number of generations after which the current population is added to Z (also during the burn-in)
 #' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.
 #' @param pSnooker probability of a snooker update instead of a normal DE proposal
@@ -165,6 +165,7 @@ DEzs <- function(bayesianSetup,
   
   # M0 is initial population size of Z is the size of Z, it's the same number, only kept 2 to stay consistent with the ter Brakk & Vrugt 2008 
   M = M0 = nrow(Z)
+  if(M < 3) stop("DEzs needs a Z matrix with at least 3 rows, but Z has ", M)
   Npop <- nrow(X)
   
   F2 = settings$f/sqrt(2*Npar)

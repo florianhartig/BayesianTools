@@ -14,7 +14,7 @@
 #' 
 #' A prior encodes the information on the model parameters that is available a priori, i.e. before confronting the model with observed data. Thus, if one knows very little about a parameter, one will tend to set a wide prior, whereas in the case of detailed information, one will set a narrow prior. 
 #' 
-#' To specify a prior in BT, you have to provide a n-dimensional density functions, and optionally, but highly recommended, a sampler function that generates draws from the prior density. This sampler function is used to generate start values in the MCMCs. If no sampler is provided and lower and upper are finite, draws are taken from the density by SMC (slow, see argument sampler); otherwise the user will have to provide explicit starting values for many of the MCMC samplers. 
+#' To specify a prior in BT, you have to provide a n-dimensional density functions, and optionally, but highly recommended, a sampler function that generates draws from the prior density. This sampler function is used to generate start values in the MCMCs. If no sampler is provided and lower and upper are finite, draws are taken from the density by SMC (slow, see argument sampler); otherwise the setting startValue (for DEzs and DREAMzs also Z) must be given in \code{\link{runMCMC}} (for SMC, a matrix as initialParticles), and functions that draw from the prior cannot be used. The number of parameters is then taken from lower, upper or best, which need one entry per parameter, or, without them, from the argument names in \code{\link{createBayesianSetup}}. 
 #' 
 #' The prior constructors of the package (bounds: lower and upper); if your prior fits one of the specialized functions, their use is preferred:
 #'
@@ -132,7 +132,8 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
     sampler <- function() smcDraw(1)[1, ]
   }
   
-  npar <- NULL
+  # without sampler, the number of parameters is only known from the bounds or best
+  npar <- if(length(c(lower, upper, best))) max(length(lower), length(upper), length(best))
   if(!is.null(sampler)){
     npar <- if (fallbackSampler) length(lower) else length(sampler()) # the fallback is not called at creation
     parallelSampler <- function(n=NULL){
@@ -152,11 +153,10 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   
   checkPrior <- function(x = NULL, z = FALSE){
     userValues <- !is.null(x)
-    if(is.null(x)) { if(smcFallback) return(invisible()); x <- parallelSampler(1000) } # draws of the fallback sampler are inside the bounds by construction (and slow to get)
-    if(is.function(x)) x <- x()
+    if(is.null(x)) { if(smcFallback || is.null(sampler)) return(invisible()); x <- parallelSampler(1000) } # draws of the fallback sampler are inside the bounds by construction (and slow to get)
     # a single start vector is checked as a one-row matrix (#293); other non-matrix values (e.g. the number of chains or Z rows for DE / DREAM) check the prior sampler instead
-    if(!z && is.numeric(x) && is.null(dim(x)) && isTRUE(length(x) == npar)) x <- matrix(x, nrow = 1)
-    if(!is.matrix(x)) { if(smcFallback) return(invisible()); x <- parallelSampler(1000); userValues <- FALSE }
+    if(!z && is.numeric(x) && is.null(dim(x)) && (is.null(npar) || length(x) == npar)) x <- matrix(x, nrow = 1)
+    if(!is.matrix(x)) { if(smcFallback || is.null(sampler)) return(invisible()); x <- parallelSampler(1000); userValues <- FALSE }
     check <- parallelDensity(x)
       if(any(is.infinite(check))) {
         if(z) warning("Z matrix values outside prior range", call. = FALSE)
@@ -169,7 +169,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   
 
   
-  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior, npar = npar, smcPending = smcPending, userSampler = userSampler)
+  out<- list(density = parallelDensity, sampler = parallelSampler, lower = lower, upper = upper, best = best, originalDensity = density, checkStart = checkPrior, npar = npar, smcPending = smcPending, userSampler = userSampler, noSampler = is.null(sampler))
   # exact prior of a subset of the parameters, used by fixParameters()
   if(uniformDensity && !userSampler && !is.null(lower) && !is.null(upper)) out$subset <- function(i) createPrior(lower = lower[i], upper = upper[i], best = best[i])
   class(out) <- "prior"
@@ -205,7 +205,7 @@ createUniformPrior<- function(lower, upper, best = NULL){
 
 
 #' Create a truncated normal prior
-#' @description Creates a prior object with independent normal distributions for all parameters, truncated to lower and upper and normalised between them, including a sampler (density and draws from package msm).
+#' @description Creates a prior object with independent normal distributions for all parameters, truncated to lower and upper and normalised between them, including a sampler (draws from package msm).
 #' @author Florian Hartig
 #' @param mean mean of the normal distribution before truncation, for each parameter. This is the mode of the prior if it lies between lower and upper, but in general not the mean of the truncated distribution.
 #' @param sd standard deviation of the normal distribution before truncation
@@ -226,9 +226,18 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
   upper = rep(upper, length.out = len)
   if(any(!(sd > 0 & is.finite(sd))) || any(!is.finite(mean))) stop("createTruncatedNormalPrior: sd must be positive and finite, mean must be finite")
   if(!isTRUE(all(lower < upper))) stop("createTruncatedNormalPrior: lower must be smaller than upper for all parameters")
+  logMass = log(pnorm(upper, mean, sd) - pnorm(lower, mean, sd))
+  # far in a tail, this difference is inaccurate or 0 (density Inf), so it is calculated from log probabilities in the lower tail
+  a = (lower - mean) / sd
+  b = (upper - mean) / sd
+  far = a > 5 | b < -37
+  logUpper = pnorm(ifelse(a > 0, -a, b), log.p = TRUE)
+  logLower = pnorm(ifelse(a > 0, -b, a), log.p = TRUE)
+  logMass[far] = (logUpper + log(-expm1(logLower - logUpper)))[far]
   density <- function(x){
     if (length(x) != len) stop("parameter vector does not match prior")
-    else return(sum(msm::dtnorm(x, mean = mean, sd = sd, lower = lower, upper = upper, log = T)))
+    if (any(x < lower | x > upper)) return(-Inf)
+    return(sum(dnorm(x, mean = mean, sd = sd, log = TRUE) - logMass))
   }
   sampler <- function(){
     msm::rtnorm(n = len, mean = mean, sd = sd, lower = lower, upper = upper)
@@ -270,8 +279,7 @@ createBetaPrior<- function(a, b, lower=0, upper=1){
   }
   sampler <- function(){
     out = rbeta(n = len, shape1 = a, shape2 = b)
-    out = (out * range) + lower
-    return(out)
+    return(insideBounds((out * range) + lower, lower, upper))
   }
   out <- createPrior(density = density, sampler = sampler, lower = lower, upper = upper)
   out$subset <- function(i) createBetaPrior(rep(a, length.out = len)[i], rep(b, length.out = len)[i], lower[i], upper[i])
@@ -285,6 +293,19 @@ getPriorLength <- function(...){
   len = max(lens)
   if(! all(lens %in% c(1, len))) stop("prior arguments must have length 1 or the number of parameters")
   return(len)
+}
+
+# Rounding can put draws from a prior on the open interval between lower and upper on or outside a bound, where the density is
+# zero or infinite, or so close to upper that rescaling to [0, 1] gives 1; these draws are moved just inside. x is a parameter vector or a matrix with one parameter vector per row
+insideBounds <- function(x, lower, upper){
+  X = matrix(x, ncol = length(lower))
+  gap <- function(bound) max(2 * .Machine$double.eps * abs(bound[is.finite(bound)]), .Machine$double.xmin)
+  for(j in seq_along(lower)){
+    if(is.finite(lower[j])) X[X[, j] <= lower[j], j] = lower[j] + gap(lower[j])
+    if(is.finite(upper[j])) X[X[, j] >= upper[j] | (is.finite(lower[j]) & (X[, j] - lower[j]) / (upper[j] - lower[j]) >= 1), j] = upper[j] - gap(c(lower[j], upper[j]))
+  }
+  x[] = X # keeps names
+  return(x)
 }
 
 # (lower + upper) / 2, or the mean (within the bounds) where this is not finite, which gave NaN or Inf
@@ -361,7 +382,7 @@ createPriorDensity <- function(sampler, method = "multivariate", eps = 1e-10, lo
       fit$density(tr$forward(par)) + tr$logJacobian(par)
     }
     sampler = function(n = 1){
-      par = tr$backward(fit$sampler(n))
+      par = insideBounds(tr$backward(fit$sampler(n)), lower, upper)
       if (n == 1) par = as.vector(par)
       return(par)
     }
@@ -536,7 +557,8 @@ print.prior <- function(x, ...){
   prior = x
   info = c( "lower", "upper","best")
   maxPar =  max(length(prior$lower),length(prior$upper))
-  if(maxPar == 0) maxPar = length(prior$sampler())
+  if(maxPar == 0 && isTRUE(prior$noSampler) && is.null(prior$npar)) return(cat('no bounds, best values or sampler\n'))
+  if(maxPar == 0) maxPar = if(is.null(prior$npar)) length(prior$sampler()) else prior$npar
   priorInfo = data.frame(matrix(NA, ncol = 3, nrow = maxPar))
   colnames(priorInfo) = info
   for(i in 1:3) if(!is.null(prior[[info[i]]])) priorInfo[,i] <- prior[[info[i]]]

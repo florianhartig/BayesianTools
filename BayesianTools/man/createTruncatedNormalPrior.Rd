@@ -19,7 +19,7 @@ createTruncatedNormalPrior(mean, sd, lower, upper)
 An object of class prior, see \code{\link{createPrior}}. Its best values are (lower + upper) / 2, or mean (within the bounds) where a bound is infinite.
 }
 \description{
-Creates a prior object with independent normal distributions for all parameters, truncated to lower and upper and normalised between them, including a sampler (density and draws from package msm).
+Creates a prior object with independent normal distributions for all parameters, truncated to lower and upper and normalised between them, including a sampler (draws from package msm).
 }
 \details{
 Arguments of length 1 are recycled to the number of parameters.

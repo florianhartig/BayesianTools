@@ -68,6 +68,36 @@ test_that("a continued run can be resumed, also for a list of chains", {
   }
 })
 
+test_that("a resumed run uses the start values and Z that the interrupted run has drawn with a function", {
+  for(sampler in c("Metropolis", "DEzs", "Twalk")){
+    settings <- c(quiet, nrChains = 2, startValue = function() bs$prior$sampler(if(sampler == "Metropolis") NULL else 3))
+    if(sampler == "DEzs") settings$Z <- function() bs$prior$sampler(20)
+    set.seed(2)
+    full <- run(bs, sampler, settings)
+    n <- calls()
+    file <- tempfile()
+    set.seed(2)
+    expect_identical(run(bs, sampler, settings, checkpoint = file, crash = round(0.8 * n)), "crashed")
+    set.seed(3)
+    out <- run(file)
+    expect_identical(samples(out), samples(full), info = sampler)
+    for(i in 1:2) expect_identical(out[[i]]$settings[c("startValue", "Z")], full[[i]]$settings[c("startValue", "Z")], info = sampler)
+    unlink(file)
+  }
+})
+
+test_that("a continued run with a function as startValue, which is not used, can be resumed", {
+  first <- run(bs, "Metropolis", quiet)
+  settings <- c(quiet, startValue = function() bs$prior$sampler())
+  set.seed(2)
+  full <- run(first, settings = settings)
+  file <- tempfile()
+  set.seed(2)
+  expect_identical(run(first, settings = settings, checkpoint = file, crash = 250), "crashed")
+  expect_identical(samples(run(file)), samples(full))
+  unlink(file)
+})
+
 test_that("a parallel run is resumed with a new cluster", {
   skip_on_cran()
   likelihood <- function(x) sum(stats::dnorm(x, log = TRUE))

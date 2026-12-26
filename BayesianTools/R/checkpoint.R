@@ -133,6 +133,13 @@ checkSavedValues <- function(setup, env){
 }
 
 
+# start values or Z matrix that the interrupted run has drawn with a function; the samplers store them in their settings
+savedSetting <- function(name){
+  vars <- checkpointRun$state$vars
+  (if(is.null(vars$mcmcSampler)) vars$settings else vars$mcmcSampler$settings)[[name]]
+}
+
+
 # TRUE if env is the frame of runMCMC() or of the sampler of the run with the checkpoint file, and not of another run that is
 # started inside it (by the likelihood, or by a prior without sampler, which uses smcSampler())
 isCheckpointed <- function(env){

@@ -1,7 +1,7 @@
 #' Plot the marginal distributions of parameter samples
 #' @description Plots the marginal posterior distribution of each parameter as a density or violin plot, for sampler output by default together with the prior, to show how much the data changed the information on each parameter. Accepts sampler output or a matrix of samples.
 #' @param x bayesianOutput, or matrix or data.frame with samples as rows and parameters as columns
-#' @param prior if x is a bayesianOutput, TRUE/FALSE determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, then F with a message). If x is a matrix or data.frame, a matrix of prior draws (draws as rows, parameters as columns) can be given here to draw the prior. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.
+#' @param prior if x is a bayesianOutput, TRUE/FALSE determines whether the prior is drawn (default = T, except if the prior sampler is the slow SMC fallback of \code{\link{createPrior}} and has not run yet, or if the prior has no sampler, then F with a message). If x is a matrix or data.frame, a matrix of prior draws (draws as rows, parameters as columns) can be given here to draw the prior. With whichParameters, a prior matrix with all parameters is reduced to the selected ones; one with only the selected parameters is used as it is. If x is not a bayesianOutput, a prior with as many columns as selected parameters is always used as it is.
 #' @param xrange vector c(min, max) used for all parameters, or matrix of plot ranges for the x-axis with parameters as columns and two rows (min, max).
 #' @param type character, determines the plot type. Either 'd' for density plot, or 'v' for violin plot
 #' @param singlePanel logical, determines whether the parameter should be plotted in a single panel or each in its own panel
@@ -35,6 +35,9 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
       smcPending <- getSetup(x)$prior$smcPending
       if (is.function(smcPending) && smcPending()) { # drawing would start the SMC run of createPrior (#63): only on request
         message("marginalPlot: the prior is not drawn because the prior sampler is an SMC run (slow, see createPrior); use prior = TRUE to draw it")
+        prior = FALSE
+      } else if (isTRUE(getSetup(x)$prior$noSampler)) {
+        message("marginalPlot: the prior is not drawn because it has no sampler (see createPrior)")
         prior = FALSE
       }
     }
