@@ -80,6 +80,11 @@ test_that("createTruncatedNormalPrior(): density for bounds far in a tail", {
   }
 })
 
+test_that("start values with a wrong number of parameters give a clear error", {
+  expect_error(runMCMC(bs, "Metropolis", quiet(startValue = 0.1)), "one value per parameter (2), but has 1", fixed = TRUE) # was recycled
+  expect_error(runMCMC(bs, "DEzs", quiet(startValue = function() matrix(0, 4, 3))), "one value per parameter (2), but has 3", fixed = TRUE)
+})
+
 test_that("consoleUpdates = 0 and too few rows in Z give clear errors", {
   for(s in setdiff(getPossibleSamplerTypes()$BTname, "SMC")) expect_error(suppressMessages(runMCMC(bs, s, list(iterations = 60, consoleUpdates = 0))), "consoleUpdates must be a positive number", info = s)
   expect_s3_class(runMCMC(bs, "DEzs", quiet(consoleUpdates = 0)), "mcmcSampler") # not used without message

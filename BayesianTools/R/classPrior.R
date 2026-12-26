@@ -296,7 +296,7 @@ getPriorLength <- function(...){
 }
 
 # Rounding can put draws from a prior on the open interval between lower and upper on or outside a bound, where the density is
-# zero or infinite; these draws are moved just inside. x is a parameter vector or a matrix with one parameter vector per row
+# zero or infinite, or so close to upper that rescaling to [0, 1] gives 1; these draws are moved just inside. x is a parameter vector or a matrix with one parameter vector per row
 insideBounds <- function(x, lower, upper){
   X = matrix(x, ncol = length(lower))
   gap <- function(bound) max(2 * .Machine$double.eps * abs(bound[is.finite(bound)]), .Machine$double.xmin)
