@@ -25,9 +25,9 @@ All 35 configurations of this version (90 configuration x target combinations, 9
 
 Previous run (master 0039b0d, 9 Dec 2026, 28 configurations, 577 tests): also no test with p < 1e-4. Every configuration that was biased or crashed in the November run below was correct there (fixes: #288 in 32a06a3 and 8eb7c42, #274 and #290 in 0985006, #291 in c3e64d0, SMC in 1f27462); its three "check" results had p = 0.97, 0.36 and 0.97 in 30 further replicates.
 
-## Parameters fixed by lower == upper (27 Dec 2026, R 4.6.2)
+## Parameters fixed by lower == upper (27 and 28 Dec 2026, R 4.6.2)
 
-Configurations `_fixed` (DEzs, also with parallel = "external", DREAMzs, DREAM, Twalk, AM, DRAM) on a 2-d normal with three further, fixed parameters: 70 runs, 35 tests, all p > 0.03 (`Rscript samplers-validation.R 2 10 1 "_fixed"`, 16 min). In 0.2.0, DEzs, DREAMzs and Twalk were too wide with fixed parameters, and AM and DRAM stopped moving after the first adaptation (see NEWS for 0.2.1).
+Configurations `_fixed` (DEzs, also with parallel = "external", DREAMzs, DREAM, Twalk, AM, DRAM, and DE with eps = 0.01) on a 2-d normal with three further, fixed parameters: 80 runs, 40 tests, all p > 0.03 (`Rscript samplers-validation.R 2 10 1 "_fixed"`, 16 min). In 0.2.0, DEzs, DREAMzs and Twalk were too wide with fixed parameters, AM and DRAM stopped moving after the first adaptation, and DE with eps > 0 was wrong (see NEWS for 0.2.1).
 
 ## Earlier result (master ffa631c, 30 Nov 2026, R 4.6.2)
 

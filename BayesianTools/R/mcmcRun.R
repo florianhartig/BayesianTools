@@ -163,8 +163,9 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
   }
   
   if(!restart && sampler != "SMC" && is.data.frame(settings$startValue)){
-    if(sampler %in% c("Metropolis", "AM", "DR", "DRAM") && nrow(settings$startValue) == 1) settings$startValue <- unlist(settings$startValue, use.names = FALSE)
-    else stop("startValue must not be a data.frame; use as.matrix() for a matrix with one row per internal chain", call. = FALSE)
+    metropolis <- sampler %in% c("Metropolis", "AM", "DR", "DRAM")
+    if(metropolis && nrow(settings$startValue) == 1) settings$startValue <- unlist(settings$startValue, use.names = FALSE)
+    else stop("startValue must not be a data.frame; use ", if(metropolis) "a vector, or a list with one vector per chain" else "as.matrix() for a matrix with one row per internal chain", call. = FALSE)
   }
 
   ########### Recursive call for multiple chains or restarting a sampler list
@@ -218,7 +219,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
         if(population && is.numeric(value) && !is.matrix(value) && (length(value) != 1 || sampler == "Twalk")) stop(s, " must be a matrix with one parameter vector per row", if(sampler == "Twalk") " (two rows)" else " or a single number of rows drawn from the prior", ", but is a vector of length ", length(value), call. = FALSE)
       }
       X <- settings$startValue
-      if(is.matrix(X) && nrow(X) > 1 && (sampler == "Twalk" || sampler %in% c("DE", "DREAM") && isTRUE(settings$eps == 0)) && nrow(unique(X)) == 1 &&
+      if(is.matrix(X) && nrow(X) > 1 && (sampler == "Twalk" || sampler %in% c("DE", "DREAM") && isTRUE(settings$eps == 0)) && nrow(unique(X)) == 1 && ncol(X) == setup$numPars &&
          !(sampler != "Twalk" && all(getDiscrete(settings$discrete, setup$numPars, setup$names, X) | isFixed(setup)))) warning("all rows of startValue are identical, so ", sampler, " cannot move away from this point; give different start values", call. = FALSE)
     }
 

@@ -96,8 +96,8 @@ test_that("fixed parameters are not moved by the noise of the DE and DREAM sampl
     noise <- if (s == "DEzs") list(eps.add = 0.01) else list(eps = 0.01)
     bsRun <- if (!parallel) bs else createBayesianSetup(function(m) rowSums(dnorm(m[, c(1, 3), drop = FALSE], log = TRUE)), prior = bs$prior, parallel = "external")
     x <- getSample(runMCMC(bsRun, s, c(list(iterations = 10000, message = FALSE), noise)))
-    expect_equal(sd(x[, 1]), 1, tolerance = 0.12, info = s)
-    expect_gt(length(unique(x[, 1])), 1000) # before: about 500 or fewer
+    expect_equal(sd(x[, 1]), 1, tolerance = 0.12, info = paste(s, parallel))
+    expect_gt(length(unique(x[, 1])), 1000, label = paste(s, parallel, "distinct values")) # before: about 500 or fewer
   }
 })
 

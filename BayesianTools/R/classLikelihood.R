@@ -143,7 +143,7 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' likelihoodAR1(predicted, observed, sd = 0.5, a = 0.3)
 #' @export
 likelihoodAR1 <- function(predicted, observed, sd, a){
-  if (length(predicted) != length(observed) && length(predicted) != 1) stop("likelihoodAR1: predicted and observed must have the same length")
+  if (length(predicted) != length(observed) && (length(predicted) != 1 || length(observed) == 0)) stop("likelihoodAR1: predicted and observed must have the same length")
   if (any(is.na(observed))) stop("AR1 likelihood cannot work with NAs included, split up the likelihood")
   if (sd <= 0) return (-Inf)
   if (abs(a) >= 1) return (-Inf)
