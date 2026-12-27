@@ -156,6 +156,13 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   mcmcSampler$chain = rbind(mcmcSampler$chain, array(dim = c(sum(record), mcmcSampler$setup$numPars+3)))
   
   fixed <- isFixed(mcmcSampler$setup)
+  if (any(fixed) && is.null(mcmcSampler$proposalGenerator$otherDistribution)) { # delayed rejection needs a proposal density without correlations with fixed parameters
+    S <- mcmcSampler$proposalGenerator$covariance
+    S[fixed,] <- S[,fixed] <- 0
+    diag(S)[fixed] <- 1
+    mcmcSampler$proposalGenerator$covariance <- S
+    mcmcSampler$proposalGenerator <- updateProposalGenerator(mcmcSampler$proposalGenerator)
+  }
   alpha = rep(NA, mcmcSampler$settings$DRlevels)
   proposalEval = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = 3)
   proposal = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = mcmcSampler$setup$numPars)

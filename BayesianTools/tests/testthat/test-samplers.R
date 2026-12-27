@@ -76,6 +76,7 @@ test_that("delayed rejection with Gibbs updates stops with an error (#288 point 
 })
 
 test_that("parameters fixed by lower == upper do not change the posterior of the others", {
+  skip_on_cran()
   ll <- function(x) dnorm(x[1], log = TRUE)
   bs <- createBayesianSetup(ll, prior = createPrior(lower = c(-10, rep(1, 5)), upper = c(10, rep(1, 5))))
   # before: DEzs and DREAMzs 1.4 (snooker correction counted the fixed parameters), AM and DRAM stuck after the first adaptation
@@ -85,4 +86,13 @@ test_that("parameters fixed by lower == upper do not change the posterior of the
     expect_equal(sd(x[, 1]), 1, tolerance = 0.12, info = s)
     expect_true(all(x[, -1] == 1), info = s)
   }
+})
+
+test_that("DR: proposal covariance that correlates a fixed with a free parameter", {
+  skip_on_cran()
+  bs <- createBayesianSetup(function(x) dnorm(x[1], log = TRUE), prior = createPrior(lower = c(-10, 1), upper = c(10, 1)))
+  set.seed(1)
+  S <- createProposalGenerator(matrix(c(4, 3.8, 3.8, 4), 2))
+  out <- runMCMC(bs, "DR", list(iterations = 20000, optimize = FALSE, proposalGenerator = S, message = FALSE))
+  expect_equal(sd(getSample(out)[, 1]), 1, tolerance = 0.1) # 1.5 with the full covariance in the acceptance ratio
 })

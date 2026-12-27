@@ -118,7 +118,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #' likelihoodIidNormal(predicted, observed, sd = 0.5)
 #' @export
 likelihoodIidNormal <- function(predicted, observed, sd){
-  if (length(predicted) != length(observed)) stop("likelihoodIidNormal: predicted and observed must have the same length")
+  if (length(predicted) != length(observed) && length(observed) != 1) stop("likelihoodIidNormal: predicted and observed must have the same length")
   notNAvalues = !is.na(observed)
   if (sd <= 0) return (-Inf)
   else return(sum(dnorm(predicted[notNAvalues], mean = observed[notNAvalues], sd = sd, log = T)))

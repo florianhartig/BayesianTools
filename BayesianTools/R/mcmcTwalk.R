@@ -60,6 +60,7 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   Npar <- setup$numPars
   iterations <- floor(settings$iterations/2) # Divided by 2 because two chains are run
   free <- !isFixed(setup) # parameters with lower == upper are left out of the moves, whose acceptance ratio depends on the number of moved parameters
+  if(!any(free)) free[] <- TRUE
   nFree <- sum(free)
   if(is.null(settings$pn1)) pn1 <- min(nFree,4)/nFree
   else pn1 <- settings$pn1

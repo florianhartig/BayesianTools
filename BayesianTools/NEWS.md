@@ -46,7 +46,7 @@ Bugfixes
 - getVolume(prior = TRUE, whichParameters): the prior volume was calculated for all parameters instead of the selected ones.
 - summary() showed a wrong rejection rate if a thinned run was continued without thinning; it is now not reported in this case, as for other thinned runs.
 - correlationPlot(density = "corellipseCor"): the ellipses did not have the scale and position of the sample.
-- likelihoodIidNormal() and likelihoodAR1() recycled predicted and observed values of different lengths; now an error.
+- likelihoodIidNormal() and likelihoodAR1() recycled predicted and observed values of different lengths; now an error (likelihoodIidNormal() still accepts a single observed value, e.g. 0 for residuals).
 - WAIC() and plotDiagnostic(plotWAIC = TRUE) gave wrong values for a BayesianSetup with parallel = TRUE or a number of cores (also after fixParameters()) and for a likelihood with a single observation; without a cluster, WAIC() stopped if the likelihood gave an error for a posterior sample (#344).
 - createBayesianSetup() ignored the parallel setting of a likelihood object from createLikelihood(): sampling ran serially, or stopped with an error if parallel = TRUE was requested (#285).
 - marginalLikelihood(method = "Chib"): the acceptance probabilities used the likelihood ratio instead of the posterior ratio (Chib & Jeliazkov 2001), which biased the log marginal likelihood for informative priors and for bounded priors when proposals fell outside the bounds; with flat priors and no proposals outside the bounds, results are unchanged (#104).

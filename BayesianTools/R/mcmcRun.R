@@ -113,7 +113,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     settings$sampler <- sampler
     
     ignored <- Filter(function(s) !is.null(settings[[s]]) && !identical(settings[[s]], previousSettings[[s]]), c("startValue", "proposalGenerator"))
-    if(length(ignored) && is.null(progressChain$chain) && !isFALSE(settings$message)) message("runMCMC: a continued run uses the last state and the proposal of the previous run; the new setting(s) ", paste(ignored, collapse = ", "), " are ignored")
+    if(length(ignored) && is.null(progressChain$chain) && !isFALSE(c(settings$message, previousSettings$message)[1])) message("runMCMC: a continued run uses the last state and the proposal of the previous run; the new setting(s) ", paste(ignored, collapse = ", "), " are ignored")
 
     # overwrite new settings; NULL keeps the previous value instead of deleting the entry (#302)
     for(name in names(settings)) if(!is.null(settings[[name]])) previousSettings[[name]] <- settings[[name]]

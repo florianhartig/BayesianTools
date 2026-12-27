@@ -157,6 +157,7 @@ test_that("priors, setups and likelihoods: clear errors and warnings for wrong i
   out <- runMCMC(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5)), settings = list(iterations = 300, message = FALSE))
   expect_warning(suppressMessages(createBayesianSetup(ll2, prior = out, lower = c(0, 0), upper = c(5, 5))), "are ignored if prior is the output")
   expect_error(likelihoodIidNormal(1:21, 1:20, 1), "same length")
+  expect_equal(likelihoodIidNormal(1:3, 0, 1), sum(dnorm(1:3, log = TRUE))) # residuals
   expect_error(likelihoodAR1(1:21, 1:20, 1, 0.5), "same length")
 })
 
