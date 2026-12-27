@@ -36,6 +36,14 @@ Bugfixes
 - DEzs and DREAMzs: continuing a run with a single internal chain and two or more parameters stopped with an error (#359).
 - MCMC samplers: settings that must be positive gave unclear errors when they were 0; now a clear error for thin (all samplers), DEpairs, nCR and updateInterval (DREAM and DREAMzs, only whole numbers), zUpdateFrequency (DEzs) and ZupdateFrequency (DREAMzs). Fractions of DEpairs and nCR (e.g. 1.5), which ran before, now also stop.
 - smcSampler(): parameters fixed by lower == upper were moved by the mutation proposals, so that almost all moves were rejected (with "Metropolis": all) and the posterior was too wide; they now stay fixed.
+- Samplers with parameters fixed by lower == upper: DEzs (the default sampler), DREAMzs and Twalk counted the fixed parameters in their acceptance ratio, so the posterior of the other parameters was too wide (DEzs and DREAMzs: about 5 % larger sd with one fixed parameter, about 40 % with one free and five fixed; Twalk also hardly moved), and AM and DRAM did not move any more after the first adaptation. Fixed parameters are now left out. Runs without fixed parameters are unchanged.
+- createPrior(sampler, lower, upper): draws of the sampler outside the bounds were returned, so the prior sample, and start values taken from it, did not follow the truncated prior; they are now redrawn.
+- createPriorDensity(): eps was added to the variances as an absolute value, so the prior was too wide for parameters with a very small standard deviation (below about 1e-4). It is now relative to the variance of each parameter (#88).
+- VSEM() with fewer than 11 parameters returned meaningless values or NA, because parameters behind the end of the vector were read; now an error.
+- WAIC(whichParameters) and marginalLikelihood(whichParameters) evaluated the likelihood with only a part of the parameters, which gave wrong values or unclear errors; now an error, because both need all parameters.
+- getVolume(prior = TRUE, whichParameters): the prior volume was calculated for all parameters instead of the selected ones.
+- summary() showed a wrong rejection rate if a thinned run was continued without thinning; it is now not reported in this case, as for other thinned runs.
+- correlationPlot(): the ellipse of the default panels did not have the scale and position of the sample.
 - WAIC() and plotDiagnostic(plotWAIC = TRUE) gave wrong values for a BayesianSetup with parallel = TRUE or a number of cores (also after fixParameters()) and for a likelihood with a single observation; without a cluster, WAIC() stopped if the likelihood gave an error for a posterior sample (#344).
 - createBayesianSetup() ignored the parallel setting of a likelihood object from createLikelihood(): sampling ran serially, or stopped with an error if parallel = TRUE was requested (#285).
 - marginalLikelihood(method = "Chib"): the acceptance probabilities used the likelihood ratio instead of the posterior ratio (Chib & Jeliazkov 2001), which biased the log marginal likelihood for informative priors and for bounded priors when proposals fell outside the bounds; with flat priors and no proposals outside the bounds, results are unchanged (#104).
@@ -51,7 +59,7 @@ Bugfixes
 - runMCMC(): a function given as startValue or Z was called twice, once for the check and once for the run, so the values used were not checked. It is now called once per chain. **Results of runs with a fixed seed and a function as startValue or Z change.**
 - Smaller bug fixes for priors and settings: a prior from createPrior() without a sampler and without finite bounds can be used if start values are given; createTruncatedNormalPrior() has a finite and accurate density for bounds far above the mean; draws of createBetaPrior() and createPriorDensity(transform = TRUE) no longer lie on or outside a bound by rounding; Twalk() accepts start functions without arguments; clear errors for consoleUpdates = 0, for too few rows in Z and for start values with a wrong number of parameters (the Metropolis samplers could recycle a shorter vector); DREAMzs with exactly DEpairs + 1 rows in Z (not the default) drew the last row of a pair incorrectly.
 - Various smaller bug fixes, e.g. Twalk() with partial settings stopped with an error (#350); details in PR #353.
-- createPriorDensity(): many draws from the prior are much faster (same draws for a given seed), and the warning about a slow sampler is given only once; createTruncatedNormalPrior(): best is finite with infinite bounds (#88).
+- createPriorDensity(): many draws from the prior are much faster (same draws for a given seed, unless draws outside the bounds are redrawn), and the warning about a slow sampler is given only once; createTruncatedNormalPrior(): best is finite with infinite bounds (#88).
 
 Discrete parameters (#206, #339)
 
@@ -72,6 +80,7 @@ New features
 Input checks (#329)
 
 - createBetaPrior(), createUniformPrior() and createTruncatedNormalPrior() give an error for invalid parameters (shape parameters not positive, sd not positive, lower not smaller than upper) instead of returning a prior that failed later. This includes createBayesianSetup(lower, upper) with lower == upper for a parameter, where the prior density was NaN everywhere; createPrior() still accepts lower == upper.
+- New warnings or clearer errors: DE with fewer internal chains than free parameters + 2, where the posterior can be too wide; Metropolis, AM, DR, DRAM and Twalk with parameters that look discrete; chains of unequal length in an mcmcSamplerList; DIC() with a negative number of effective parameters; and various smaller checks of priors, likelihoods and plots, with corrected help texts.
 - runMCMC(): nrChains that is not a positive whole number gives an error; nrChains = 0 ran one chain.
 - runMCMC(): start values given in settings that lie outside the prior give an error instead of a warning; Metropolis then printed an error from Matrix::nearPD and returned a chain stuck at the start value.
 - runMCMC() with the MCMC samplers (not SMC): a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere) ends with an error instead of returning a chain of -Inf.

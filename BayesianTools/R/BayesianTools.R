@@ -11,6 +11,8 @@
 #' | **Setup** | |
 #' | [createBayesianSetup()] | joins prior and likelihood |
 #' | [createLikelihood()], [checkBayesianSetup()] | likelihood; check setup |
+#' | [fixParameters()] | fix some of the parameters |
+#' | [stopParallel()] | stop the cluster of a setup |
 #' | [plotSensitivity()] | sensitivity analysis |
 #' | **Priors and likelihoods** | |
 #' | [createPrior()], [createUniformPrior()] | any prior; uniform prior |
@@ -29,14 +31,17 @@
 #' | [summary()][summary.mcmcSampler], [plot()][plot.mcmcSampler] | summary and plot of a run |
 #' | [getSample()] | samples as matrix or coda |
 #' | [tracePlot()], [gelmanDiagnostics()] | convergence |
+#' | [calibrationTest()] | simulation-based calibration |
 #' | [plotDiagnostic()] | diagnostics over iterations |
 #' | [marginalPlot()], [correlationPlot()] | marginals and correlations |
 #' | [MAP()], [getCredibleIntervals()] | estimates and intervals |
 #' | [createMcmcSamplerList()] | combine MCMC runs |
 #' | [createSmcSamplerList()] | combine SMC runs |
+#' | [convertCoda()] | use coda output of other software |
 #' | [mergeChains()] | runs as one sample matrix |
 #' | **Model comparison** | |
 #' | [marginalLikelihood()], [DIC()], [WAIC()] | compare models |
+#' | [bridgesample()] | bridge sampling of any chain |
 #' | **Predictions and plots** | |
 #' | [getPredictiveIntervals()] | intervals of predictions |
 #' | [getPredictiveDistribution()] | predictive distribution |
@@ -45,7 +50,7 @@
 #' | **Test densities and VSEM** | |
 #' | [testDensityNormal()], [testDensityBanana()] | test posteriors |
 #' | [testDensityMultiNormal()] | test posterior |
-#' | [VSEM()] | a simple vegetation model |
+#' | [VSEM()], [VSEMcreatePAR()] | a simple vegetation model |
 #'
 #' For an introduction, run vignette("BayesianTools", package = "BayesianTools"); for the suggested citation, run citation("BayesianTools").
 #'

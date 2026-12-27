@@ -174,8 +174,9 @@ For a model run as an executable (cases 4 and 5), the likelihood combines the fu
 # observed: the data, read before the calibration
 likelihood <- function(par){
   writeParameters(par)
+  unlink("output.csv")                         # no old output if the model fails
   status <- system2("model.exe", timeout = 60) # stop runs that take longer than 60 s
-  if (status != 0) return(-Inf)                # the model failed or was stopped
+  if (status != 0 || !file.exists("output.csv")) return(-Inf) # the model failed or was stopped
   predicted <- readData()
   if (any(!is.finite(predicted$NEE))) return(-Inf)
   sum(dnorm(observed$NEE, mean = predicted$NEE, sd = par[length(par)], log = TRUE)) # last parameter: error sd
@@ -239,7 +240,7 @@ knitr::include_graphics("../man/figures/parallelOptions.png")
 n <- 4 # number of cores
 x <- 1:10
 likelihood <- function(param) sum(dnorm(x, mean = param, log = TRUE))
-bayesianSetup <- createBayesianSetup(likelihood, parallel = n, lower = -5, upper = 5,
+bayesianSetup <- createBayesianSetup(likelihood, parallel = n, lower = 0, upper = 10,
                                      parallelOptions = list(variables = "x", packages = NULL, dlls = NULL))
 
 # n internal chains, so that n proposals are evaluated at the same time
