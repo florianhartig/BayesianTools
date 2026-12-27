@@ -220,7 +220,7 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
   )
   
   if(message == T){
-    cat("Proposalgenerator settings changed")
+    cat("Proposalgenerator settings changed\n")
     print(out)
   }
   return(out)

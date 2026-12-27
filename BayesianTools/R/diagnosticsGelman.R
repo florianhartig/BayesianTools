@@ -34,7 +34,7 @@
 #'
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. & \enc{Bürkner}{Buerkner}, P.-C. (2021). Rank-normalization, folding, and localization: an improved Rhat for assessing convergence of MCMC (with discussion). Bayesian Analysis, 16, 667-718. \doi{10.1214/20-BA1221}
 #'
-#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter).
+#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter, e.g. fixed by lower == upper, has no psrf (NaN).
 #' @family diagnostics
 #' @seealso \code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
 #' @examples

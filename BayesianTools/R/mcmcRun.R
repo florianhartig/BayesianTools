@@ -29,14 +29,14 @@
 #'
 #' \strong{Input.} runMCMC is started with one of
 #' 1. a BayesianSetup with prior and likelihood, created with \code{\link{createBayesianSetup}},
-#' 2. an object of class bayesianOutput created by runMCMC. This continues the previous run with the same sampler (SMC runs cannot be continued). The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning. If the BayesianSetup evaluates the likelihood on a cluster (parallel = TRUE or a number of cores) and this cluster is no longer available, e.g. in a new R session or after \code{\link{stopParallel}}, a new cluster with the same number of cores and parallelOptions is created and stored in the returned object (the cores must be available, and the objects the likelihood needs must exist in the new session).
+#' 2. an object of class bayesianOutput created by runMCMC. This continues the previous run with the same sampler (SMC runs cannot be continued). The continued run behaves as one longer run: it starts from the last state, applies no second burn-in and keeps the thinning. A single run can only be continued with nrChains = 1, and a list of runs keeps its number of chains; a new startValue or proposalGenerator is ignored with a message. If the BayesianSetup evaluates the likelihood on a cluster (parallel = TRUE or a number of cores) and this cluster is no longer available, e.g. in a new R session or after \code{\link{stopParallel}}, a new cluster with the same number of cores and parallelOptions is created and stored in the returned object (the cores must be available, and the objects the likelihood needs must exist in the new session).
 #' 3. the name of a checkpoint file, which continues an interrupted run (see Checkpoint file below); no other arguments can be given.
 #'
 #' \strong{Settings.} Settings for the sampler are provided as a list. The settings common to all MCMC samplers, with their defaults (for "SMC", the settings are the arguments of \code{\link{smcSampler}}):
 #'
 #' ```{r, echo = FALSE, results = "asis"}
 #' cat(docSettingsTable(c(Default = "DEzs"), c(
-#'   startValue = "start values; NULL: drawn from the prior (see below)",
+#'   startValue = "start values; NULL: drawn from the prior; Metropolis, AM, DR and DRAM start at the optimum with optimize = TRUE (see below)",
 #'   iterations = "number of iterations",
 #'   burnin = "iterations that are not recorded",
 #'   thin = "interval at which samples are recorded",
@@ -52,7 +52,7 @@
 #' * iterations: for the DE and DREAM samplers, the number of posterior evaluations summed over all internal chains; for Twalk, summed over both walkers (see the help of the samplers).
 #' * burnin: must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings.
 #' * consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). The progress bar counts in the unit of the setting iterations: for the DE and DREAM samplers, generations x internal chains (the total is iterations rounded up to whole generations), for Twalk, steps x 2 (the total is iterations rounded down to an even number). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 % from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
-#' * nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each.
+#' * nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each. The Metropolis samplers with optimize = TRUE (the default) start all runs at nearly the same optimum, so use optimize = FALSE for overdispersed start values, e.g. for the Gelman-Rubin diagnostic.
 #'
 #' \strong{Checkpoint file.} For long runs, checkpoint = "run1.ckpt" saves the state of the run to this file at the first iteration and then every 5 minutes (at the next iteration; for SMC, at the next tempering step, which can take much longer). If R crashes or is stopped, runMCMC("run1.ckpt") continues from the last saved iteration, with the sampler and the settings in the file, and goes on saving to it. The result is identical to that of an uninterrupted run, for all samplers and with nrChains > 1. Notes:
 #' * The file contains the BayesianSetup, but not the packages, global variables and compiled code that the prior and the likelihood use. In a new R session, load or create them first, e.g. by running the script up to the call of runMCMC, and use the same version of BayesianTools. A compiled function (e.g. from Rcpp::sourceCpp) must be called inside an R function and not be used directly as prior or likelihood. One or two saved values of the prior and the likelihood are calculated again, and the run stops if they differ (not possible for likelihoods that draw random numbers).
@@ -113,7 +113,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     settings$sampler <- sampler
     
     ignored <- Filter(function(s) !is.null(settings[[s]]) && !identical(settings[[s]], previousSettings[[s]]), c("startValue", "proposalGenerator"))
-    if(length(ignored) && is.null(progressChain$chain) && !isFALSE(settings$message)) message("runMCMC: a continued run starts from the last state of the previous run; the new setting(s) ", paste(ignored, collapse = ", "), " are ignored")
+    if(length(ignored) && is.null(progressChain$chain) && !isFALSE(settings$message)) message("runMCMC: a continued run uses the last state and the proposal of the previous run; the new setting(s) ", paste(ignored, collapse = ", "), " are ignored")
 
     # overwrite new settings; NULL keeps the previous value instead of deleting the entry (#302)
     for(name in names(settings)) if(!is.null(settings[[name]])) previousSettings[[name]] <- settings[[name]]
@@ -166,6 +166,8 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
   if(settings$nrChains > 1 ||
      (restart && inherits(bayesianSetup, "mcmcSamplerList"))){
 
+    if(!restart && is.list(settings$startValue) && !is.data.frame(settings$startValue) && length(settings$startValue) < settings$nrChains) stop("startValue is a list with ", length(settings$startValue), " element(s), but nrChains is ", settings$nrChains, "; give one element per chain")
+
     # Initialize output list
     out <- if(isCheckpointed(environment())) as.list(checkpointRun$chains) else list() # chains that were finished before a resumed run was interrupted (#284)
     
@@ -200,6 +202,18 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
       value <- if(isTRUE(checkpointRun$resuming) && isCheckpointed(environment())) savedSetting(s) else callStart(settings[[s]], if(sampler == "Twalk") 2)
       if(!is.numeric(value) || !(is.matrix(value) || sampler %in% c("Metropolis", "AM", "DR", "DRAM"))) stop("the function given as ", s, " must return a numeric ", if(sampler %in% c("Metropolis", "AM", "DR", "DRAM")) "vector" else "matrix with one parameter vector per row", call. = FALSE)
       settings[[s]] <- value
+    }
+
+    if(!restart && sampler != "SMC"){
+      population <- !(sampler %in% c("Metropolis", "AM", "DR", "DRAM"))
+      for(s in c("startValue", if(sampler %in% c("DEzs", "DREAMzs")) "Z")){
+        value <- settings[[s]]
+        if(is.data.frame(value)) stop(s, " must be a ", if(population) "matrix" else "vector", ", not a data.frame", if(population) "; use as.matrix()", call. = FALSE)
+        if(anyNA(value)) stop(s, " must not contain NA", call. = FALSE)
+        if(population && is.numeric(value) && !is.matrix(value) && (length(value) != 1 || sampler == "Twalk")) stop(s, " must be a matrix with one parameter vector per row", if(sampler == "Twalk") " (two rows)" else " or a single number of rows drawn from the prior", ", but is a vector of length ", length(value), call. = FALSE)
+      }
+      X <- settings$startValue
+      if(is.matrix(X) && nrow(X) > 1 && (sampler == "Twalk" || sampler %in% c("DE", "DREAM") && isTRUE(settings$eps == 0)) && nrow(unique(X)) == 1) warning("all rows of startValue are identical, so ", sampler, " cannot move away from this point; give different start values", call. = FALSE)
     }
 
     # check start values 
@@ -389,7 +403,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
     settings$sampler = sampler
   }
   
-  if(!settings$sampler %in% getPossibleSamplerTypes()$BTname) stop("trying to set values for a sampler that does not exist")
+  if(!settings$sampler %in% getPossibleSamplerTypes()$BTname) stop("unknown sampler \"", settings$sampler, "\"; possible samplers are ", paste(getPossibleSamplerTypes()$BTname, collapse = ", "))
   
 
   mcmcDefaults <- list(startValue = NULL,

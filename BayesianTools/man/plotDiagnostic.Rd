@@ -36,7 +36,7 @@ plotDiagnostic(
 
 \item{graphicParameters}{list of graphic parameters passed to \code{\link[graphics]{matplot}}}
 
-\item{...}{parameters to give to getSample}
+\item{...}{parameters to give to getSample; whichParameters selects the parameters of the PSRF and quantile plots, DIC and WAIC always use all parameters}
 }
 \value{
 No return value, called for side effects.
@@ -45,7 +45,7 @@ No return value, called for side effects.
 Plots DIC, WAIC (WAIC1), mPSRF and PSRF (with upper C.I.) against the number of iterations used, and cumulative quantiles of the parameters. DIC and WAIC are plotted separately for each sampler of an mcmcSamplerList, the cumulative quantiles for each chain, including internal chains.
 }
 \details{
-All values are calculated for every end row, so the run time grows faster than the number of samples: long runs can take minutes. a larger start, plotDIC = FALSE or plotPSRF = FALSE reduce it.
+All values are calculated for every end row, so the run time grows faster than the number of samples: long runs can take minutes. A larger start, plotDIC = FALSE or plotPSRF = FALSE reduce it.
 
 The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
 }

@@ -11,9 +11,9 @@ createBetaPrior(a, b, lower = 0, upper = 1)
 
 \item{b}{shape2 of the beta distribution}
 
-\item{lower}{lower values for the parameters}
+\item{lower}{lower values for the parameters, must be finite}
 
-\item{upper}{upper values for the parameters}
+\item{upper}{upper values for the parameters, must be finite}
 }
 \value{
 An object of class prior, see \code{\link{createPrior}}. Its best values are (lower + upper) / 2.

@@ -7,7 +7,7 @@
 #' @param settings a list of settings - possible options follow 
 #' @param startValue start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is obtained from the BayesianSetup
 #' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)
-#' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}})
+#' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}}). With optimize = TRUE (the default), its covariance is replaced by the one from the optimization; set optimize = FALSE to use it as given
 #' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typically, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(0:(DRlevels - 1)), i.e. c(1, 0.5) for DRlevels = 2.
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.

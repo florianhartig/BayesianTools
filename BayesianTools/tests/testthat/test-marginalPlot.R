@@ -84,3 +84,9 @@ testthat::test_that("marginalPlot passes panels to the panel layout", {
   testthat::expect_error(marginalPlot(out, singlePanel = TRUE, panels = 3), NA) # ignored for singlePanel
   testthat::expect_error(marginalPlot(out, p = FALSE, panels = c(1, 3)), NA) # p still matches prior
 })
+
+test_that("marginalPlot(singlePanel = TRUE) works with 12 parameters", {
+  pdf(NULL); on.exit(dev.off())
+  x <- matrix(rnorm(600), ncol = 12, dimnames = list(NULL, paste0("p", 1:12)))
+  for (type in c("d", "v")) expect_error(marginalPlot(x, type = type, singlePanel = TRUE), NA)
+})

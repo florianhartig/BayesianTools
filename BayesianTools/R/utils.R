@@ -179,7 +179,7 @@ checkFinitePosterior <- function(chain){
   if(length(lp) > 0 && !any(is.finite(lp))) stop("The posterior density was not finite for any recorded sample. Check that the likelihood returns finite values for parameters inside the prior, or choose other start values.", call. = FALSE)
   if (is.list(chain)) {
     stuck <- sum(vapply(chain, function(x) isTRUE(x[nrow(x), "LP"] == -Inf), TRUE))
-    if (stuck > 0) warning(stuck, " of ", length(chain), " internal chains ended at a point with zero posterior density (log posterior -Inf), usually their start value, so the sample is not from the posterior. Give start values with a finite posterior (setting startValue), or use DEzs.", call. = FALSE)
+    if (stuck > 0) warning(stuck, " of ", length(chain), " internal chains ended at a point with zero posterior density (log posterior -Inf), usually their start value, so the sample is not from the posterior. Give start values with a finite posterior (setting startValue) or more internal chains; DEzs and DREAMzs are less sensitive to this than DE and DREAM.", call. = FALSE)
   }
 }
 

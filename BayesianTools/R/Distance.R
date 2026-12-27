@@ -38,7 +38,7 @@ getSampleDistance <- function(sample1, sample2, type = c("D", "KL", "BH", "BHs")
   if(type == "KL"){
     if(!requireNamespace("FNN", quietly = TRUE)) stop("getSampleDistance: type = 'KL' requires the package FNN")
     out <- mean(FNN::KL.dist(sample1, sample2, k = 10))
-    if(!is.finite(out)) warning("getSampleDistance: the KL distance is not finite because the samples contain repeated rows, e.g. from rejected MCMC steps; use unique() on the samples")
+    if(!is.finite(out)) warning("getSampleDistance: the KL distance is not finite because the samples contain repeated rows (within or between the samples), e.g. from rejected MCMC steps; use unique() on the samples")
 
   } else if(type %in% c("BH", "BHs")){
     Sigma1 <- stats::cov(sample1)

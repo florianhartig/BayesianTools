@@ -164,7 +164,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
 #' @param chain matrix of posterior samples with samples as rows and the parameters in the first nParams columns; further columns (e.g. the log posterior) are ignored
 #' @param nParams number of parameters
 #' @param lower optional - lower bounds of the prior
-#' @param upper optional - upper bounds of the prior
+#' @param upper optional - upper bounds of the prior; parameters with lower == upper are left out
 #' @param posterior posterior density function
 #' @param ... arguments passed to \code{\link[bridgesampling]{bridge_sampler}}
 #' @return the output of bridgesampling::bridge_sampler (class bridge); the log marginal likelihood is in $logml

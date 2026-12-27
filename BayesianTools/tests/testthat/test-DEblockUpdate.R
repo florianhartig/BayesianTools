@@ -55,3 +55,8 @@ test_that("parallel = TRUE: a likelihood error in the only row inside the prior 
   expect_equal(suppressMessages(setup$posterior$density(rbind(c(0.8, 0), c(2, 0)))), c(-Inf, -Inf))
   expect_equal(setup$posterior$density(rbind(c(0, 0), c(2, 0))), c(-2 * log(sqrt(2 * pi)) - log(4), -Inf))
 })
+
+test_that("getBlock(): clear error if more groups are drawn than have pGroup > 0", {
+  expect_error(BayesianTools:::getBlock(list(cT = c(1, 1, 2), pGroup = c(1, 0), pSel = c(0, 1))), "pGroup > 0")
+  expect_equal(BayesianTools:::getBlock(list(cT = c(1, 1, 2), pGroup = c(1, 0), pSel = 1)), 1:2)
+})

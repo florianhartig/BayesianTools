@@ -10,8 +10,8 @@
 #' @param plotDIC logical, whether to calculate and plot DIC or not, default = T. Set to FALSE with a message if the DIC is not available (output of \code{\link{convertCoda}} without likelihood or info).
 #' @param plotTrace logical, whether to plot cumulative quantiles (\code{\link[coda]{cumuplot}}) of each parameter and chain, default = T
 #' @param graphicParameters list of graphic parameters passed to \code{\link[graphics]{matplot}}
-#' @param ... parameters to give to getSample
-#' @details All values are calculated for every end row, so the run time grows faster than the number of samples: long runs can take minutes. a larger start, plotDIC = FALSE or plotPSRF = FALSE reduce it.
+#' @param ... parameters to give to getSample; whichParameters selects the parameters of the PSRF and quantile plots, DIC and WAIC always use all parameters
+#' @details All values are calculated for every end row, so the run time grows faster than the number of samples: long runs can take minutes. A larger start, plotDIC = FALSE or plotPSRF = FALSE reduce it.
 #'
 #' The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
 #' @return No return value, called for side effects.
@@ -39,6 +39,8 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   Wseq <- seq(start + 1, by = 10, to = len)
   numPars <- coda::nvar(getSample(out, start = start, end = start + 1, coda = TRUE, parametersOnly = TRUE, ...)) # of whichParameters
   
+  waicArgs <- list(...)
+  waicArgs <- waicArgs[!startsWith("whichParameters", as.character(names(waicArgs)))] # also abbreviated; WAIC needs all parameters
   # DIC and WAIC for each sampler of an mcmcSamplerList (rows = end rows, columns = samplers, #297)
   samplers <- if (inherits(out, "mcmcSamplerList")) out else list(out)
   if (plotDIC && is.na(suppressWarnings(DIC(out, start = start, ...))$DIC)) {
@@ -46,7 +48,7 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
     plotDIC <- FALSE
   }
   if(plotDIC) DICResult <- matrix(sapply(samplers, function(s) sapply(rows, function(e) suppressWarnings(DIC(s, start = start, end = e, ...))$DIC)), ncol = length(samplers))
-  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) (function(..., whichParameters) WAIC(s, start = start, end = e, numSamples = numSamples, ...))(...)$WAIC1)), ncol = length(samplers))
+  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) do.call(WAIC, c(list(s, start = start, end = e, numSamples = numSamples), waicArgs))$WAIC1)), ncol = length(samplers))
   
   # fixes #297 (PSRF needs at least two chains)
   if (plotPSRF && length(chains$chains) < 2) {

@@ -179,14 +179,13 @@ setup_1 <- createBayesianSetup(ll_1, lower = c(-10, -10), upper = c(10, 10))
 out_1 <- runMCMC(setup_1, "SMC", list(initialParticles = 1000))
 summary(out_1)
 
-# Fit the second half, with the posterior of the first fit as prior
+# Add the second half: the output of the first fit gives the initial particles
 ll_2 <- function(x, sum = TRUE) {
   out <- dnorm(mod(x, 183, 365) - yObs[183:365], 0, 2, log = TRUE)
   if (sum == TRUE) sum(out) else out
 }
-newPrior <- createPriorDensity(out_1, lower = c(-10, -10), upper = c(10, 10))
-setup_2 <- createBayesianSetup(ll_2, prior = newPrior)
-out_2 <- runMCMC(setup_2, "SMC", list(initialParticles = 1000))
+setup_2 <- createBayesianSetup(ll_2, lower = c(-10, -10), upper = c(10, 10))
+out_2 <- runMCMC(setup_2, "SMC", list(initialParticles = out_1))
 summary(out_2)
 
 par_pred <- apply(out_2$particles, 2, median)

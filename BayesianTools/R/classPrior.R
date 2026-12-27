@@ -266,8 +266,8 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
 #' @author Florian Hartig
 #' @param a shape1 of the beta distribution 
 #' @param b shape2 of the beta distribution 
-#' @param upper upper values for the parameters
-#' @param lower lower values for the parameters
+#' @param upper upper values for the parameters, must be finite
+#' @param lower lower values for the parameters, must be finite
 #' @description Creates a prior object with independent beta distributions for all parameters, rescaled from the interval 0 to 1 to the interval between lower and upper, including a sampler.
 #' @return An object of class prior, see \code{\link{createPrior}}. Its best values are (lower + upper) / 2.
 #' @note for details see \code{\link{createPrior}}

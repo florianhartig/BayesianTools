@@ -13,7 +13,7 @@ bridgesample(chain, nParams, lower = NULL, upper = NULL, posterior, ...)
 
 \item{lower}{optional - lower bounds of the prior}
 
-\item{upper}{optional - upper bounds of the prior}
+\item{upper}{optional - upper bounds of the prior; parameters with lower == upper are left out}
 
 \item{posterior}{posterior density function}
 

@@ -59,7 +59,7 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 #' @author Florian Hartig
 #' @param sampler either a) a matrix of parameter samples, b) MCMC output (mcmcSampler or mcmcSamplerList, or coda mcmc / mcmc.list), or c) SMC output
 #' @param model function that calculates model predictions for a given parameter vector
-#' @param observed observed values as vector
+#' @param observed observed values as vector; NA values have no residuals
 #' @param error function with signature f(mean, par) that generates observations with error (error = stochasticity according to what is assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. See example in \code{\link{VSEM}}
 #' @param start first row of each chain used for the plot, see \code{\link{getSample}}. The default "autoburnin" discards the first half of runMCMC output that was run without burn-in, see section "Burn-in and iteration labels" there.
 #' @param plotResiduals logical determining whether residuals should be plotted; this needs error. Without error, the residual panels are left out, with a warning only if plotResiduals = TRUE is given explicitly

@@ -126,7 +126,7 @@ DE <- function(bayesianSetup,
  if (nrow(X) < 3) stop("DE needs at least 3 internal chains, but startValue gives ", nrow(X),
                        "; use a start population of at least 3 and at least the number of parameters + 2")
  nFree <- sum(!isFixed(setup))
- if (!restart && nrow(X) < nFree + 2 && identical(settings$blockUpdate[[1]], "none") && !isTRUE(settings$currentChain > 1)) warning("DE: ", nrow(X), " internal chains are too few for ", nFree, " parameters, the samples can be far from the posterior; use at least the number of parameters + 2 (", nFree + 2, "), better 3 times the number of parameters (setting startValue)", call. = FALSE)
+ if (!restart && nrow(X) < nFree + 2 && identical(settings$blockUpdate[[1]], "none") && !isTRUE(settings$currentChain > 1)) warning("DE: ", nrow(X), " internal chains are too few for ", nFree, " parameters (without fixed ones), the samples can be far from the posterior; use at least the number of these parameters + 2 (", nFree + 2, "), better 3 times the number of parameters (setting startValue)", call. = FALSE)
 
   FUN = setup$posterior$density
   
@@ -265,12 +265,12 @@ DE <- function(bayesianSetup,
   list(Draws = pChain, X = as.matrix(X[,1:Npar]), generationsDone = done + n.iter)
   }
 
-# Discrete parameters in DE, DEzs, DREAM and DREAMzs (#339)
-
-# returns a logical vector marking the discrete parameters given in the setting discrete (indices, names or a logical vector)
 # parameters fixed by lower == upper in the prior, as a logical vector
 isFixed <- function(setup) if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else setup$prior$lower == setup$prior$upper
 
+# Discrete parameters in DE, DEzs, DREAM and DREAMzs (#339)
+
+# returns a logical vector marking the discrete parameters given in the setting discrete (indices, names or a logical vector)
 getDiscrete <- function(discrete, Npar, names, values){
   if(is.null(discrete)) return(rep(FALSE, Npar))
   idx <- if(is.logical(discrete) && length(discrete) == Npar) which(discrete) else if(is.character(discrete)) match(discrete, names) else discrete
