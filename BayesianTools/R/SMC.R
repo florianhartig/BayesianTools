@@ -108,7 +108,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
   particles <- initialParticles
   N <- nrow(particles)
   disc <- getDiscrete(discrete, setup$numPars, setup$names, particles)
-  fixed <- if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else setup$prior$lower == setup$prior$upper
+  fixed <- isFixed(setup)
   if(any(disc) && mutate.method != "DE") stop("smcSampler: the setting discrete is for mutate.method = \"DE\"; for \"Metropolis\" use a proposal with otherDistribution (see createProposalGenerator)")
   if(N < (if(mutate.method == "DE") 6 else 2)) stop("smcSampler: mutate.method = \"DE\" needs at least 6, \"Metropolis\" at least 2 particles")
   post <- smcPosterior(setup, particles)

@@ -154,6 +154,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   counter <- nrow(mcmcSampler$chain)
   mcmcSampler$chain = rbind(mcmcSampler$chain, array(dim = c(sum(record), mcmcSampler$setup$numPars+3)))
   
+  fixed <- isFixed(mcmcSampler$setup)
   alpha = rep(NA, mcmcSampler$settings$DRlevels)
   proposalEval = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = 3)
   proposal = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = mcmcSampler$setup$numPars)
@@ -173,6 +174,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
     for (j in 1:mcmcSampler$settings$DRlevels){
       
       proposal[j,] = mcmcSampler$proposalGenerator$returnProposal(x = mcmcSampler$current, scale = mcmcSampler$settings$proposalScaling[j])
+      proposal[j,fixed] = mcmcSampler$current[fixed] # lower == upper; the adapted covariance has a small variance (eps) for them
       proposalEval[j,] <- mcmcSampler$setup$posterior$density(proposal[j,], returnAll = T)
       CounterFunEvals <- CounterFunEvals+1
       

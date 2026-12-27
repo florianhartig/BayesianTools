@@ -75,3 +75,14 @@ test_that("delayed rejection with Gibbs updates stops with an error (#288 point 
   expect_error(runMCMC(setup, "DR", list(iterations = 200, gibbsProbabilities = c(1, 1), optimize = FALSE, message = FALSE)), "cannot be combined")
 })
 
+test_that("parameters fixed by lower == upper do not change the posterior of the others", {
+  ll <- function(x) dnorm(x[1], log = TRUE)
+  bs <- createBayesianSetup(ll, prior = createPrior(lower = c(-10, rep(1, 5)), upper = c(10, rep(1, 5))))
+  # before: DEzs and DREAMzs 1.4 (snooker correction counted the fixed parameters), AM and DRAM stuck after the first adaptation
+  for (s in c("DEzs", "DREAMzs", "Twalk", "AM", "DRAM")) {
+    set.seed(1)
+    x <- getSample(suppressWarnings(runMCMC(bs, s, list(iterations = 15000, message = FALSE))), start = 1000) # AM, DRAM: the start covariance has zeros
+    expect_equal(sd(x[, 1]), 1, tolerance = 0.12, info = s)
+    expect_true(all(x[, -1] == 1), info = s)
+  }
+})

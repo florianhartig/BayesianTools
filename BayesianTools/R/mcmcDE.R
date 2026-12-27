@@ -3,7 +3,7 @@
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DE run to continue it
 #' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DE")
-#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the population size, i.e. the number of internal chains of this one DE run (sampled from the prior), or a function that returns such a matrix. Default: 3 times the number of parameters. At least 3 internal chains are needed. As DE proposes only from differences between the current states of the internal chains, the sampler cannot leave the space spanned by the start population (at most N - 1 dimensions for N chains, as eps = 0 by default). N must therefore be larger than the number of parameters, and a few times the number of parameters is recommended; e.g. startValue = 3 runs for 3 parameters, but never explores one dimension. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
+#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the population size, i.e. the number of internal chains of this one DE run (sampled from the prior), or a function that returns such a matrix. Default: 3 times the number of parameters. At least 3 internal chains are needed. As DE proposes only from differences between the current states of the internal chains, the sampler cannot leave the space spanned by the start population (at most N - 1 dimensions for N chains, as eps = 0 by default), and with N equal to the number of parameters + 1, the volume between the chains never changes, so that the population cannot adapt to the posterior. Without block updates, N must therefore be at least the number of parameters + 2 (otherwise a warning is given), and a few times the number of parameters is recommended. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
 #' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
@@ -124,7 +124,9 @@ DE <- function(bayesianSetup,
  # X = startValue
  if (!is.matrix(X)) stop("wrong starting values")
  if (nrow(X) < 3) stop("DE needs at least 3 internal chains, but startValue gives ", nrow(X),
-                       "; use a start population of at least 3 and larger than the number of parameters")
+                       "; use a start population of at least 3 and at least the number of parameters + 2")
+ nFree <- sum(!isFixed(setup))
+ if (!restart && nrow(X) < nFree + 2 && identical(settings$blockUpdate[[1]], "none") && !isTRUE(settings$currentChain > 1)) warning("DE: ", nrow(X), " internal chains are too few for ", nFree, " parameters, the samples can be far from the posterior; use at least the number of parameters + 2 (", nFree + 2, "), better 3 times the number of parameters (setting startValue)", call. = FALSE)
 
   FUN = setup$posterior$density
   
@@ -266,6 +268,9 @@ DE <- function(bayesianSetup,
 # Discrete parameters in DE, DEzs, DREAM and DREAMzs (#339)
 
 # returns a logical vector marking the discrete parameters given in the setting discrete (indices, names or a logical vector)
+# parameters fixed by lower == upper in the prior, as a logical vector
+isFixed <- function(setup) if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else setup$prior$lower == setup$prior$upper
+
 getDiscrete <- function(discrete, Npar, names, values){
   if(is.null(discrete)) return(rep(FALSE, Npar))
   idx <- if(is.logical(discrete) && length(discrete) == Npar) which(discrete) else if(is.character(discrete)) match(discrete, names) else discrete

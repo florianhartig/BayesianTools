@@ -204,10 +204,15 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     nValues <- if(sampler %in% c("Metropolis", "AM", "DR", "DRAM")) length(startValue) else ncol(startValue)
     if(!restart && sampler != "SMC" && length(nValues) && !is.null(startValue) && nValues != setup$numPars) stop("startValue must have one value per parameter (", setup$numPars, "), but has ", nValues, call. = FALSE)
     draws <- setup$prior$checkStart(startValue)
-    if((sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs", "Twalk") || (sampler == "SMC" && isTRUE(settings$mutate.method == "DE"))) && !restart && !isTRUE(settings$currentChain > 1) && (sampler == "Twalk" || is.null(settings$discrete)) && is.matrix(draws)){ # fixes #339 (discrete parameters were sampled wrongly without a warning)
+    usesDiscrete <- sampler %in% c("DE", "DEzs", "DREAM", "DREAMzs") || (sampler == "SMC" && isTRUE(settings$mutate.method == "DE"))
+    if(!restart && !isTRUE(settings$currentChain > 1) && !(usesDiscrete && !is.null(settings$discrete)) && is.matrix(draws)){ # fixes #339 (discrete parameters were sampled wrongly without a warning)
       int <- which(apply(draws, 2, function(v) all(v %% 1 == 0) && length(unique(v)) > 1))
+      proposal <- if(!usesDiscrete) settings[[if(sampler == "SMC") "proposal" else "proposalGenerator"]]
+      if(!is.null(proposal$otherDistribution)) int <- setdiff(int, which(as.logical(proposal$otherDistributionLocation)))
       if(length(int)) warning("BT runMCMC: the prior draws of parameter(s) ", paste(setup$names[int], collapse = ", "), " are all whole numbers. ",
-                              if(sampler == "Twalk") "Twalk does not support discrete parameters" else paste0("If they are discrete, give them in the setting discrete; otherwise ", sampler, " cannot sample them correctly"),
+                              if(sampler %in% c("Twalk", "DR", "DRAM")) paste(sampler, "does not support discrete parameters")
+                              else if(!usesDiscrete) paste0("If they are discrete, use a proposal with otherDistribution (see createProposalGenerator); otherwise ", sampler, " cannot sample them correctly")
+                              else paste0("If they are discrete, give them in the setting discrete; otherwise ", sampler, " cannot sample them correctly"),
                               " (see the help of runMCMC).", call. = FALSE)
     }
     
@@ -315,6 +320,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     
     if ((sampler != "SMC")){
       mcmcSampler$info$burnin <- if(restart) firstBurnin else settings$burnin
+      mcmcSampler$info$maxThin <- max(settings$thin, if(restart) c(bayesianSetup$settings$thin, bayesianSetup$info$maxThin)) # of all runs, for the rejection rate in summary()
       mcmcSampler$info$recording <- recordingLabels(mcmcSampler, settings, restart, bayesianSetup$info$recording)
       checkFinitePosterior(mcmcSampler$chain)
       class(mcmcSampler) <- c("mcmcSampler", "bayesianOutput")

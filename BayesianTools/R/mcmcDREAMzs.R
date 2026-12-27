@@ -140,7 +140,7 @@ DREAMzs <- function(bayesianSetup,
   Npar <- ncol(X)
   
   disc <- getDiscrete(settings$discrete, Npar, setup$names, rbind(X, Z))
-  Npar12 <- (sum(!disc) - 1)/2  # factor for Metropolis ratio DE Snooker update (snooker moves only the continuous parameters, #339)
+  Npar12 <- max(sum(!disc & !isFixed(setup)) - 1, 0)/2  # factor for Metropolis ratio DE Snooker update (snooker moves only the continuous parameters, #339, that are not fixed by lower == upper)
   
   parallel <- settings$parallel
   if(!is.null(parallel)){

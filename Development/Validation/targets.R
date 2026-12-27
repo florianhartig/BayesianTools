@@ -127,6 +127,14 @@ makeTarget <- function(name, parallel = FALSE) {
            truth = c(x1.mean = 1, x2.p1 = .1, x2.p2 = .2, x2.p3 = .3, x2.p4 = .4),
            stats = function(S) c(x1.mean = mean(S[, 1]), setNames(as.vector(prop.table(table(factor(S[, 2], levels = 1:4)))), paste0("x2.p", 1:4))))
     },
+    normal2fixed3 = { # x1, x2 ~ N(0, 1), three parameters fixed by lower == upper (counted by the snooker correction and by Twalk before 0.2.1)
+      ll <- function(x) if (is.matrix(x)) rowSums(dnorm(x[, 1:2, drop = FALSE], log = TRUE)) else sum(dnorm(x[1:2], log = TRUE))
+      bs <- createBayesianSetup(ll, prior = createPrior(lower = c(-10, -10, 1, 1, 1), upper = c(10, 10, 1, 1, 1)), parallel = parallel)
+      q <- qnorm(c(.1, .5, .9))
+      list(setup = bs,
+           truth = c(x1.mean = 0, x1.sd = 1, x1.F10 = .1, x1.F50 = .5, x1.F90 = .9),
+           stats = function(S) { s <- coordStats(S[, 1], q); names(s) <- paste0("x1.", names(s)); s })
+    },
     stop("unknown target")
   )
 }

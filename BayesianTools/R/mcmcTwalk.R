@@ -59,7 +59,9 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   at <- settings$at
   Npar <- setup$numPars
   iterations <- floor(settings$iterations/2) # Divided by 2 because two chains are run
-  if(is.null(settings$pn1)) pn1 <- min(Npar,4)/Npar
+  free <- !isFixed(setup) # parameters with lower == upper are left out of the moves, whose acceptance ratio depends on the number of moved parameters
+  nFree <- sum(free)
+  if(is.null(settings$pn1)) pn1 <- min(nFree,4)/nFree
   else pn1 <- settings$pn1
   Ptrav <- settings$Ptrav
   if(is.null(settings$Pwalk)) Pwalk <-  0.4918
@@ -107,6 +109,12 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
     
   }
   
+  FUNfree <- function(p, ...){
+    par <- x
+    par[free] <- p
+    FUN(par, ...)
+  }
+  
   # Initialize chains
   nKeep <- floor(iterations/thin) - floor(burnin/thin)
   if(nKeep < 1) stop("Twalk: no samples are retained. Note that burnin and thin count the iterations of each of the two walkers (iterations / 2).")
@@ -128,16 +136,16 @@ Twalk <- function (bayesianSetup, settings = list(iterations = 10000, at = 6, aw
   for (i in resumeState(1):iterations) {
     saveState(i) # checkpoint file (#284)
     
-    move <- TwalkMove(Npar = Npar, FUN = FUN, x = x, 
-                 Eval = Eval, x2 = x2, Eval2 = Eval2, 
+    move <- TwalkMove(Npar = nFree, FUN = FUNfree, x = x[free], 
+                 Eval = Eval, x2 = x2[free], Eval2 = Eval2, 
                  at = at, aw = aw, pn1 = pn1, Ptrav = Ptrav, 
                  Pwalk = Pwalk, Pblow = Pblow, Phop = Phop)
     
     if(!is.na(move$alpha)){
       if (runif(1) < move$alpha) {
-        x <- move$y
+        x[free] <- move$y
         Eval<- move$val
-        x2 <- move$y2
+        x2[free] <- move$y2
         Eval2 <- move$val2
       }
     }

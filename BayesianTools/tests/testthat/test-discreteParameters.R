@@ -79,7 +79,7 @@ test_that("smcSampler(mutate.method = \"DE\") samples the posterior of a discret
   expect_equal(mean(x[, 2]), 5, tolerance = 0.4, scale = 1)
   expect_equal(var(x[, 2]), 5, tolerance = 1, scale = 1)
   expect_warning(runMCMC(bs, "SMC", settings = list(initialParticles = 50, resamplingSteps = 1, message = FALSE)), "setting discrete")
-  expect_error(runMCMC(bs, "SMC", settings = list(initialParticles = 50, mutate.method = "Metropolis", discrete = 2, message = FALSE)), "otherDistribution")
+  expect_error(suppressWarnings(runMCMC(bs, "SMC", settings = list(initialParticles = 50, mutate.method = "Metropolis", discrete = 2, message = FALSE))), "otherDistribution")
 })
 
 test_that("SMC snooker update leaves discrete parameters out of its Hastings correction", {
@@ -110,4 +110,14 @@ test_that("setting discrete is checked and parameters that look discrete give a 
   expect_warning(suppressMessages(runMCMC(bs, "Twalk", settings = list(iterations = 300, discrete = 2, message = FALSE))), "Twalk does not support")
   bu <- createBayesianSetup(function(p) sum(dnorm(p, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
   expect_warning(runMCMC(bu, "DEzs", settings = list(iterations = 300, message = FALSE)), NA) # continuous prior: no warning
+})
+
+test_that("Metropolis samplers warn about discrete parameters without a suitable proposal", {
+  prior <- createPrior(function(x) if (x[1] %% 1 != 0) -Inf else 0, sampler = function() c(sample(0:10, 1), runif(1, -5, 5)), lower = c(0, -5), upper = c(10, 5))
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, 3, log = TRUE)), prior)
+  st <- list(iterations = 50, optimize = FALSE, message = FALSE)
+  for (s in c("Metropolis", "AM")) expect_warning(runMCMC(bs, s, st), "par 1 are all whole numbers.*otherDistribution", info = s)
+  for (s in c("DR", "DRAM")) expect_warning(runMCMC(bs, s, st), "does not support discrete parameters", info = s)
+  st$proposalGenerator <- createProposalGenerator(matrix(1), otherDistribution = function(x) sample(c(-1, 1), 1), otherDistributionLocation = c(1, 0))
+  expect_warning(runMCMC(bs, "Metropolis", st), NA)
 })

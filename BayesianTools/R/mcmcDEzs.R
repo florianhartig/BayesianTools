@@ -162,6 +162,7 @@ DEzs <- function(bayesianSetup,
   
   Npar <- ncol(X)
   disc <- getDiscrete(settings$discrete, Npar, setup$names, rbind(X, Z))
+  fixed <- isFixed(setup)
   
   # M0 is initial population size of Z is the size of Z, it's the same number, only kept 2 to stay consistent with the ter Brakk & Vrugt 2008 
   M = M0 = nrow(Z)
@@ -241,7 +242,7 @@ DEzs <- function(bayesianSetup,
         if(runif(1) < pSnooker) {
           z <- Z[rr[3],]
           x_z <- X[i,] - z  
-          snk <- seq_len(Npar) %in% Member & !disc # fixes #283 and #339 (snooker move restricted to the block and the continuous parameters)
+          snk <- seq_len(Npar) %in% Member & !disc & !fixed # fixes #283 and #339 (snooker move restricted to the block and the continuous parameters; parameters with lower == upper do not count)
           x_z[!snk] <- 0
           D2 <- max(sum(x_z*x_z), 1.0e-300)
           projdiff <- sum((Z[rr[1],] -Z[rr[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z
@@ -251,7 +252,7 @@ DEzs <- function(bayesianSetup,
           x_z <- x_prop[i,] - z
           x_z[!snk] <- 0
           D2prop <- max(sum(x_z*x_z), 1.0e-300)
-          r_extra[i] <- (sum(snk) - 1)/2 * (log(D2prop) - log(D2))
+          r_extra[i] <- max(sum(snk) - 1, 0)/2 * (log(D2prop) - log(D2))
           
         } else {
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
@@ -303,7 +304,7 @@ DEzs <- function(bayesianSetup,
         if(runif(1) < pSnooker) {
           z <- Z[rr[3],]
           x_z <- X[i,] - z  
-          snk <- seq_len(Npar) %in% Member & !disc
+          snk <- seq_len(Npar) %in% Member & !disc & !fixed
           x_z[!snk] <- 0
           D2 <- max(sum(x_z*x_z), 1.0e-300)
           projdiff <- sum((Z[rr[1],] -Z[rr[2],]) * x_z)/D2 # inner_product of difference with x_z / squared norm x_z
@@ -312,7 +313,7 @@ DEzs <- function(bayesianSetup,
           x_z <- x_prop - z
           x_z[!snk] <- 0
           D2prop <- max(sum(x_z*x_z), 1.0e-300)
-          r_extra <- (sum(snk) - 1)/2 * (log(D2prop) - log(D2))
+          r_extra <- max(sum(snk) - 1, 0)/2 * (log(D2prop) - log(D2))
         } else {
           
           if ( runif(1)< pGamma1 ) { gamma_par = F1 # to be able to jump between modes
