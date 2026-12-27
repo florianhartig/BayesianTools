@@ -174,10 +174,10 @@ test_that("createPriorDensity(): best is finite without bounds; other methods gi
 })
 
 # #88 / #340: createPriorDensity() without tmvtnorm, shrinkage, transform and mixture
-test_that("createPriorDensity(shrink = FALSE) gives the densities and draws of tmvtnorm 1.7 (d = 2)", {
+test_that("createPriorDensity() gives the densities and draws of tmvtnorm 1.7 (d = 2)", {
   set.seed(1)
   x <- cbind(rnorm(400, 1, 2), rnorm(400) + 0.5 * seq(-1, 1, length.out = 400))
-  p <- createPriorDensity(x, lower = c(-1, -2), upper = c(4, Inf), shrink = FALSE)
+  p <- createPriorDensity(x, lower = c(-1, -2), upper = c(4, Inf))
   # reference values from BayesianTools 0.2.0 (tmvtnorm::dtmvnorm / rtmvnorm)
   expect_equal(p$density(rbind(c(0, 0), c(1, 1), c(3.5, -1.5))), c(-2.4913338335015331, -2.7960713880396559, -3.9745464762938196), tolerance = 1e-10) # not identical: rounding differs on macOS arm64
   set.seed(2)
@@ -235,9 +235,9 @@ test_that("createPriorDensity(method = \"mixture\") selects the number of compon
 test_that("createPriorDensity(): shrinkage keeps the density finite for samples not larger than the number of parameters", {
   set.seed(1)
   x <- matrix(rnorm(40 * 50), ncol = 50)
-  expect_true(is.finite(createPriorDensity(x)$density(rep(0, 50))))
-  expect_gt(createPriorDensity(x)$density(rep(0, 50)), createPriorDensity(x, shrink = FALSE)$density(rep(0, 50)))
-  pc <- createPriorDensity(cbind(rnorm(100), 1, rnorm(100))) # constant parameter
+  expect_true(is.finite(createPriorDensity(x, shrink = TRUE)$density(rep(0, 50))))
+  expect_gt(createPriorDensity(x, shrink = TRUE)$density(rep(0, 50)), createPriorDensity(x)$density(rep(0, 50)))
+  pc <- createPriorDensity(cbind(rnorm(100), 1, rnorm(100)), shrink = TRUE) # constant parameter
   expect_true(is.finite(pc$density(c(0, 1, 0))))
 })
 

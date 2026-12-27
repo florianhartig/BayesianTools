@@ -20,7 +20,7 @@ for(d in c(1, 2, 3, 5, 10, 30)){
     set.seed(1); b <- pn$density(pts); sn <- .Random.seed
     set.seed(2); ra <- po$sampler(500); set.seed(2); rb <- pn$sampler(500)
     set.seed(3); ra1 <- po$sampler(); set.seed(3); rb1 <- pn$sampler()
-    ps <- createPriorDensity(x, lower = L, upper = U)
+    ps <- createPriorDensity(x, lower = L, upper = U, shrink = TRUE)
     ta <- system.time(for(i in 1:50) po$density(pts[1,]))[3] / 50 * 1000
     tb <- system.time(for(i in 1:50) pn$density(pts[1,]))[3] / 50 * 1000
     cat(sprintf("d=%2d %-7s dens identical=%-5s maxdiff=%.1e RNG same=%-5s sampler(500) identical=%-5s sampler() identical=%-5s | shrink maxdiff=%.1e | ms/call old=%.2f new=%.2f\n",
