@@ -5,11 +5,11 @@ Question: does every `runMCMC` sampler have the right stationary distribution?
 | File | Purpose | Run time |
 |---|---|---|
 | `targets.R` | Targets with known posteriors (1-d normal, correlated 3-d normal, truncated normal, bimodal mixture, conjugate normal model 1-d and 2-d, 6-d iid normal, 2-d with one discrete parameter for the setting discrete of #339, 2-d normal with three parameters fixed by lower == upper) and a draw extractor that does not use `getSample()` | sourced |
-| `samplers-validation.R` | Sampler configurations x targets, independent replicates, summary statistics per replicate | Dec 2026, 12 workers, 10 reps, the 28 configurations of the reference run: 82 min |
+| `samplers-validation.R` | Sampler configurations x targets, independent replicates, summary statistics per replicate | Dec 2026, 12 workers, 10 reps, the 35 configurations of the reference run: 96 min |
 | `samplers-analysis.R` | t-tests of the replicate means against the truth; writes `samplers-summary.csv` | seconds |
 | `samplers-summary.csv` | Worst statistic per configuration x target of the run below | |
 
-Design: for each configuration and target 10 replicates (seed `1e4 * case + 100 * target + replicate`); statistics per replicate (mean, sd, CDF at the true 10/50/90 % quantiles, correlation) after discarding the first 30 % of every internal chain; t-test of the replicate mean against the truth. The between-replicate spread includes autocorrelation, so no ESS estimate is needed (per-run ESS of adaptive and population samplers is itself unreliable). About 580 tests: p < 1e-4 (Bonferroni) counts as biased, 1e-4 < p < 0.01 as "check". Iterations: 1e5 (Metropolis family), 1.5e5 (DE family), 2e5 (Twalk), 5e5 with thin = 10, SMC 5000 particles.
+Design: for each configuration and target 10 replicates (seed `1e4 * case + 100 * target + replicate`); statistics per replicate (mean, sd, CDF at the true 10/50/90 % quantiles, correlation) after discarding the first 30 % of every internal chain; t-test of the replicate mean against the truth. The between-replicate spread includes autocorrelation, so no ESS estimate is needed (per-run ESS of adaptive and population samplers is itself unreliable). About 620 tests: p < 1e-4 (Bonferroni) counts as biased, 1e-4 < p < 0.01 as "check". Iterations: 1e5 (Metropolis family), 1.5e5 (DE family), 2e5 (Twalk), 5e5 with thin = 10, SMC 5000 particles.
 
 Run (install from the repository root, then run from this folder; `<lib>` = library for the version to check):
 
@@ -19,9 +19,11 @@ BT_LIB=<lib> Rscript samplers-validation.R 12 10 1 "."   # or in batches, with a
 Rscript samplers-analysis.R
 ```
 
-## Reference result (master 0039b0d, 9 Dec 2026, R 4.6.2, mvtnorm 1.4.2)
+## Reference result (master 55f045c, 27 Dec 2026, R 4.6.2)
 
-All 28 configurations (83 configuration x target combinations, 830 runs, 577 tests; `Rscript samplers-validation.R 12 10 1 "."`): no run failed, no test with p < 1e-4. Every configuration that was biased or crashed in the November run below is now correct (fixes: #288 in 32a06a3 and 8eb7c42, #274 and #290 in 0985006, #291 in c3e64d0, SMC in 1f27462). Three results were "check" (1e-4 < p < 0.01; about 6 expected by chance): DEzs bimodal x1.sd (same value as in November: code and seeds unchanged), Metropolis (optimize = FALSE) conjugate x1.F10, DREAMzs normal1 x1.F90. With 30 further replicates (`samplers-validation.R 12 40 1 "^(DEzs|Metropolis_noOpt|DREAMzs)$"`, output moved to `output/followup/`, which `samplers-analysis.R` does not read) their p-values over replicates 11-40 are 0.97, 0.36 and 0.97. `samplers-summary.csv` holds this run.
+All 35 configurations of this version (90 configuration x target combinations, 900 runs, 624 tests; `Rscript samplers-validation.R 12 10 1 "."`): no run failed, no test with p < 1e-4. Four results were "check" (1e-4 < p < 0.01; about 6 expected by chance): DE_eps mvn3 x1.F50, DEzs_discreteBlockParallelExt discrete4 x2.p2, DREAM mvn3 cor12, Metropolis (optimize = FALSE) mvn3 x1.F10. `samplers-summary.csv` holds this run and the one with fixed parameters below.
+
+Previous run (master 0039b0d, 9 Dec 2026, 28 configurations, 577 tests): also no test with p < 1e-4. Every configuration that was biased or crashed in the November run below was correct there (fixes: #288 in 32a06a3 and 8eb7c42, #274 and #290 in 0985006, #291 in c3e64d0, SMC in 1f27462); its three "check" results had p = 0.97, 0.36 and 0.97 in 30 further replicates.
 
 ## Parameters fixed by lower == upper (27 Dec 2026, R 4.6.2)
 

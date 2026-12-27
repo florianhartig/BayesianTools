@@ -33,17 +33,17 @@ generateTest <- function(mean = NULL){
 And a function that is running all the samplers.
 ```{r}
 
-runSampler <- function(bayesianSetup, iterations = 50000){
+runSampler <- function(bayesianSetup, iterations = 50000, startValue = NULL){ # startValue for the Metropolis samplers
   
   BS <- bayesianSetup
   
-  settings <- list(iterations = iterations, adapt = F, optimize = F, message = FALSE)
+  settings <- list(iterations = iterations, adapt = F, optimize = F, startValue = startValue, message = FALSE)
   testMH <- runMCMC(BS, sampler = "Metropolis", settings = settings)
 
-  settings <- list(iterations = iterations, adapt = T, optimize = F, message = FALSE)
+  settings <- list(iterations = iterations, adapt = T, optimize = F, startValue = startValue, message = FALSE)
   testAM <- runMCMC(BS, sampler = "Metropolis", settings = settings)
 
-  settings <- list(iterations = iterations, adapt = T, optimize = F, DRlevels = 2, message = FALSE)
+  settings <- list(iterations = iterations, adapt = T, optimize = F, DRlevels = 2, startValue = startValue, message = FALSE)
   testDRAM <- runMCMC(BS, sampler = "Metropolis", settings = settings)
 
   settings <- list(iterations = iterations, message = FALSE)
@@ -146,7 +146,7 @@ ll <- generateTestTrunc(mean = c(0,2,4))
 BS <- createBayesianSetup(likelihood = ll, lower = rep(-10, 3), upper = rep(10, 3),
                                           parallel = FALSE)
 
-TruncatedLL <- runSampler(BS)
+TruncatedLL <- runSampler(BS, startValue = c(1, 2, 4)) # a prior draw with x[1] < 0 has likelihood -Inf
 
 ```
 
@@ -157,9 +157,9 @@ x <- seq(0,10, len = 100)
 
 for(i in 1:length(TruncatedLL)){
 
-  if(TruncatedPrior[[i]]$settings$sampler == "Metropolis"){
-  plot(hist(TruncatedPrior[[i]]$chain[,1]), ylim = c(0,1), xlim = range(x),main = names(TruncatedPrior)[i], freq = FALSE)
-  }else plot(hist(TruncatedPrior[[i]]$chain[[1]][,1]), ylim = c(0,1), xlim = range(x), main = names(TruncatedPrior)[i], freq = FALSE)
+  if(TruncatedLL[[i]]$settings$sampler == "Metropolis"){
+  plot(hist(TruncatedLL[[i]]$chain[,1]), ylim = c(0,1), xlim = range(x),main = names(TruncatedLL)[i], freq = FALSE)
+  }else plot(hist(TruncatedLL[[i]]$chain[[1]][,1]), ylim = c(0,1), xlim = range(x), main = names(TruncatedLL)[i], freq = FALSE)
   lines(x,dtruncnorm(x, a = 0, b = 10), col = "red", type = "l", lwd = 2)
 }
 
