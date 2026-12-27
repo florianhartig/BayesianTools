@@ -32,7 +32,7 @@ Twalk(
 
 \item{burnin}{number of iterations treated as burn-in. These iterations are not recorded in the chain. Twalk runs two walkers with iterations / 2 steps each, and burnin counts the steps of each walker: burnin = 1000 removes the first 1000 steps of both walkers, i.e. 2000 samples.}
 
-\item{thin}{thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker.}
+\item{thin}{thinning parameter. Determines the interval in which values are recorded; like burnin, it counts the steps of each walker. A continued run starts from the last recorded row, and the thinning starts again there}
 
 \item{startValue}{matrix with two rows, the start values of the two walkers (further rows are ignored), or a function that returns such a matrix, e.g. function() bayesianSetup$prior$sampler(2) (if the function has arguments, it is called with 2 as the first argument). Default: two values sampled from the prior. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent Twalk runs, each with its own two walkers.}
 
