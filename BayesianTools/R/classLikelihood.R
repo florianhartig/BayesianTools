@@ -17,6 +17,8 @@
 createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplicates=T, 
                              sampler = NULL, parallelOptions = NULL){
   
+  if (is.character(parallel) && !(parallel %in% c("auto", "external")) || is.numeric(parallel) && !isTRUE(parallel >= 1)) stop("parallel must be TRUE, FALSE, \"auto\", \"external\" or a number of cores")
+
   # check if point-wise likelihood available
   pwLikelihood = if ("sum" %in% names(as.list(args(likelihood)))) TRUE else FALSE
   
@@ -115,6 +117,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #' likelihoodIidNormal(predicted, observed, sd = 0.5)
 #' @export
 likelihoodIidNormal <- function(predicted, observed, sd){
+  if (length(predicted) != length(observed)) stop("likelihoodIidNormal: predicted and observed must have the same length")
   notNAvalues = !is.na(observed)
   if (sd <= 0) return (-Inf)
   else return(sum(dnorm(predicted[notNAvalues], mean = observed[notNAvalues], sd = sd, log = T)))
@@ -139,6 +142,7 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' likelihoodAR1(predicted, observed, sd = 0.5, a = 0.3)
 #' @export
 likelihoodAR1 <- function(predicted, observed, sd, a){
+  if (length(predicted) != length(observed)) stop("likelihoodAR1: predicted and observed must have the same length")
   if (any(is.na(observed))) stop("AR1 likelihood cannot work with NAs included, split up the likelihood")
   if (sd <= 0) return (-Inf)
   if (abs(a) >= 1) return (-Inf)

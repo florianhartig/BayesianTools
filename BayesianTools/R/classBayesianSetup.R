@@ -8,7 +8,7 @@
 #' @param lower vector with lower prior limits; used if prior is NULL, or a function without priorSampler
 #' @param upper vector with upper prior limits; used if prior is NULL, or a function without priorSampler
 #' @param best vector with best prior values; used if prior is NULL, or a function without priorSampler
-#' @param names optional vector with parameter names; must have one entry per parameter, otherwise an error is given. Needed for a prior without sampler, bounds and best values, to know the number of parameters. If NULL, the names of a likelihood object (argument names of \code{\link{createLikelihood}}) are used, otherwise "par 1", "par 2", ...
+#' @param names optional vector with parameter names; must have one entry per parameter, otherwise an error is given. They are used in summaries and plots; the parameter vectors passed to likelihood and prior have no names, so use positions there (\code{p[1]}, not \code{p["a"]}). Needed for a prior without sampler, bounds and best values, to know the number of parameters. If NULL, the names of a likelihood object (argument names of \code{\link{createLikelihood}}) are used, otherwise "par 1", "par 2", ...
 #' @param parallel parallelization option. FALSE (default): no parallelization. TRUE or "auto": an R cluster with n-1 of the n detected cores. A number: an R cluster with this number of workers (parallel = 1 creates a cluster with one worker, i.e. no speed-up). "external": the likelihood function evaluates a matrix of parameter vectors itself. See Details.
 #' @param parallelOptions list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (parallel = TRUE, "auto" or a number of cores; see Details):
 #' * "packages": names of the R packages needed to run the likelihood function; "all" (default) loads all attached packages.
@@ -81,8 +81,10 @@ createBayesianSetup <- function(likelihood,
   
   # INPUTS CHECKS
   if(is.null(upper) && is.null(lower) && is.null(prior)) stop("Either boundaries or prior density and prior sampler must be provided.")
+  if(is.null(prior) && (is.null(lower) || is.null(upper))) stop("createBayesianSetup: without prior, both lower and upper are needed")
   # if(!is.null(lower) || !is.null(upper) || !is.null(best)) print("DEPRECATED: lower/upper/best arguments for createBayesianSetup are deprecated and will be removed in a future update. Pass those arguments in the info parameter instead or use createUnformPrior.")
   if(("prior" %in% class(prior)) && (!is.null(lower) || !is.null(upper) || !is.null(best))) warning("Prior object and boundary or best values provided to createBayesiansetup, the latter will be ignored")
+  if(inherits(prior, "bayesianOutput") && (!is.null(lower) || !is.null(upper) || !is.null(best))) warning("createBayesianSetup: lower, upper and best are ignored if prior is the output of runMCMC(); use prior = createPriorDensity(prior, lower = , upper = )")
   if(("prior" %in% class(prior)) && (!is.null(priorSampler))) warning("Prior object and priorSampler provided to createBayesiansetup, the latter will be ignored")
   
   if(is.null(parallelOptions)) parallelOptions <- list(variables = "all", packages = "all", dlls = "all")

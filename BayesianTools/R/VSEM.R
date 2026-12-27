@@ -84,6 +84,8 @@ VSEM <- function(pars =  c(KEXT = 0.5,
                           Cr = 3), 
                  PAR, C = TRUE){ 
   
+  if (length(pars) < 11) stop("VSEM needs 11 parameters (see VSEMgetDefaults()), but pars has ", length(pars))
+
   if (C == T){
     out <- vsemC(pars, PAR)
     colnames(out) = c("NEE", "Cv", "Cs", "CR")
