@@ -19,6 +19,7 @@
 #' 
 createMcmcSamplerList <- function(mcmcList){
   # mcmcList <- list(mcmcList) -> This line didn't make any sense at all. Better would be to allow the user to simply provide several inputs without a list, but I guess the list option should be maintained, as this is convenient when scripting.
+  if (length(mcmcList) == 0) stop("mcmcList must contain at least one object of class mcmcSampler")
   for (i in 1:length(mcmcList)){
     if (! ("mcmcSampler" %in% class(mcmcList[[i]])) ) stop("list objects are not of class mcmcSampler")
   }

@@ -7,11 +7,13 @@
 #' @param window part of the x-axis to show, as fractions of the calculated values: c(from, to), or only from (to the end); the default 0.2 hides the first 20 percent
 #' @param plotWAIC logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.
 #' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.
-#' @param plotDIC logical, whether to calculate and plot DIC or not, default = T 
+#' @param plotDIC logical, whether to calculate and plot DIC or not, default = T. Set to FALSE with a message if the DIC is not available (output of \code{\link{convertCoda}} without likelihood or info).
 #' @param plotTrace logical, whether to plot cumulative quantiles (\code{\link[coda]{cumuplot}}) of each parameter and chain, default = T
 #' @param graphicParameters list of graphic parameters passed to \code{\link[graphics]{matplot}}
 #' @param ... parameters to give to getSample
-#' @details The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
+#' @details All values are calculated for every end row, so the run time grows faster than the number of samples: long runs can take minutes. a larger start, plotDIC = FALSE or plotPSRF = FALSE reduce it.
+#'
+#' The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
 #' @return No return value, called for side effects.
 #' @family diagnostics
 #' @example /inst/examples/plotDiagnosticHelp.R
@@ -25,7 +27,7 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(inherits(out, c("smcSampler", "smcSamplerList"))) stop("plotDiagnostic() diagnoses MCMC chains and cannot be applied to SMC output.")
   
   # WAIC needs a point-wise likelihood
-  calcWAIC <- plotWAIC && getSetup(out)$pwLikelihood
+  calcWAIC <- plotWAIC && isTRUE(getSetup(out)$pwLikelihood)
   if (plotWAIC && !calcWAIC) message("plotDiagnostic: WAIC needs a likelihood that can return point-wise values, plotWAIC is set to FALSE.")
   
   # rows of each chain and their iteration labels, for the x-axes (fixes #330)
@@ -39,8 +41,12 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   
   # DIC and WAIC for each sampler of an mcmcSamplerList (rows = end rows, columns = samplers, #297)
   samplers <- if (inherits(out, "mcmcSamplerList")) out else list(out)
-  if(plotDIC) DICResult <- matrix(sapply(samplers, function(s) sapply(rows, function(e) DIC(s, start = start, end = e, ...)$DIC)), ncol = length(samplers))
-  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) WAIC(s, start = start, end = e, numSamples = numSamples, ...)$WAIC1)), ncol = length(samplers))
+  if (plotDIC && is.na(suppressWarnings(DIC(out, start = start, ...))$DIC)) {
+    message("plotDiagnostic: the DIC is not available for this object, plotDIC is set to FALSE.")
+    plotDIC <- FALSE
+  }
+  if(plotDIC) DICResult <- matrix(sapply(samplers, function(s) sapply(rows, function(e) suppressWarnings(DIC(s, start = start, end = e, ...))$DIC)), ncol = length(samplers))
+  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) (function(..., whichParameters) WAIC(s, start = start, end = e, numSamples = numSamples, ...))(...)$WAIC1)), ncol = length(samplers))
   
   # fixes #297 (PSRF needs at least two chains)
   if (plotPSRF && length(chains$chains) < 2) {

@@ -22,7 +22,7 @@ Calculates a distance between two samples, for example between the output of a s
 \details{
 The following distances are implemented:
 
-"KL": symmetric Kullback-Leibler distance, estimated with k-nearest neighbours by \code{FNN::KL.dist} (requires the package FNN). The value is the mean of the estimates for k = 1, ..., 10 neighbours.
+"KL": symmetric Kullback-Leibler distance, estimated with k-nearest neighbours by \code{FNN::KL.dist} (requires the package FNN). The value is the mean of the estimates for k = 1, ..., 10 neighbours. It is infinite (with a warning) if rows are repeated, as in MCMC output with rejected steps; remove them with unique(). For finite samples, large distances are underestimated.
 
 "BH": Bhattacharyya distance between multivariate normal approximations of both samples (the formula follows the function bhattacharyya.dist in the package fpc). "BHs" returns its two components separately: the part due to the difference of the means and the part due to the difference of the covariances.
 

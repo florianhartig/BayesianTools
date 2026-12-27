@@ -17,6 +17,9 @@ A list with DIC (deviance information criterion), IC (Bayesian predictive inform
 \description{
 Calculates the deviance information criterion (DIC; Spiegelhalter et al., 2002) and the effective number of parameters from MCMC or SMC output, to compare models by their expected predictive accuracy.
 }
+\details{
+The DIC compares the mean deviance with the deviance at the posterior mean. If the posterior mean is not a typical value of the posterior, e.g. because only a combination of parameters is identified or the posterior has several modes, pD can be negative and the DIC far too low; a warning is given if pD is negative. Use \code{\link{WAIC}} or \code{\link{marginalLikelihood}} in this case.
+}
 \section{Model comparison methods}{
 
 The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and "Chib" and "Bridge" need a normalised prior density (see the details of \code{\link[=marginalLikelihood]{marginalLikelihood()}}). DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:\tabular{llll}{

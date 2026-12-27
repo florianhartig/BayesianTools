@@ -9,7 +9,7 @@
 #' @param sampler an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup
 #' @param numSamples number of samples: for "Chib", posterior draws and proposals; for "Prior", prior draws; for "Bridge", posterior samples passed to bridge sampling; not used by "HM"
 #' @param method method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See section "Model comparison methods"
-#' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @param ... further arguments passed to \code{\link{getSample}}, except whichParameters, because the posterior density needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @details The marginal likelihood is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}
 #' 
 #' Given that MLs are calculated for each model, you can get posterior weights (for model selection and/or model averaging) on the model by 
@@ -57,6 +57,7 @@
 #' @export
 marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...){
   
+  if (!is.null(getWhichParameters(...))) stop("marginalLikelihood() needs all parameters, because it evaluates the posterior density; whichParameters cannot be used")
 
   if ((class(sampler)[1] %in% c("mcmcSamplerList", "smcSamplerList"))) {
     setup <- sampler[[1]]$setup

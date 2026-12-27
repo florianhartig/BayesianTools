@@ -157,6 +157,8 @@ sampleEquallySpaced <- function(x, numSamples) {
 correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
   if (identical(thin, "auto")){
     thin = max(floor(nAuto / 5000), 1)
+  } else if (is.character(thin)) {
+    stop("thin must be \"auto\" or a number")
   } else if (is.null(thin) || thin == F || thin < 1 || is.nan(thin)) {
     thin = 1
   } else {

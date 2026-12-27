@@ -13,7 +13,7 @@ marginalLikelihood(sampler, numSamples = 1000, method = "Chib", ...)
 
 \item{method}{method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See section "Model comparison methods"}
 
-\item{...}{further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
+\item{...}{further arguments passed to \code{\link{getSample}}, except whichParameters, because the posterior density needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
 A list with ln.ML (log marginal likelihood) and method; for "Chib" also ln.lik.star, ln.pi.star and ln.pi.hat

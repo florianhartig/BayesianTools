@@ -11,7 +11,7 @@ WAIC(bayesianOutput, numSamples = 1000, ...)
 
 \item{numSamples}{number of parameter vectors drawn (with replacement) from the sample to calculate the WAIC}
 
-\item{...}{optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
+\item{...}{optional values passed on to \code{\link{getSample}}, except whichParameters, because the likelihood needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
 A list with WAIC1, WAIC2, lppd, pWAIC1 and pWAIC2.

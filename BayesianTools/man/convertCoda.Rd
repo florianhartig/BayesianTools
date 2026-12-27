@@ -22,7 +22,7 @@ an object of class mcmcSampler (superclass bayesianOutput)
 Converts an MCMC sample stored as a coda mcmc or mcmc.list object, e.g. from another MCMC software, into an mcmcSampler object, so that the plots, summaries and diagnostics of this package can be used on it.
 }
 \details{
-The parameter likelihood is optional for most functions but needed e.g. for \code{\link{DIC}}, which also needs the log likelihood column of info; without info, DIC returns NA.
+The parameter likelihood is optional for most functions but needed e.g. for \code{\link{DIC}}, which also needs the log likelihood column of info; without likelihood or info, DIC returns NA.
 The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
 Also, info is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
 }

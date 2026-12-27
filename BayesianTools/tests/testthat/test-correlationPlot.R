@@ -49,3 +49,16 @@ testthat::test_that("correlationPlot(scaleToPrior = TRUE) spans the prior range 
   testthat::expect_equal(unname(r[, 3]), range(getSample(out_1, start = 1000, parametersOnly = FALSE)[, "Lposterior"]))
   testthat::expect_message(correlationPlot(getSample(out_1), scaleToPrior = TRUE), "finite prior bounds")
 })
+
+test_that("correlationPlot(density = 'corellipseCor') draws the ellipses inside the panels", {
+  set.seed(1)
+  d <- cbind(a = runif(500), b = rnorm(500, 100, 5))
+  inside <- NULL
+  pdf(NULL); on.exit(dev.off())
+  local_mocked_bindings(polygon = function(x, ...) {
+    usr <- par("usr")
+    inside <<- c(inside, all(x[, 1] > usr[1] & x[, 1] < usr[2] & x[, 2] > usr[3] & x[, 2] < usr[4]), all.equal(colMeans(x), c(mean(d[, 1]), mean(d[, 2])), tolerance = 0.02, check.attributes = FALSE))
+  })
+  correlationPlot(d, density = "corellipseCor")
+  expect_identical(inside, c(TRUE, TRUE))
+})

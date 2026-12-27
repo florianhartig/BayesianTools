@@ -127,3 +127,56 @@ test_that("continuing a list of chains keeps the setup of each chain", {
   l2 <- runMCMC(l, settings = list(iterations = 300, message = FALSE))
   expect_identical(l2[[2]]$setup$likelihood, b2$likelihood)
 })
+
+test_that("DE warns if there are too few internal chains", {
+  run <- function(d, N, ...) runMCMC(createBayesianSetup(ll2, lower = rep(-5, d), upper = rep(5, d)), "DE", list(startValue = N, iterations = 60, message = FALSE, ...))
+  expect_warning(run(2, 3), "too few for 2 parameters.*\\(4\\)")
+  expect_warning(run(5, 6), "too few for 5 parameters")
+  expect_warning(run(2, 4), NA)
+  expect_warning(run(1, 3), NA)
+  # parameters fixed by lower == upper do not count
+  bs <- createBayesianSetup(ll2, createPrior(lower = c(-5, -5, 1), upper = c(5, 5, 1)))
+  expect_warning(runMCMC(bs, "DE", list(startValue = 4, iterations = 60, message = FALSE)), NA)
+})
+
+test_that("VSEM needs 11 parameters", {
+  pars <- VSEMgetDefaults()$best
+  expect_error(VSEM(pars[1:8], 1:3), "needs 11 parameters")
+  expect_error(VSEM(pars[1:8], 1:3, C = FALSE), "needs 11 parameters")
+  expect_error(vsemC(pars[1:8], 1:3), "needs 11 parameters")
+  expect_equal(VSEM(c(pars, 1), 1:3), VSEM(pars, 1:3))
+})
+
+test_that("priors, setups and likelihoods: clear errors and warnings for wrong input", {
+  expect_error(createBetaPrior(2, 2, 0, Inf), "finite lower and upper")
+  expect_error(createPrior(function(x) dnorm(x, log = TRUE), lower = c(-1, -1), upper = c(1, 1))$density(c(0, 0)), "must return a single number")
+  expect_warning(createPrior(function(x) stop("ups"), lower = -1, upper = 1)$density(0), "set to -Inf: ups")
+  expect_error(createBayesianSetup(ll2, lower = 0), "both lower and upper are needed")
+  for (p in list("extern", "Auto", 0)) expect_error(createBayesianSetup(ll2, lower = 0, upper = 1, parallel = p), "parallel must be")
+  set.seed(1)
+  out <- runMCMC(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5)), settings = list(iterations = 300, message = FALSE))
+  expect_warning(suppressMessages(createBayesianSetup(ll2, prior = out, lower = c(0, 0), upper = c(5, 5))), "are ignored if prior is the output")
+  expect_error(likelihoodIidNormal(1:21, 1:20, 1), "same length")
+  expect_error(likelihoodAR1(1:21, 1:20, 1, 0.5), "same length")
+})
+
+test_that("functions that need all parameters or other input give a clear error", {
+  ll <- function(p, sum = TRUE) { l <- dnorm(1:5, p[1], exp(p[2]), log = TRUE); if (sum) sum(l) else l }
+  bs <- createBayesianSetup(ll, lower = c(-5, -2), upper = c(10, 2))
+  set.seed(1)
+  out <- runMCMC(bs, settings = list(iterations = 900, message = FALSE))
+  expect_error(WAIC(out, whichParameters = 1), "needs all parameters")
+  expect_error(WAIC(out, which = 1), "needs all parameters")
+  expect_error(marginalLikelihood(out, whichParameters = 1), "needs all parameters")
+  expect_equal(DIC(out, whichParameters = 1), DIC(out))
+  pdf(NULL); on.exit(dev.off())
+  expect_error(suppressMessages(plotDiagnostic(out, start = 250, plotWAIC = TRUE, whichParameters = 1)), NA)
+  expect_error(mergeChains(out), "needs a list")
+  expect_error(getSampleDistance(out, out), "needs matrices")
+  expect_error(getSampleDistance(matrix(0, 3, 3), matrix(0, 3, 2)), "same number of columns")
+  expect_error(createMcmcSamplerList(list()), "at least one")
+  expect_error(getSample(out, thin = "x"), "thin must be")
+  expect_error(getCredibleIntervals(1:3), "must be a matrix")
+  expect_error(getPredictiveDistribution(out, identity), "must be a matrix")
+  expect_error(marginalPlot(out, xrange = 1:3), "xrange must be a vector")
+})

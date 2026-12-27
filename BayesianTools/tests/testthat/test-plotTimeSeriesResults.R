@@ -76,3 +76,17 @@ testthat::test_that("plotTimeSeriesResults without error warns only if plotResid
   testthat::expect_warning(plotTimeSeriesResults(sampler = out, model = createPredictions, observed = referenceData[,1], plotResiduals = TRUE),
                            "without an error function")
 })
+
+test_that("plotTimeSeriesResults() accepts missing observations and ylim", {
+  skip_if_not_installed("DHARMa")
+  set.seed(1)
+  x <- 1:30; y <- 2 * x + rnorm(30); y[c(3, 9)] <- NA
+  parMatrix <- matrix(rnorm(300, 2, 0.02))
+  model <- function(par) par[1] * x
+  error <- function(mean, par) rnorm(length(mean), mean, 1)
+  pdf(NULL); on.exit(dev.off())
+  expect_error(suppressMessages(plotTimeSeriesResults(parMatrix, model, y, error)), NA)
+  plotTimeSeriesResults(parMatrix, model, y, ylim = c(-500, 500))
+  plotTimeSeries(y, ylim = c(-500, 500))
+  expect_equal(par("usr")[3:4], c(-540, 540))
+})
