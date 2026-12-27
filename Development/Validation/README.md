@@ -23,6 +23,10 @@ Rscript samplers-analysis.R
 
 All 28 configurations (83 configuration x target combinations, 830 runs, 577 tests; `Rscript samplers-validation.R 12 10 1 "."`): no run failed, no test with p < 1e-4. Every configuration that was biased or crashed in the November run below is now correct (fixes: #288 in 32a06a3 and 8eb7c42, #274 and #290 in 0985006, #291 in c3e64d0, SMC in 1f27462). Three results were "check" (1e-4 < p < 0.01; about 6 expected by chance): DEzs bimodal x1.sd (same value as in November: code and seeds unchanged), Metropolis (optimize = FALSE) conjugate x1.F10, DREAMzs normal1 x1.F90. With 30 further replicates (`samplers-validation.R 12 40 1 "^(DEzs|Metropolis_noOpt|DREAMzs)$"`, output moved to `output/followup/`, which `samplers-analysis.R` does not read) their p-values over replicates 11-40 are 0.97, 0.36 and 0.97. `samplers-summary.csv` holds this run.
 
+## Parameters fixed by lower == upper (27 Dec 2026, R 4.6.2)
+
+Configurations `_fixed` (DEzs, also with parallel = "external", DREAMzs, DREAM, Twalk, AM, DRAM) on a 2-d normal with three further, fixed parameters: 70 runs, 35 tests, all p > 0.03 (`Rscript samplers-validation.R 2 10 1 "_fixed"`, 16 min). In 0.2.0, DEzs, DREAMzs and Twalk were too wide with fixed parameters, and AM and DRAM stopped moving after the first adaptation (see NEWS for 0.2.1).
+
 ## Earlier result (master ffa631c, 30 Nov 2026, R 4.6.2)
 
 Bias of x1.sd unless stated, standard error in brackets.
