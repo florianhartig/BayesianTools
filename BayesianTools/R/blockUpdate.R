@@ -61,6 +61,7 @@ getBlock <- function(blockSettings){
   pSel = c(pSel, rep(0,nGroups - length(pSel)))
   groupsToSample = sample.int(nGroups, 1, prob = pSel)
   
+  if(length(pGroup) < nGroups) stop("blockUpdate: pGroup needs one value per group")
   if(groupsToSample > sum(pGroup[1:nGroups] > 0)) stop("blockUpdate: pSel selects more groups at once than there are groups with pGroup > 0; give pSel, e.g. pSel = 1")
   selectedGroups = groupIds[sample.int(nGroups,groupsToSample, prob = pGroup[1:nGroups])]
   GroupMember  <- which(is.element(groups,selectedGroups))

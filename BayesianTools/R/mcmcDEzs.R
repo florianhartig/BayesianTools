@@ -269,6 +269,7 @@ DEzs <- function(bayesianSetup,
             x_prop[i,] = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])  +  eps.add*rnorm(Npar,0,1)
           }
           x_prop[i,] <- roundDiscrete(x_prop[i,], X[i,], which(disc))
+          x_prop[i,fixed] <- X[i,fixed] # lower == upper, moved by the noise
         }
       }
       # end proposal creation
@@ -329,6 +330,7 @@ DEzs <- function(bayesianSetup,
               x_prop = X[i,] + gamma_par * (Z[rr[1],]-Z[rr[2],])  +  eps.add*rnorm(Npar,0,1)
             }
           x_prop <- roundDiscrete(x_prop, X[i,], which(disc))
+          x_prop[fixed] <- X[i,fixed] # lower == upper, moved by the noise
           r_extra = 0
           
         }

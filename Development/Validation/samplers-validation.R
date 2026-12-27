@@ -71,7 +71,8 @@ cases <- list(
   DREAM_fixed     = list("DREAM", list(), "normal2fixed3", 1.5e5),
   Twalk_fixed     = list("Twalk", list(), "normal2fixed3", 2e5),
   AM_fixed        = list("AM", list(), "normal2fixed3", 1e5),
-  DRAM_fixed      = list("DRAM", list(), "normal2fixed3", 1e5)
+  DRAM_fixed      = list("DRAM", list(), "normal2fixed3", 1e5),
+  DE_eps_fixed    = list("DE", list(eps = 0.01), "normal2fixed3", 1.5e5)
 )
 allTargets <- c(allT, "iid6", "conjugate2", "discrete4", "normal2fixed3")
 

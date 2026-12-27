@@ -140,7 +140,8 @@ DREAMzs <- function(bayesianSetup,
   Npar <- ncol(X)
   
   disc <- getDiscrete(settings$discrete, Npar, setup$names, rbind(X, Z))
-  Npar12 <- max(sum(!disc & !isFixed(setup)) - 1, 0)/2  # factor for Metropolis ratio DE Snooker update (snooker moves only the continuous parameters, #339, that are not fixed by lower == upper)
+  fixed <- isFixed(setup)
+  Npar12 <- max(sum(!disc & !fixed) - 1, 0)/2  # factor for Metropolis ratio DE Snooker update (snooker moves only the continuous parameters, #339, that are not fixed by lower == upper)
   
   parallel <- settings$parallel
   if(!is.null(parallel)){
@@ -268,6 +269,7 @@ DREAMzs <- function(bayesianSetup,
           x_prop[i,indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(colSums(Z[selectedChains1,indX,drop=FALSE])- 
                                                      colSums(Z[selectedChains2,indX,drop=FALSE])) + eps*rnorm(length(indX),0,1)
           x_prop[i,] <- roundDiscrete(x_prop[i,], X[i,], indX[disc[indX]])
+          x_prop[i,fixed] <- X[i,fixed] # lower == upper, moved by the noise
           r_extra[i] <- 0
           
         }else{ # Make proposal using snooker update
@@ -342,6 +344,7 @@ DREAMzs <- function(bayesianSetup,
         x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(colSums(Z[selectedChains1,indX,drop=FALSE])- 
                                                    colSums(Z[selectedChains2,indX,drop=FALSE])) + eps*rnorm(length(indX),0,1)
         x_prop <- roundDiscrete(x_prop, X[i,], indX[disc[indX]])
+        x_prop[fixed] <- X[i,fixed] # lower == upper, moved by the noise
         r_extra <- 0
         
       }else{ # Make proposal using snooker update

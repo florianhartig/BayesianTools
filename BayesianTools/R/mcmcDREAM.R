@@ -122,6 +122,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   Npar <- ncol(X)
   Npop <- nrow(X)
   disc <- getDiscrete(settings$discrete, Npar, setup$names, X)
+  fixed <- isFixed(setup)
   
   # Check for consistency of DEpairs
   checkPositiveWhole(settings, c("DEpairs", "nCR", "updateInterval"))
@@ -216,6 +217,7 @@ DREAM <- function(bayesianSetup,   settings = list(
       # Replace with new proposal for indX
       x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(colSums(X[rr[1:DEpairs],indX,drop=FALSE]) - colSums(X[rr[-(1:DEpairs)],indX,drop=FALSE])) + eps*rnorm(length(indX),0,1)
       x_prop <- roundDiscrete(x_prop, X[i,], indX[disc[indX]])
+      x_prop[fixed] <- X[i,fixed] # lower == upper, moved by the noise
       
       
       

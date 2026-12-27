@@ -88,6 +88,19 @@ test_that("parameters fixed by lower == upper do not change the posterior of the
   }
 })
 
+test_that("fixed parameters are not moved by the noise of the DE and DREAM samplers", {
+  skip_on_cran()
+  bs <- createBayesianSetup(function(x) sum(dnorm(x[c(1, 3)], log = TRUE)), prior = createPrior(lower = c(-10, 1, -10), upper = c(10, 1, 10)))
+  for (s in c("DE", "DEzs", "DREAM", "DREAMzs")) for (parallel in if (s %in% c("DEzs", "DREAMzs")) c(FALSE, TRUE) else FALSE) {
+    set.seed(1)
+    noise <- if (s == "DEzs") list(eps.add = 0.01) else list(eps = 0.01)
+    bsRun <- if (!parallel) bs else createBayesianSetup(function(m) rowSums(dnorm(m[, c(1, 3), drop = FALSE], log = TRUE)), prior = bs$prior, parallel = "external")
+    x <- getSample(runMCMC(bsRun, s, c(list(iterations = 10000, message = FALSE), noise)))
+    expect_equal(sd(x[, 1]), 1, tolerance = 0.12, info = s)
+    expect_gt(length(unique(x[, 1])), 1000) # before: about 500 or fewer
+  }
+})
+
 test_that("DR: proposal covariance that correlates a fixed with a free parameter", {
   skip_on_cran()
   bs <- createBayesianSetup(function(x) dnorm(x[1], log = TRUE), prior = createPrior(lower = c(-10, 1), upper = c(10, 1)))

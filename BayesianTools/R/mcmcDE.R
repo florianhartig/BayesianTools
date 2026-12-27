@@ -125,7 +125,8 @@ DE <- function(bayesianSetup,
  if (!is.matrix(X)) stop("wrong starting values")
  if (nrow(X) < 3) stop("DE needs at least 3 internal chains, but startValue gives ", nrow(X),
                        "; use a start population of at least 3 and at least the number of parameters + 2")
- nFree <- sum(!isFixed(setup))
+ fixed <- isFixed(setup)
+ nFree <- sum(!fixed)
  if (!restart && nrow(X) < nFree + 2 && identical(settings$blockUpdate[[1]], "none") && !isTRUE(settings$currentChain > 1)) warning("DE: ", nrow(X), " internal chains are too few for ", nFree, " parameters (without fixed ones), the samples can be far from the posterior; use at least the number of these parameters + 2 (", nFree + 2, "), better 3 times the number of parameters (setting startValue)", call. = FALSE)
 
   FUN = setup$posterior$density
@@ -220,6 +221,7 @@ DE <- function(bayesianSetup,
       rr <- sample(iseq[-i], 2, replace = FALSE)
       x_prop <- X[i,] + F_cur * (X[rr[1],]-X[rr[2],]) + eps * rnorm(Npar,0,1)
       x_prop <- roundDiscrete(x_prop, X[i,], which(disc))
+      x_prop[fixed] <- X[i,fixed] # lower == upper, moved by the noise
       
       if(BlockStart){
         # Get the current group and update the proposal accordingly

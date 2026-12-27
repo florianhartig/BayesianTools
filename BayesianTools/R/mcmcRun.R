@@ -162,11 +162,16 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     setup <- getSetup(previousMcmcSampler)
   }
   
+  if(!restart && sampler != "SMC" && is.data.frame(settings$startValue)){
+    if(sampler %in% c("Metropolis", "AM", "DR", "DRAM") && nrow(settings$startValue) == 1) settings$startValue <- unlist(settings$startValue, use.names = FALSE)
+    else stop("startValue must not be a data.frame; use as.matrix() for a matrix with one row per internal chain", call. = FALSE)
+  }
+
   ########### Recursive call for multiple chains or restarting a sampler list
   if(settings$nrChains > 1 ||
      (restart && inherits(bayesianSetup, "mcmcSamplerList"))){
 
-    if(!restart && is.list(settings$startValue) && !is.data.frame(settings$startValue) && length(settings$startValue) < settings$nrChains) stop("startValue is a list with ", length(settings$startValue), " element(s), but nrChains is ", settings$nrChains, "; give one element per chain")
+    if(!restart && is.list(settings$startValue) && length(settings$startValue) < settings$nrChains) stop("startValue is a list with ", length(settings$startValue), " element(s), but nrChains is ", settings$nrChains, "; give one element per chain")
 
     # Initialize output list
     out <- if(isCheckpointed(environment())) as.list(checkpointRun$chains) else list() # chains that were finished before a resumed run was interrupted (#284)
@@ -208,12 +213,13 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
       population <- !(sampler %in% c("Metropolis", "AM", "DR", "DRAM"))
       for(s in c("startValue", if(sampler %in% c("DEzs", "DREAMzs")) "Z")){
         value <- settings[[s]]
-        if(is.data.frame(value)) stop(s, " must be a ", if(population) "matrix" else "vector", ", not a data.frame", if(population) "; use as.matrix()", call. = FALSE)
+        if(is.data.frame(value)) stop(s, " must not be a data.frame; use as.matrix()", call. = FALSE)
         if(anyNA(value)) stop(s, " must not contain NA", call. = FALSE)
         if(population && is.numeric(value) && !is.matrix(value) && (length(value) != 1 || sampler == "Twalk")) stop(s, " must be a matrix with one parameter vector per row", if(sampler == "Twalk") " (two rows)" else " or a single number of rows drawn from the prior", ", but is a vector of length ", length(value), call. = FALSE)
       }
       X <- settings$startValue
-      if(is.matrix(X) && nrow(X) > 1 && (sampler == "Twalk" || sampler %in% c("DE", "DREAM") && isTRUE(settings$eps == 0)) && nrow(unique(X)) == 1) warning("all rows of startValue are identical, so ", sampler, " cannot move away from this point; give different start values", call. = FALSE)
+      if(is.matrix(X) && nrow(X) > 1 && (sampler == "Twalk" || sampler %in% c("DE", "DREAM") && isTRUE(settings$eps == 0)) && nrow(unique(X)) == 1 &&
+         !(sampler != "Twalk" && all(getDiscrete(settings$discrete, setup$numPars, setup$names, X) | isFixed(setup)))) warning("all rows of startValue are identical, so ", sampler, " cannot move away from this point; give different start values", call. = FALSE)
     }
 
     # check start values 
