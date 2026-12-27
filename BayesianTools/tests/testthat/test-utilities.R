@@ -121,3 +121,19 @@ test_that("plotSensitivity() works if the posterior is -Inf at some values", {
   pdf(NULL); on.exit(dev.off())
   expect_true(any(plotSensitivity(bs)[[2]]$resp == -Inf))
 })
+
+test_that("output functions work with a parameter fixed by lower == upper", {
+  bs <- createBayesianSetup(function(x) dnorm(x[1], log = TRUE) + dnorm(x[2], x[1], log = TRUE), prior = createPrior(lower = c(-10, -10, 1), upper = c(10, 10, 1)))
+  set.seed(1)
+  out <- runMCMC(bs, "DEzs", list(iterations = 6000, nrChains = 2, message = FALSE))
+  for (m in c("Chib", "Bridge")) expect_equal(marginalLikelihood(out, method = m)$ln.ML, log(1 / 400), tolerance = 0.2, scale = 1) # Chib: Inf, Bridge: error before
+  psrf <- gelmanDiagnostics(out)$psrf[, 1]
+  expect_true(all(psrf[1:2] < 1.2)) # all NA before
+  expect_false(is.finite(psrf[3]))
+})
+
+test_that("DIC() of a single row uses the parameter vector", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 3), upper = rep(10, 3))
+  out <- runMCMC(bs, "Metropolis", list(iterations = 100, message = FALSE))
+  expect_equal(DIC(out, start = 101)$Dhat, -2 * bs$likelihood$density(getSample(out, start = 101)[1, ]))
+})

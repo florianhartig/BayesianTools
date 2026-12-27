@@ -49,6 +49,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       return(-Inf)
     }
         )
+    if (length(out) == 0) multiValueError("nothing (NULL or a vector of length 0)")
     if (length(out) > 1 && !isFALSE(list(...)$sum)) multiValueError(paste(length(out), "values"))
     return(out)
   }

@@ -60,6 +60,7 @@ getBlock <- function(blockSettings){
   pSel = c(pSel, rep(0,nGroups - length(pSel)))
   groupsToSample = sample.int(nGroups, 1, prob = pSel)
   
+  groupsToSample = min(groupsToSample, sum(pGroup[1:nGroups] > 0)) # groups with pGroup = 0 are never selected
   selectedGroups = groupIds[sample.int(nGroups,groupsToSample, prob = pGroup[1:nGroups])]
   GroupMember  <- which(is.element(groups,selectedGroups))
   return(GroupMember)

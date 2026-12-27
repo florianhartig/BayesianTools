@@ -180,3 +180,31 @@ test_that("functions that need all parameters or other input give a clear error"
   expect_error(getPredictiveDistribution(out, identity), "must be a matrix")
   expect_error(marginalPlot(out, xrange = 1:3), "xrange must be a vector")
 })
+
+test_that("likelihood without a return value, no feasible row, start value outside the support", {
+  q <- list(iterations = 300, message = FALSE)
+  bs <- createBayesianSetup(function(x) if (x[1] > 0.5) 0, lower = c(0, 0), upper = c(1, 1))
+  for (s in c("Metropolis", "DEzs")) expect_error(suppressWarnings(runMCMC(bs, s, c(q, optimize = FALSE))), "but returned nothing")
+  # "external", one parameter: the likelihood was called with a matrix of 0 rows
+  rows <- NULL
+  bs <- createBayesianSetup(function(m) { rows <<- c(rows, nrow(m)); -m[, 1]^2 }, lower = 0, upper = 5, parallel = "external")
+  expect_equal(bs$posterior$density(matrix(c(6, 7))), c(-Inf, -Inf))
+  expect_null(rows)
+  # one parameter: the optimizer ignored the start value and stopped in a region with zero density
+  bs <- createBayesianSetup(function(x) if (x > 5) -Inf else dnorm(x, 2, log = TRUE), lower = 0, upper = 100)
+  expect_lt(max(getSample(runMCMC(bs, "Metropolis", c(q, startValue = 1.5)))), 5)
+  # internal chains that stay at their start value with zero density
+  ll <- function(x) if (x[1] > 0) -Inf else sum(dnorm(x, log = TRUE))
+  bs <- createBayesianSetup(ll, lower = c(-1, -1), upper = c(1e4, 1))
+  X <- cbind(c(-0.5, -0.4, -0.3, -0.2, 5000), c(0, 0.1, 0.2, 0.3, 0.4))
+  expect_warning(runMCMC(bs, "DE", c(q, startValue = list(X))), "1 of 5 internal chains ended")
+})
+
+test_that("continuing a run with settings that do not apply gives clear messages", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  out <- runMCMC(bs, "Metropolis", list(iterations = 200, message = FALSE))
+  expect_error(runMCMC(out, settings = list(nrChains = 3)), "nrChains = 1")
+  expect_error(runMCMC(out, settings = list(DRlevels = 2)), "proposalScaling")
+  expect_message(runMCMC(out, settings = list(iterations = 100, startValue = c(1, 1), message = TRUE)), "startValue are ignored")
+  expect_silent(runMCMC(out, settings = list(iterations = 100)))
+})

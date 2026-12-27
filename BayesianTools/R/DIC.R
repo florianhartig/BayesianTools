@@ -60,12 +60,12 @@ DIC <- function(sampler, ...){
   
   setup <- getSetup(sampler)
   
-  x = draw[,1:setup$numPars]
+  x = draw[,1:setup$numPars, drop = FALSE]
   lik = draw[,setup$numPars+2]
   lik.fun = setup$likelihood$density
   
   D.bar <- -2*mean(lik)
-  if(is.vector(x)) theta.bar = mean(x) else theta.bar <- apply(x,2,mean)
+  theta.bar <- apply(x,2,mean)
   D.hat <- if(is.null(lik.fun)) NA else -2*lik.fun(theta.bar) # convertCoda() without likelihood
   pD <- D.bar - D.hat
   if(isTRUE(pD < 0)) warning("DIC: the effective number of parameters pD is negative (", signif(pD, 3), "), so the DIC is not reliable: the posterior mean lies outside the bulk of the posterior, or the sample is too small; see ?DIC", call. = FALSE)

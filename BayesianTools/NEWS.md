@@ -41,6 +41,8 @@ Bugfixes
 - createPriorDensity(): eps was added to the variances as an absolute value, so the prior was too wide for parameters with a very small standard deviation (below about 1e-4). It is now relative to the variance of each parameter (#88).
 - VSEM() with fewer than 11 parameters returned meaningless values or NA, because parameters behind the end of the vector were read; now an error.
 - WAIC(whichParameters) and marginalLikelihood(whichParameters) evaluated the likelihood with only a part of the parameters, which gave wrong values or unclear errors; now an error, because both need all parameters.
+- marginalLikelihood() with a parameter fixed by lower == upper returned Inf (Chib) or stopped (Bridge); fixed parameters are now left out.
+- Metropolis, AM, DR and DRAM sampled regions where the likelihood returned nothing (e.g. a forgotten return value) as if it were high; now an error, as for the other samplers.
 - getVolume(prior = TRUE, whichParameters): the prior volume was calculated for all parameters instead of the selected ones.
 - summary() showed a wrong rejection rate if a thinned run was continued without thinning; it is now not reported in this case, as for other thinned runs.
 - correlationPlot(): the ellipse of the default panels did not have the scale and position of the sample.
@@ -80,7 +82,7 @@ New features
 Input checks (#329)
 
 - createBetaPrior(), createUniformPrior() and createTruncatedNormalPrior() give an error for invalid parameters (shape parameters not positive, sd not positive, lower not smaller than upper) instead of returning a prior that failed later. This includes createBayesianSetup(lower, upper) with lower == upper for a parameter, where the prior density was NaN everywhere; createPrior() still accepts lower == upper.
-- New warnings or clearer errors: DE with fewer internal chains than free parameters + 2, where the posterior can be too wide; Metropolis, AM, DR, DRAM and Twalk with parameters that look discrete; chains of unequal length in an mcmcSamplerList; DIC() with a negative number of effective parameters; and various smaller checks of priors, likelihoods and plots, with corrected help texts.
+- New warnings or clearer errors: DE with fewer internal chains than free parameters + 2, where the posterior can be too wide; Metropolis, AM, DR, DRAM and Twalk with parameters that look discrete; DE and DREAM with internal chains that never left a start value with zero posterior density; continued runs with settings that cannot be changed (nrChains, startValue, proposalGenerator); chains of unequal length in an mcmcSamplerList; DIC() with a negative number of effective parameters; and various smaller checks of priors, likelihoods and plots, with corrected help texts.
 - runMCMC(): nrChains that is not a positive whole number gives an error; nrChains = 0 ran one chain.
 - runMCMC(): start values given in settings that lie outside the prior give an error instead of a warning; Metropolis then printed an error from Matrix::nearPD and returned a chain stuck at the start value.
 - runMCMC() with the MCMC samplers (not SMC): a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere) ends with an error instead of returning a chain of -Inf.

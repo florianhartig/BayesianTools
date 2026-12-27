@@ -112,6 +112,9 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     # Set settings$sampler (only needed if new settings are supplied)
     settings$sampler <- sampler
     
+    ignored <- Filter(function(s) !is.null(settings[[s]]) && !identical(settings[[s]], previousSettings[[s]]), c("startValue", "proposalGenerator"))
+    if(length(ignored) && is.null(progressChain$chain) && !isFALSE(settings$message)) message("runMCMC: a continued run starts from the last state of the previous run; the new setting(s) ", paste(ignored, collapse = ", "), " are ignored")
+
     # overwrite new settings; NULL keeps the previous value instead of deleting the entry (#302)
     for(name in names(settings)) if(!is.null(settings[[name]])) previousSettings[[name]] <- settings[[name]]
     
@@ -147,6 +150,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
   
   #### Assertions
   if(!is.numeric(settings$nrChains) || length(settings$nrChains) != 1 || !isTRUE(settings$nrChains >= 1 && settings$nrChains %% 1 == 0)) stop("nrChains must be a positive whole number, but is ", paste(settings$nrChains, collapse = ", "))
+  if(restart && settings$nrChains > 1 && inherits(previousMcmcSampler, "mcmcSampler")) stop("a run of a single chain can only be continued with nrChains = 1; start a new run for more chains")
   if(!restart && setup$numPars == 1) if(!getPossibleSamplerTypes()$univariatePossible[which(getPossibleSamplerTypes()$BTname == settings$sampler)]) stop("This sampler can not be applied to a univariate distribution")
 
   if(restart == T) if(!getPossibleSamplerTypes()$restartable[which(getPossibleSamplerTypes()$BTname == settings$sampler)]) stop("This sampler can not be restarted")
@@ -585,6 +589,7 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
         method = if (all(is.finite(c(lower, upper)))) "Brent" else "L-BFGS-B" # Brent needs finite bounds (#349)
         optresul <- optim(par=settings$startValue,fn=target, method=method, hessian=F, control=list("fnscale"=-1, "maxit" = 10000), lower = lower, upper = upper)
       }
+      if(optresul$value == -1e20) optresul$par = settings$startValue # Brent ignores the start value and can end in a region with zero density
       settings$startValue = optresul$par
       outside = FALSE
       hessian = numDeriv::hessian(function(x) {out <- target(x); if (out == -1e20) outside <<- TRUE; out}, optresul$par)

@@ -177,6 +177,10 @@ correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
 checkFinitePosterior <- function(chain){
   lp <- if (is.matrix(chain)) chain[, "LP"] else unlist(lapply(chain, function(x) x[, "LP"]))
   if(length(lp) > 0 && !any(is.finite(lp))) stop("The posterior density was not finite for any recorded sample. Check that the likelihood returns finite values for parameters inside the prior, or choose other start values.", call. = FALSE)
+  if (is.list(chain)) {
+    stuck <- sum(vapply(chain, function(x) isTRUE(x[nrow(x), "LP"] == -Inf), TRUE))
+    if (stuck > 0) warning(stuck, " of ", length(chain), " internal chains ended at a point with zero posterior density (log posterior -Inf), usually their start value, so the sample is not from the posterior. Give start values with a finite posterior (setting startValue), or use DEzs.", call. = FALSE)
+  }
 }
 
 

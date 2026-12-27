@@ -51,6 +51,11 @@ gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   pars = ncol(sample[[1]])
   diag = NULL
   try({diag  = coda::gelman.diag(sample)}, silent = T)
+  if(is.null(diag)) try({ # the multivariate psrf fails for constant or collinear parameters
+    diag = coda::gelman.diag(sample, multivariate = FALSE)
+    diag$mpsrf = NA
+  }, silent = T)
+  if(!any(is.finite(diag$psrf))) diag = NULL
   if(is.null(diag)){
     message("gelmanDiagnostics could not be calculated, possibly there is not enough variance in your MCMC chains. Try running the sampler longer")
     diag = list()

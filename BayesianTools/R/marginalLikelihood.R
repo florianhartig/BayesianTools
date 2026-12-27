@@ -86,6 +86,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     #propGen = createProposalGenerator(covariance = cov(x))
     
     V <- cov(x)
+    free <- !isFixed(sampler$setup) # parameters with lower == upper have no variance
     
     # calculate reference parameter 
     
@@ -96,12 +97,13 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     # get samples from posterior
     
     g <- sample.int(nrow(x), numSamples, replace=TRUE) # should replace really be true?
-    q.g <- mvtnorm::dmvnorm(x[g,,drop=F], mean = theta.star, sigma = V, log = FALSE)
+    q.g <- mvtnorm::dmvnorm(x[g,free,drop=F], mean = theta.star[free], sigma = V[free,free,drop=F], log = FALSE)
     # fixes #104 (acceptance uses the posterior ratio, not the likelihood ratio; Chib & Jeliazkov 2001)
     alpha.g <- pmin(1, exp(post.star - post[g]))
     
     # get samples from proposal; outside the prior the posterior is -Inf, so alpha.j = 0
-    theta.j <- mvtnorm::rmvnorm(numSamples, mean = theta.star, sigma = V)
+    theta.j <- theta.star[rep(1, numSamples),,drop=F]
+    theta.j[,free] <- mvtnorm::rmvnorm(numSamples, mean = theta.star[free], sigma = V[free,free,drop=F])
     alpha.j <- pmin(1, exp(apply(theta.j, 1, sampler$setup$posterior$density) - post.star))
     
     # Prior 
@@ -180,16 +182,18 @@ bridgesample <- function (chain, nParams, lower = NULL, upper = NULL, posterior,
   
   names(lower) <- names(upper) <- colnames(chain)[1:nParams]
   
+  free <- lower != upper # fixed parameters are left out
   log_posterior = function(x, data){
+    if (!all(free)) x <- replace(lower, free, x)
     return(posterior(x))
   }
   
   out <- bridgesampling::bridge_sampler(
-    samples = chain[, 1:nParams, drop = FALSE],
+    samples = chain[, which(free), drop = FALSE],
     log_posterior = log_posterior,
     data = chain,
-    lb = lower,
-    ub = upper,
+    lb = lower[free],
+    ub = upper[free],
     ...
   )
   

@@ -103,7 +103,7 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
     ord <- order(cor[1, ])
     xc <- cor[ord, ord]
     colors <- unlist(CustomPalette(100))
-    ellipse::plotcorr(xc, col=colors[xc * 50 + 50])
+    ellipse::plotcorr(xc, col=colors[pmax(1, xc * 50 + 50)])
   }
   
   if (density == "smooth"){ 

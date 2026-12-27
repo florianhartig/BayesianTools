@@ -141,6 +141,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   CounterAccept = CounterFunEvals*mcmcSampler$acceptanceRate
   
   if (mcmcSampler$settings$DRlevels > 2) stop("DRlevels > 2 currently not implemented")
+  if (length(mcmcSampler$settings$proposalScaling) < mcmcSampler$settings$DRlevels) stop("the setting proposalScaling needs one value for each of the ", mcmcSampler$settings$DRlevels, " DRlevels; if a run is continued with more DRlevels, give both, e.g. proposalScaling = c(1, 0.5)")
   
   # objects created before version 0.2.0 store neither the full current state nor the iterations done
   if(is.null(mcmcSampler$currentEval)) mcmcSampler$currentEval = mcmcSampler$setup$posterior$density(mcmcSampler$current, returnAll = T)
