@@ -31,7 +31,7 @@ Configurations `_fixed` (DEzs, also with parallel = "external", DREAMzs, DREAM, 
 
 ## Likelihood of -Inf in half of the prior (28 Dec 2026, R 4.6.2)
 
-Configurations `_half` (Metropolis, AM, DR, DRAM, DE, DREAM): start values that these samplers draw from the prior where the likelihood is -Inf are drawn again since 0.2.1. 60 runs, none failed, 30 tests, none with p < 1e-4 (`Rscript samplers-validation.R 4 10 1 "_half$"`, 11 min). DREAM x1.F10 was "check" (p = 0.002, bias -0.0015); 30 further replicates gave p = 0.35 and p > 0.18 for all five statistics. Without the redraw, 17 of the 40 runs of the Metropolis samplers stopped because no sample had a finite posterior, and DE had a mean bias of 0.045 in x1.F10.
+Configurations `_half` (Metropolis, AM, DR, DRAM, DE, DREAM, Twalk): start values that these samplers draw from the prior where the likelihood is -Inf are drawn again since 0.2.1. 70 runs, none failed, 35 tests, none with p < 1e-4 (`Rscript samplers-validation.R 4 10 1 "_half$"`, 12 min; Twalk: all p > 0.6). DREAM x1.F10 was "check" (p = 0.002, bias -0.0015); 30 further replicates gave p = 0.35 and p > 0.18 for all five statistics. Without the redraw, 17 of the 40 runs of the Metropolis samplers stopped because no sample had a finite posterior, and DE had a mean bias of 0.045 in x1.F10.
 
 ## Earlier result (master ffa631c, 30 Nov 2026, R 4.6.2)
 

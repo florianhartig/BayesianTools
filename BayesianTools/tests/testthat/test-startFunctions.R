@@ -103,6 +103,16 @@ test_that("start values drawn from the prior with zero posterior density are dra
   bs <- createBayesianSetup(half, lower = rep(-5, 2), upper = rep(5, 2), parallel = "external")
   firstLP <- function(out) if (is.matrix(out$chain)) out$chain[1, "LP"] else sapply(out$chain, function(x) x[1, "LP"])
   for (s in c("Metropolis", "DRAM")) for (o in runMCMC(bs, s, quiet(optimize = FALSE, nrChains = 6))) expect_true(is.finite(firstLP(o)), info = s)
+  for (i in 1:5) { # Twalk evaluates its two start values one by one, then the redrawn ones
+    evaluated <- NULL
+    out <- runMCMC(bs, "Twalk", quiet())
+    expect_true(all(is.finite(out$settings$startValue)) && all(out$settings$startValue[, 1] > 0))
+    ok <- evaluated[1:2, 1] >= 0
+    expect_equal(out$settings$startValue[ok, ], evaluated[1:2, ][ok, ])
+    expect_false(any(duplicated(evaluated[1:3, ])))
+  }
+  start <- rbind(c(-1, 1), c(1, 2))
+  expect_equal(suppressWarnings(runMCMC(bs, "Twalk", quiet(startValue = start)))$settings$startValue, start)
   for (s in c("DE", "DREAM")) {
     evaluated <- NULL
     out <- runMCMC(bs, s, quiet(startValue = 12))

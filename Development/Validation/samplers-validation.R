@@ -79,7 +79,8 @@ cases <- list(
   DR_half         = list("DR", list(), "half2", 1e5),
   DRAM_half       = list("DRAM", list(), "half2", 1e5),
   DE_half         = list("DE", list(), "half2", 1.5e5),
-  DREAM_half      = list("DREAM", list(), "half2", 1.5e5)
+  DREAM_half      = list("DREAM", list(), "half2", 1.5e5),
+  Twalk_half      = list("Twalk", list(), "half2", 2e5)
 )
 allTargets <- c(allT, "iid6", "conjugate2", "discrete4", "normal2fixed3", "half2")
 
