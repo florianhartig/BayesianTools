@@ -4,7 +4,7 @@ Question: does every `runMCMC` sampler have the right stationary distribution?
 
 | File | Purpose | Run time |
 |---|---|---|
-| `targets.R` | Targets with known posteriors (1-d normal, correlated 3-d normal, truncated normal, bimodal mixture, conjugate normal model 1-d and 2-d, 6-d iid normal, 2-d with one discrete parameter for the setting discrete of #339, 2-d normal with three parameters fixed by lower == upper) and a draw extractor that does not use `getSample()` | sourced |
+| `targets.R` | Targets with known posteriors (1-d normal, correlated 3-d normal, truncated normal, bimodal mixture, conjugate normal model 1-d and 2-d, 6-d iid normal, 2-d with one discrete parameter for the setting discrete of #339, 2-d normal with three parameters fixed by lower == upper, 2-d normal with likelihood -Inf in half of the prior) and a draw extractor that does not use `getSample()` | sourced |
 | `samplers-validation.R` | Sampler configurations x targets, independent replicates, summary statistics per replicate | Dec 2026, 12 workers, 10 reps, the 35 configurations of the reference run: 96 min |
 | `samplers-analysis.R` | t-tests of the replicate means against the truth; writes `samplers-summary.csv` | seconds |
 | `samplers-summary.csv` | Worst statistic per configuration x target of the run below | |
@@ -21,13 +21,17 @@ Rscript samplers-analysis.R
 
 ## Reference result (master 55f045c, 27 Dec 2026, R 4.6.2)
 
-All 35 configurations of this version (90 configuration x target combinations, 900 runs, 624 tests; `Rscript samplers-validation.R 12 10 1 "."`): no run failed, no test with p < 1e-4. Four results were "check" (1e-4 < p < 0.01; about 6 expected by chance): DE_eps mvn3 x1.F50, DEzs_discreteBlockParallelExt discrete4 x2.p2, DREAM mvn3 cor12, Metropolis (optimize = FALSE) mvn3 x1.F10. `samplers-summary.csv` holds this run and the one with fixed parameters below.
+All 35 configurations of this version (90 configuration x target combinations, 900 runs, 624 tests; `Rscript samplers-validation.R 12 10 1 "."`): no run failed, no test with p < 1e-4. Four results were "check" (1e-4 < p < 0.01; about 6 expected by chance): DE_eps mvn3 x1.F50, DEzs_discreteBlockParallelExt discrete4 x2.p2, DREAM mvn3 cor12, Metropolis (optimize = FALSE) mvn3 x1.F10. `samplers-summary.csv` holds this run and the two below (fixed parameters, likelihood -Inf in half of the prior).
 
 Previous run (master 0039b0d, 9 Dec 2026, 28 configurations, 577 tests): also no test with p < 1e-4. Every configuration that was biased or crashed in the November run below was correct there (fixes: #288 in 32a06a3 and 8eb7c42, #274 and #290 in 0985006, #291 in c3e64d0, SMC in 1f27462); its three "check" results had p = 0.97, 0.36 and 0.97 in 30 further replicates.
 
 ## Parameters fixed by lower == upper (27 and 28 Dec 2026, R 4.6.2)
 
 Configurations `_fixed` (DEzs, also with parallel = "external", DREAMzs, DREAM, Twalk, AM, DRAM, and DE with eps = 0.01) on a 2-d normal with three further, fixed parameters: 80 runs, 40 tests, all p > 0.03 (`Rscript samplers-validation.R 2 10 1 "_fixed"`, 16 min). In 0.2.0, DEzs, DREAMzs and Twalk were too wide with fixed parameters, AM and DRAM stopped moving after the first adaptation, and DE with eps > 0 was wrong (see NEWS for 0.2.1).
+
+## Likelihood of -Inf in half of the prior (28 Dec 2026, R 4.6.2)
+
+Configurations `_half` (Metropolis, AM, DR, DRAM, DE, DREAM): start values that these samplers draw from the prior where the likelihood is -Inf are drawn again since 0.2.1. 60 runs, none failed, 30 tests, none with p < 1e-4 (`Rscript samplers-validation.R 4 10 1 "_half$"`, 11 min). DREAM x1.F10 was "check" (p = 0.002, bias -0.0015); 30 further replicates gave p = 0.35 and p > 0.18 for all five statistics. Without the redraw, 17 of the 40 runs of the Metropolis samplers stopped because no sample had a finite posterior, and DE had a mean bias of 0.045 in x1.F10.
 
 ## Earlier result (master ffa631c, 30 Nov 2026, R 4.6.2)
 

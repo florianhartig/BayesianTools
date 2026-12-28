@@ -135,6 +135,14 @@ makeTarget <- function(name, parallel = FALSE) {
            truth = c(x1.mean = 0, x1.sd = 1, x1.F10 = .1, x1.F50 = .5, x1.F90 = .9),
            stats = function(S) { s <- coordStats(S[, 1], q); names(s) <- paste0("x1.", names(s)); s })
     },
+    half2 = { # x1, x2 ~ N(0, 1), x1 > 0: likelihood -Inf in half of the prior, start values drawn there are drawn again since 0.2.1
+      ll <- function(x) { x <- rbind(x); ifelse(x[, 1] < 0, -Inf, rowSums(dnorm(x, log = TRUE))) }
+      bs <- createBayesianSetup(ll, lower = c(-10, -10), upper = c(10, 10), parallel = parallel)
+      q <- qnorm(.5 + c(.1, .5, .9) / 2)
+      list(setup = bs,
+           truth = c(x1.mean = sqrt(2 / pi), x1.sd = sqrt(1 - 2 / pi), x1.F10 = .1, x1.F50 = .5, x1.F90 = .9),
+           stats = function(S) { s <- coordStats(S[, 1], q); names(s) <- paste0("x1.", names(s)); s })
+    },
     stop("unknown target")
   )
 }
