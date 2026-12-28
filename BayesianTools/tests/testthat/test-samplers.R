@@ -88,6 +88,15 @@ test_that("parameters fixed by lower == upper do not change the posterior of the
   }
 })
 
+test_that("bounds of length 1 in createPrior() hold for all parameters", {
+  set.seed(1)
+  p <- createPrior(function(x) sum(dnorm(x, log = TRUE)), sampler = function() rnorm(3), lower = -10, upper = 10)
+  bs <- createBayesianSetup(function(x) 0, p)
+  expect_equal(isFixed(bs), rep(FALSE, 3))
+  x <- getSample(runMCMC(bs, "Twalk", list(iterations = 6000, message = FALSE)))
+  expect_lt(max(abs(cor(x)[upper.tri(diag(3))])), 0.5) # moved as one parameter, the correlations are 1
+})
+
 test_that("fixed parameters are not moved by the noise of the DE and DREAM samplers", {
   skip_on_cran()
   bs <- createBayesianSetup(function(x) sum(dnorm(x[c(1, 3)], log = TRUE)), prior = createPrior(lower = c(-10, 1, -10), upper = c(10, 1, 10)))

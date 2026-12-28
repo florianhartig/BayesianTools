@@ -273,7 +273,7 @@ DE <- function(bayesianSetup,
   }
 
 # parameters fixed by lower == upper in the prior, as a logical vector
-isFixed <- function(setup) if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else setup$prior$lower == setup$prior$upper
+isFixed <- function(setup) if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else rep_len(setup$prior$lower == setup$prior$upper, setup$numPars) # createPrior() keeps bounds of length 1
 
 # Discrete parameters in DE, DEzs, DREAM and DREAMzs (#339)
 
