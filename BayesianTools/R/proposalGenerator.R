@@ -204,7 +204,7 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
       covar = as.matrix(Matrix::nearPD(covar + diag(eps, npar))$mat)    
     }else{
       covar = as.matrix(var(as.vector(chain)) * manualScaleAdjustment) # a variance, not an sd (#288 point 3)
-      if(length(chain) > 1 && length(unique(as.vector(chain))) == 1) covar[] = eps # a chain that has not moved could never move again
+      if(!is.na(covar) && length(unique(as.vector(chain))) == 1) covar[] = eps # a chain that has not moved could never move again
     }
     if(!any(is.na(covar))) proposal$covariance = covar
   }

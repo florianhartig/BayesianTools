@@ -213,7 +213,7 @@ getSample(
 
 \item{thin}{thinning parameter. Either an integer determining the thinning interval (non-integer values are rounded down; values < 1 mean no thinning) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given. Default: 1 for outputs of BayesianTools (mcmcSampler, mcmcSamplerList, smcSampler, smcSamplerList), "auto" for matrix, data.frame, list, numeric vectors, coda mcmc and mcmc.list objects and nimble MCMC objects.}
 
-\item{numSamples}{number of samples, drawn equally spaced from the (thinned) sample. With coda = FALSE, several chains are used in turn, so that their numbers of samples differ by at most one; if their lengths differ, the numbers are proportional to the lengths. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.}
+\item{numSamples}{number of samples, drawn equally spaced from the (thinned) sample. With coda = FALSE, several MCMC chains are used in turn, so that their numbers of samples differ by at most one; if their lengths differ, the numbers are proportional to the lengths. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.}
 
 \item{whichParameters}{possibility to select parameters by index or name. With parametersOnly = F, the likelihood, posterior and prior columns are kept.}
 

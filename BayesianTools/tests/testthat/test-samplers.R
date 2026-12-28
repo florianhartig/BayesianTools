@@ -112,6 +112,7 @@ test_that("DR: proposal covariance that correlates a fixed with a free parameter
 
 test_that("AM and DRAM with one parameter recover if the chain has not moved before the adaptation", {
   skip_on_cran()
+  expect_equal(updateProposalGenerator(createProposalGenerator(1), c(NA_real_, NA))$covariance[1], 1) # NA: not changed
   bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
   for (s in c("AM", "DRAM")) {
     set.seed(1)

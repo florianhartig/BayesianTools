@@ -175,8 +175,9 @@ test_that("point-wise likelihood and WAIC() are the same for serial and parallel
   outE <- out; outE$setup <- createBayesianSetup(llExt, lower = c(-5, -3), upper = c(5, 3), parallel = "external")
   expect_error(WAIC(outE, numSamples = 200), "one column per parameter vector")
   stopParallel(bsP)
-  expect_error(WAIC(outP), "Call stopParallel() only after", fixed = TRUE) # before: "invalid connection"
-  on.exit()
+  cl2 <- parallel::makeCluster(2) # may take over the connection numbers of the stopped cluster
+  on.exit(parallel::stopCluster(cl2))
+  expect_error(WAIC(outP), "Create the BayesianSetup again") # before: evaluated on the new cluster, or "invalid connection"
 })
 
 test_that("WAIC() for a single observation and for errors in a point-wise likelihood (#344)", {
