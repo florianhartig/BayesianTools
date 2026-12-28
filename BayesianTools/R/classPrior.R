@@ -165,6 +165,12 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
    stop("Attempt to call the sampling function of the prior, although this function has not been provided in the Bayesian setup. A likely cause of this error is that you use a function or sampling algorithm that tries to sample from the prior. Either change the settings of your function, or provide a sampling function in your BayesianSetup (see ?createBayesianSetup, and ?createPrior)") 
   }
   
+  if(!is.null(npar)){ # values of length 1 hold for all parameters
+    if(length(lower) == 1) lower <- rep(lower, npar)
+    if(length(upper) == 1) upper <- rep(upper, npar)
+    if(length(best) == 1) best <- rep(best, npar)
+  }
+  
   checkPrior <- function(x = NULL, z = FALSE){
     userValues <- !is.null(x)
     if(is.null(x)) { if(smcFallback || is.null(sampler)) return(invisible()); x <- parallelSampler(1000) } # draws of the fallback sampler are inside the bounds by construction (and slow to get)

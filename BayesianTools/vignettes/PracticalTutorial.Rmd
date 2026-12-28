@@ -217,7 +217,7 @@ out <- runMCMC(out)
 summary(out)
 ```
 
-After the continuation, the largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`, and the smallest effective sample size of the parameters is `r round(min(coda::effectiveSize(getSample(out, coda = TRUE))))`. The data constrain some parameters, e.g. KEXT and LAR, mainly in combination, so the posterior mean can lie outside the bulk of the posterior. The DIC is then not reliable, and a warning is shown if its effective number of parameters is negative (see `?DIC`).
+After the continuation, the largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`, and the smallest effective sample size of the parameters is `r round(min(coda::effectiveSize(getSample(out, coda = TRUE))))`.
 
 ```{r, fig.width = 7, fig.height = 8, fig.cap = c("Trace plots and marginal densities of the calibrated VSEM parameters KEXT, LAR, LUE and GAMMA.", "Trace plots and marginal densities of the calibrated VSEM parameters tauV, tauS and error-sd.")}
 plot(out)
@@ -234,7 +234,7 @@ marginalPlot(out, prior = TRUE)
 ```
 
 ::: {.result}
-**Correlated parameters.** In process models, several parameters often affect the outputs in a similar way, so that the data constrain only combinations of them. The correlation plot shows this as strong posterior correlations, here between LUE and GAMMA and between KEXT and LAR. Such correlations slow down sampling: DEzs adapts its proposals to them, but the chains still need more iterations than for uncorrelated parameters.
+**Correlated parameters.** In process models, several parameters often affect the outputs in a similar way, so that the data constrain only combinations of them. The correlation plot shows this as strong posterior correlations, here between LUE and GAMMA and between KEXT and LAR. Such correlations slow down sampling: DEzs adapts its proposals to them, but the chains still need more iterations than for uncorrelated parameters. The posterior mean can also lie outside the bulk of the posterior. The DIC is then not reliable, and `summary()` gives a warning, as above, if its effective number of parameters is negative (see `?DIC`).
 :::
 
 ```{r, fig.width = 7, fig.height = 7, fig.cap = "Correlation plot of the calibrated VSEM parameters."}

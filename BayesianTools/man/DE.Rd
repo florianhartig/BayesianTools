@@ -107,7 +107,7 @@ out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DE", settings = setting
 summary(out)
 
 # DE is a population MCMC that runs a number of internal chains (default:
-# 3 times the number of parameters). DE needs at least the number of
+# 3 times the number of parameters). DE should have at least the number of
 # parameters + 2 internal chains; here we use 6 internal chains, sampled from the prior
 settings = list(startValue = 6, iterations = 200)
 out <- runMCMC(bayesianSetup = bayesianSetup, sampler = "DE", settings = settings)

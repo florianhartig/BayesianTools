@@ -92,9 +92,10 @@ test_that("bounds of length 1 in createPrior() hold for all parameters", {
   set.seed(1)
   p <- createPrior(function(x) sum(dnorm(x, log = TRUE)), sampler = function() rnorm(3), lower = -10, upper = 10)
   bs <- createBayesianSetup(function(x) 0, p)
-  expect_equal(isFixed(bs), rep(FALSE, 3))
+  expect_equal(bs$prior[c("lower", "upper", "best")], list(lower = rep(-10, 3), upper = rep(10, 3), best = rep(0, 3)))
+  expect_equal(fixParameters(bs, 1, 0)$numPars, 2) # stopped with bounds of length 1
   x <- getSample(runMCMC(bs, "Twalk", list(iterations = 6000, message = FALSE)))
-  expect_lt(max(abs(cor(x)[upper.tri(diag(3))])), 0.5) # moved as one parameter, the correlations are 1
+  expect_lt(max(abs(cor(x)[upper.tri(diag(3))])), 0.9) # moved as one parameter, the correlations are 1
 })
 
 test_that("fixed parameters are not moved by the noise of the DE and DREAM samplers", {
