@@ -66,9 +66,6 @@ Metropolis <- function(bayesianSetup,
   
   settings = applySettingsDefault(settings, sampler = "Metropolis")
   
-  if(is.null(settings$startValue)){
-    settings$startValue = bayesianSetup$prior$sampler()
-  }
   if(is.function(settings$startValue)){
     settings$startValue = settings$startValue()
   }
@@ -87,6 +84,14 @@ Metropolis <- function(bayesianSetup,
   # Decreasing scaling for DRAM by default
   if (is.null(settings$proposalScaling)) settings$proposalScaling = 0.5^(- 0:(settings$DRlevels -1))
   
+  start = NULL
+  if(is.null(settings$startValue)){
+    settings$startValue = bayesianSetup$prior$sampler()
+    # before the optimization, which cannot leave a region with zero posterior density
+    start = redrawStart(matrix(settings$startValue, nrow = 1), rbind(setup$posterior$density(settings$startValue, returnAll = T)), setup)
+    settings$startValue[] = start$X
+  }
+
   tmp <- setupStartProposal(proposalGenerator = settings$proposalGenerator, bayesianSetup = bayesianSetup, settings = settings)
   settings = tmp$settings
   proposalGenerator = tmp$proposalGenerator
@@ -96,7 +101,7 @@ Metropolis <- function(bayesianSetup,
   chain = array(dim = c(1,bayesianSetup$numPars+3))
   chain[1,1:bayesianSetup$numPars] = settings$startValue
   colnames(chain) = c(1:bayesianSetup$numPars, "LP", "LL", "LPr")
-  chain[1, (bayesianSetup$numPars+1):(bayesianSetup$numPars+3)] = setup$posterior$density(settings$startValue, returnAll = T)
+  chain[1, (bayesianSetup$numPars+1):(bayesianSetup$numPars+3)] = if(identical(as.vector(settings$startValue), as.vector(start$X))) start$eval else setup$posterior$density(settings$startValue, returnAll = T)
   
   current = settings$startValue
   currentLP = as.numeric(chain[1, (bayesianSetup$numPars+1)])

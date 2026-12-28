@@ -147,6 +147,11 @@ DREAM <- function(bayesianSetup,   settings = list(
   
   # Evaluate start values and write them in the chain
   logfitness_X <- FUN(X, returnAll = T)
+  if(!restart && !is.matrix(settings$startValue) && !is.function(settings$startValue)){ # drawn from the prior
+    start <- redrawStart(X, logfitness_X, setup)
+    X <- start$X
+    logfitness_X <- start$eval
+  }
   if(keepStart) pChain[1,,] <- t(cbind(X,logfitness_X))
   # log posterior of all generations, used to detect outlier chains (independent of burn-in and thinning, #193)
   lpHist <- matrix(NA, nrow = n.iter, ncol = Npop)

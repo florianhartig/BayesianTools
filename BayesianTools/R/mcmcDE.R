@@ -186,6 +186,11 @@ DE <- function(bayesianSetup,
   if (settings$f>0) F1 = F2 else F1 = 0.98
   
   logfitness_X <- FUN(X, returnAll = T)
+  if(!restart && !is.matrix(settings$startValue) && !is.function(settings$startValue)){ # drawn from the prior
+    start <- redrawStart(X, logfitness_X, setup)
+    X <- start$X
+    logfitness_X <- start$eval
+  }
   
   # Write first values in chain
   if(keepStart) pChain[1,,] <- t(cbind(X,logfitness_X))

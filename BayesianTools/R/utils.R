@@ -184,6 +184,19 @@ checkFinitePosterior <- function(chain){
 }
 
 
+# Start values that a sampler has drawn from the prior itself: rows with log posterior -Inf or NA, which a chain may never leave,
+# are drawn again, at most 100 times. X: matrix with one row per start value; eval: their densities (returnAll = TRUE)
+redrawStart <- function(X, eval, setup){
+  for(i in 1:100){
+    bad <- which(is.na(eval[, 1]) | eval[, 1] == -Inf)
+    if(!length(bad)) break
+    X[bad, ] <- setup$prior$sampler(length(bad))
+    eval[bad, ] <- setup$posterior$density(X[bad, , drop = length(bad) == 1], returnAll = TRUE) # a single row as a vector, as in Metropolis
+  }
+  list(X = X, eval = eval)
+}
+
+
 # messages shown only once per R session, e.g. about the default start = "autoburnin" of getSample() (#328)
 messagesShown <- new.env()
 messageOnce <- function(id, ...){

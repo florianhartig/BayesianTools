@@ -95,3 +95,23 @@ test_that("consoleUpdates = 0 and too few rows in Z give clear errors", {
   expect_error(runMCMC(bs, "DEzs", quiet(Z = 2)), "at least 3 rows, but Z has 2")
   expect_s3_class(runMCMC(bs, "DREAMzs", quiet(DEpairs = 4, Z = 5, iterations = 300)), "mcmcSampler")
 })
+
+test_that("start values drawn from the prior with zero posterior density are drawn again, others are kept", {
+  set.seed(1)
+  evaluated <- NULL
+  half <- function(x) { x <- rbind(x); evaluated <<- rbind(evaluated, x); ifelse(x[, 1] < 0, -Inf, rowSums(dnorm(x, log = TRUE))) }
+  bs <- createBayesianSetup(half, lower = rep(-5, 2), upper = rep(5, 2), parallel = "external")
+  firstLP <- function(out) if (is.matrix(out$chain)) out$chain[1, "LP"] else sapply(out$chain, function(x) x[1, "LP"])
+  for (s in c("Metropolis", "DRAM")) for (o in runMCMC(bs, s, quiet(optimize = FALSE, nrChains = 6))) expect_true(is.finite(firstLP(o)), info = s)
+  for (s in c("DE", "DREAM")) {
+    evaluated <- NULL
+    out <- runMCMC(bs, s, quiet(startValue = 12))
+    expect_true(all(is.finite(firstLP(out))), info = s)
+    first <- evaluated[1:12, ]
+    expect_equal(unname(t(sapply(out$chain, function(x) x[1, 1:2])))[first[, 1] >= 0, ], first[first[, 1] >= 0, ], info = s) # valid rows stay
+    expect_false(any(duplicated(evaluated[1:15, ])), info = s) # and are not evaluated again
+    start <- cbind(c(-1, -2, 1, 2, 3, 4), 1:6 / 6) # given start values are not changed
+    out <- suppressWarnings(runMCMC(bs, s, quiet(startValue = start)))
+    expect_equal(unname(t(sapply(out$chain, function(x) x[1, 1:2]))), start, info = s)
+  }
+})
