@@ -94,6 +94,8 @@ test_that("bounds of length 1 in createPrior() hold for all parameters", {
   bs <- createBayesianSetup(function(x) 0, p)
   expect_equal(bs$prior[c("lower", "upper", "best")], list(lower = rep(-10, 3), upper = rep(10, 3), best = rep(0, 3)))
   expect_equal(fixParameters(bs, 1, 0)$numPars, 2) # stopped with bounds of length 1
+  expect_equal(createPrior(sampler = function() runif(3, -10, 10), lower = -10, upper = 10)$density(rep(0, 3)), -3 * log(20))
+  bs$prior$lower <- -10; bs$prior$upper <- 10 # as in setups saved with 0.2.0
   x <- getSample(runMCMC(bs, "Twalk", list(iterations = 6000, message = FALSE)))
   expect_lt(max(abs(cor(x)[upper.tri(diag(3))])), 0.9) # moved as one parameter, the correlations are 1
 })

@@ -166,6 +166,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   }
   
   if(!is.null(npar)){ # values of length 1 hold for all parameters
+    if(uniformDensity && length(lower) == 1 && length(upper) == 1) logDensity <- logDensity * npar
     if(length(lower) == 1) lower <- rep(lower, npar)
     if(length(upper) == 1) upper <- rep(upper, npar)
     if(length(best) == 1) best <- rep(best, npar)
