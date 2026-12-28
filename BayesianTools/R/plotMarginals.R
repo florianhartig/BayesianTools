@@ -184,7 +184,7 @@ marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, co
       
     }
     
-    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
+    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5, line = if (nPar > 11) 1 else 0)
 
   } else {
     mfrow <- if (is.null(panels)) getPanels(nPar) else panels
@@ -297,7 +297,7 @@ marginalPlotViolin <- function(posteriorMat, priorMat = NULL, xrange = NULL, col
       
     }
     
-    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
+    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5, line = if (nPar > 11) 1 else 0)
     
   } else {
     mfrow <- if (is.null(panels)) getPanels(nPar) else panels
