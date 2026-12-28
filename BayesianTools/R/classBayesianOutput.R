@@ -195,7 +195,7 @@ autoStart <- function(x, end = NULL) if (isTRUE(x$auto)) floor(min(vapply(x$chai
 selectSample <- function(x, coda = FALSE, start = "autoburnin", end = NULL, thin = 1, numSamples = NULL, whichParameters = NULL, reportDiagnostics = FALSE){
 
   n <- vapply(x$chains, nrow, 1L)
-  if (coda && any(n != n[1]) && !isTRUE(end <= min(n))) stop("coda objects, convergence diagnostics and trace plots need chains of equal length, but the chains have ", paste(unique(n), collapse = ", "), " rows; use end = ", min(n), " for the same rows of all chains, or coda = FALSE in getSample().")
+  if (coda && any(n != n[1]) && !isTRUE(end <= min(n))) stop("coda objects, convergence diagnostics and trace plots need chains of equal length, but the chains have ", paste(unique(n), collapse = ", "), " rows; use end = ", min(n), " for the same rows of all chains (e.g. in getSample() or summary()), or coda = FALSE in getSample().")
   if (identical(start, "autoburnin")) {
     start <- autoStart(x, end)
     if (start > 1) messageOnce("auto", "start = \"autoburnin\": the first half of each chain (rows 1 to ", start - 1, ") is discarded as burn-in, because runMCMC() ran with burnin = 0. Use start = 1 to keep all rows; see ?getSample. This message is shown once per session.")

@@ -39,8 +39,7 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   Wseq <- seq(start + 1, by = 10, to = len)
   numPars <- coda::nvar(getSample(out, start = start, end = start + 1, coda = TRUE, parametersOnly = TRUE, ...)) # of whichParameters
   
-  waicArgs <- list(...)
-  waicArgs <- waicArgs[!startsWith("whichParameters", as.character(names(waicArgs)))] # also abbreviated; WAIC needs all parameters
+  waic1 <- function(whichParameters, ...) WAIC(...)$WAIC1 # WAIC needs all parameters
   # DIC and WAIC for each sampler of an mcmcSamplerList (rows = end rows, columns = samplers, #297)
   samplers <- if (inherits(out, "mcmcSamplerList")) out else list(out)
   if (plotDIC && is.na(suppressWarnings(DIC(out, start = start, ...))$DIC)) {
@@ -48,7 +47,7 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
     plotDIC <- FALSE
   }
   if(plotDIC) DICResult <- matrix(sapply(samplers, function(s) sapply(rows, function(e) suppressWarnings(DIC(s, start = start, end = e, ...))$DIC)), ncol = length(samplers))
-  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) do.call(WAIC, c(list(s, start = start, end = e, numSamples = numSamples), waicArgs))$WAIC1)), ncol = length(samplers))
+  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) waic1(bayesianOutput = s, start = start, end = e, numSamples = numSamples, ...))), ncol = length(samplers))
   
   # fixes #297 (PSRF needs at least two chains)
   if (plotPSRF && length(chains$chains) < 2) {

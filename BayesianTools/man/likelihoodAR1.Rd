@@ -7,7 +7,7 @@
 likelihoodAR1(predicted, observed, sd, a)
 }
 \arguments{
-\item{predicted}{vector of predicted values}
+\item{predicted}{vector of predicted values, of the same length as observed, or a single value}
 
 \item{observed}{vector of observed values}
 

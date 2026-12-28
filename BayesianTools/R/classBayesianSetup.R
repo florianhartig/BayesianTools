@@ -23,7 +23,7 @@
 #' 
 #' @returns An object of class BayesianSetup: a list with the elements prior, likelihood and posterior (objects of class prior, likelihood and posterior, each with a function density for a parameter vector or matrix; see \code{\link{createPrior}}, \code{\link{createLikelihood}}, \code{\link{createPosterior}}), names (parameter names), numPars (number of parameters), parallel (the parallelization setting; "auto" is stored as TRUE), pwLikelihood (TRUE if the likelihood has an argument sum for point-wise values), info (prior and plotting limits, best values and names) and model (currently not used, NULL). Implemented S3 generics include \code{\link{print.BayesianSetup}}.
 #' 
-#' @details \strong{Prior.} The prior can be given in five ways; the other prior arguments are ignored (with a warning for lower, upper, best or priorSampler together with a prior object, and for lower, upper or best together with a prior function and priorSampler):
+#' @details \strong{Prior.} The prior can be given in five ways; the other prior arguments are ignored (with a warning for lower, upper, best or priorSampler together with a prior object, and for lower, upper or best together with a prior function and priorSampler or with the output of runMCMC()):
 #'
 #' | prior | Arguments used | The prior is created by |
 #' |:--|:--|:--|
@@ -80,7 +80,6 @@ createBayesianSetup <- function(likelihood,
   
   
   # INPUTS CHECKS
-  if(is.null(upper) && is.null(lower) && is.null(prior)) stop("Either boundaries or prior density and prior sampler must be provided.")
   if(is.null(prior) && (is.null(lower) || is.null(upper))) stop("createBayesianSetup: without prior, both lower and upper are needed")
   # if(!is.null(lower) || !is.null(upper) || !is.null(best)) print("DEPRECATED: lower/upper/best arguments for createBayesianSetup are deprecated and will be removed in a future update. Pass those arguments in the info parameter instead or use createUnformPrior.")
   if(("prior" %in% class(prior)) && (!is.null(lower) || !is.null(upper) || !is.null(best))) warning("Prior object and boundary or best values provided to createBayesiansetup, the latter will be ignored")

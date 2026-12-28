@@ -217,7 +217,7 @@ out <- runMCMC(out)
 summary(out)
 ```
 
-After the continuation, the largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`, and the smallest effective sample size of the parameters is `r round(min(coda::effectiveSize(getSample(out, coda = TRUE))))`.
+After the continuation, the largest psrf is `r round(max(gelmanDiagnostics(out)$psrf[, 1]), 2)`, and the smallest effective sample size of the parameters is `r round(min(coda::effectiveSize(getSample(out, coda = TRUE))))`. The data constrain some parameters, e.g. KEXT and LAR, mainly in combination, so the posterior mean can lie outside the bulk of the posterior. The DIC is then not reliable, and a warning is shown if its effective number of parameters is negative (see `?DIC`).
 
 ```{r, fig.width = 7, fig.height = 8, fig.cap = c("Trace plots and marginal densities of the calibrated VSEM parameters KEXT, LAR, LUE and GAMMA.", "Trace plots and marginal densities of the calibrated VSEM parameters tauV, tauS and error-sd.")}
 plot(out)
