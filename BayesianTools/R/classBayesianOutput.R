@@ -11,7 +11,7 @@
 #' @param start first row of each chain to use (for SMC samplers: first particle), or "autoburnin" (default). Counted in rows of each chain (also for coda input), must be at least 1; non-integer values are rounded down. "autoburnin" discards the first half of each chain as burn-in if the object was created by \code{\link{runMCMC}} without burn-in (setting burnin = 0, the default), and uses start = 1 otherwise; see section "Burn-in and iteration labels". start = 1 uses all rows, as the default up to version 0.2.0 did
 #' @param end for MCMC samplers, last row of each chain. For SMC samplers, end particle. Counted in rows; must not be smaller than start; non-integer values are rounded down
 #' @param thin thinning parameter. Either an integer determining the thinning interval (non-integer values are rounded down; values < 1 mean no thinning) or "auto" for automatic thinning, which keeps about 5000 samples (per chain if coda = TRUE). "auto" is ignored if numSamples is given. Default: 1 for outputs of BayesianTools (mcmcSampler, mcmcSamplerList, smcSampler, smcSamplerList), "auto" for matrix, data.frame, list, numeric vectors, coda mcmc and mcmc.list objects and nimble MCMC objects.
-#' @param numSamples number of samples, drawn equally spaced from the (thinned) sample. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.
+#' @param numSamples number of samples, drawn equally spaced from the (thinned) sample. Several chains are used in turn, so that their numbers of samples differ by at most one; if their lengths differ, the numbers are proportional to the lengths. If coda = TRUE, each chain gets about numSamples divided by the number of chains, drawn with an integer spacing that covers the whole chain, so that the coda time attributes are exact; a message gives the actual number if it differs.
 #' @param whichParameters possibility to select parameters by index or name. With parametersOnly = F, the likelihood, posterior and prior columns are kept.
 #' @param reportDiagnostics logical; if TRUE, a list with the sample (element chain) and the start, end and thin values used is returned
 #' @param ... further arguments
@@ -260,8 +260,9 @@ selectSample <- function(x, coda = FALSE, start = "autoburnin", end = NULL, thin
     out <- lapply(chains, function(ch) makeObjectClassCodaMCMC(if (x$vector) as.vector(ch) else ch, start = t0, end = t0 + (nrow(ch) - 1) * th, thin = th))
     out <- if (x$isList) structure(out, class = "mcmc.list") else out[[1]]
   } else {
-    out <- if (length(chains) == 1) chains[[1]] else combineChains(chains, merge = x$merge && all(n == n[1]))
-    if (!is.null(numSamples)) out <- sampleEquallySpaced(out, numSamples)
+    merge <- x$merge && all(n == n[1])
+    out <- if (length(chains) == 1) chains[[1]] else combineChains(chains, merge = merge)
+    if (!is.null(numSamples)) out <- sampleEquallySpaced(out, numSamples, nChains = if (merge) length(chains) else 1)
     if (x$vector) out <- as.vector(out)
   }
 

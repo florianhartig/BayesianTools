@@ -4,12 +4,14 @@
 \alias{sampleEquallySpaced}
 \title{Gets n equally spaced samples (rows) from a matrix or vector}
 \usage{
-sampleEquallySpaced(x, numSamples)
+sampleEquallySpaced(x, numSamples, nChains = 1)
 }
 \arguments{
 \item{x}{matrix or vector}
 
 \item{numSamples}{number of samples (rows) to be drawn}
+
+\item{nChains}{number of chains of equal length whose rows alternate in x. With several chains, the samples are taken from the chains in turn, so that the numbers per chain differ by at most one}
 }
 \value{
 matrix (or vector) with numSamples equally spaced rows (elements) of x

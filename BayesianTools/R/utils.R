@@ -103,9 +103,10 @@ getPanels <- function(x){
 #' @author Tankred Ott
 #' @param x matrix or vector
 #' @param numSamples number of samples (rows) to be drawn
+#' @param nChains number of chains of equal length whose rows alternate in x. With several chains, the samples are taken from the chains in turn, so that the numbers per chain differ by at most one
 #' @return matrix (or vector) with numSamples equally spaced rows (elements) of x
 #' @keywords internal
-sampleEquallySpaced <- function(x, numSamples) {
+sampleEquallySpaced <- function(x, numSamples, nChains = 1) {
   # wrong input: x is neither vector nor matrix
   if (!is.matrix(x) && !is.vector(x)) {
     stop("Expected matrix or vector for x!")
@@ -137,6 +138,10 @@ sampleEquallySpaced <- function(x, numSamples) {
   }
   
   sel <- seq(1, len, len = numSamples) 
+  if (nChains > 1) { # equal spacing over all rows could leave out chains
+    s <- seq_along(sel) - 1
+    sel <- (s * (len / nChains)) %/% length(sel) * nChains + s %% nChains + 1
+  }
   if (is.matrix(x)) {
     out <- x[sel, , drop=F]
   } else {
