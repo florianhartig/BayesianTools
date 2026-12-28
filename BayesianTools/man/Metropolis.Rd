@@ -18,7 +18,7 @@ Metropolis(
 
 \item{settings}{a list of settings - possible options follow}
 
-\item{startValue}{start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is obtained from the BayesianSetup}
+\item{startValue}{start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is drawn from the prior (again if the log posterior is -Inf, see \code{\link{runMCMC}})}
 
 \item{optimize}{logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)}
 

@@ -5,7 +5,7 @@
 #' @author Florian Hartig
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
 #' @param settings a list of settings - possible options follow 
-#' @param startValue start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is obtained from the BayesianSetup
+#' @param startValue start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is drawn from the prior (again if the log posterior is -Inf, see \code{\link{runMCMC}})
 #' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)
 #' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}}). With optimize = TRUE (the default), its covariance is replaced by the one from the optimization; set optimize = FALSE to use it as given
 #' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typically, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(0:(DRlevels - 1)), i.e. c(1, 0.5) for DRlevels = 2.
@@ -101,6 +101,7 @@ Metropolis <- function(bayesianSetup,
   chain = array(dim = c(1,bayesianSetup$numPars+3))
   chain[1,1:bayesianSetup$numPars] = settings$startValue
   colnames(chain) = c(1:bayesianSetup$numPars, "LP", "LL", "LPr")
+  # the density of the drawn start value is reused if the optimization has not changed it
   chain[1, (bayesianSetup$numPars+1):(bayesianSetup$numPars+3)] = if(identical(as.vector(settings$startValue), as.vector(start$X))) start$eval else setup$posterior$density(settings$startValue, returnAll = T)
   
   current = settings$startValue
