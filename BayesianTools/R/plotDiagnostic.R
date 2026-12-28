@@ -6,7 +6,7 @@
 #' @param numSamples for calculating WAIC, default = 100 because of high computational costs
 #' @param window part of the x-axis to show, as fractions of the calculated values: c(from, to), or only from (to the end); the default 0.2 hides the first 20 percent
 #' @param plotWAIC logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.
-#' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.
+#' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain. Parameters fixed by lower == upper are left out.
 #' @param plotDIC logical, whether to calculate and plot DIC or not, default = T. Set to FALSE with a message if the DIC is not available (output of \code{\link{convertCoda}} without likelihood or info).
 #' @param plotTrace logical, whether to plot cumulative quantiles (\code{\link[coda]{cumuplot}}) of each parameter and chain, default = T
 #' @param graphicParameters list of graphic parameters passed to \code{\link[graphics]{matplot}}
@@ -60,11 +60,14 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(plotPSRF){
     seq <- integer(0)
     PSRF <- NULL
+    free <- stats::setNames(!isFixed(getSetup(out)), getSetup(out)$names) # parameters fixed by lower == upper have no PSRF
+    if (!is.null(getWhichParameters(...))) free <- free[getWhichParameters(...)]
+    nFree <- sum(free)
     for(i in rows){
-      res <- try(coda::gelman.diag(asRows(getSample(out, start = start, parametersOnly = T, coda = T, end = i, ...), out)), silent = T)
+      res <- try(coda::gelman.diag(asRows(getSample(out, start = start, parametersOnly = T, coda = T, end = i, ...), out)[, which(free), drop = FALSE]), silent = T)
       if(!inherits(res, "try-error")){
         seq <- c(seq, i)
-        PSRF <- rbind(PSRF, c(as.vector(res$psrf), if(numPars > 1) res$mpsrf))
+        PSRF <- rbind(PSRF, c(as.vector(res$psrf), if(nFree > 1) res$mpsrf))
       }
     }
     if (!length(seq)) {
@@ -97,8 +100,8 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(plotDIC) panel(DICResult, rows, "DIC")
   if(calcWAIC) panel(WAICResult, Wseq, "WAIC")
   if(plotPSRF){
-    if(numPars > 1) panel(PSRF[, ncol(PSRF)], seq, "mPSRF")
-    panel(PSRF[, 1:(2 * numPars), drop = FALSE], seq, "PSRF", lty = rep(1:2, each = numPars), col = rep(seq_len(numPars), 2))
+    if(nFree > 1) panel(PSRF[, ncol(PSRF)], seq, "mPSRF")
+    panel(PSRF[, 1:(2 * nFree), drop = FALSE], seq, "PSRF", lty = rep(1:2, each = nFree), col = rep(seq_len(nFree), 2))
   }
   
   # cumulative quantiles of each chain; the panel titles name the chain (fixes #330)

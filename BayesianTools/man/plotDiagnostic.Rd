@@ -28,7 +28,7 @@ plotDiagnostic(
 
 \item{plotWAIC}{logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.}
 
-\item{plotPSRF}{logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.}
+\item{plotPSRF}{logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain. Parameters fixed by lower == upper are left out.}
 
 \item{plotDIC}{logical, whether to calculate and plot DIC or not, default = T. Set to FALSE with a message if the DIC is not available (output of \code{\link{convertCoda}} without likelihood or info).}
 

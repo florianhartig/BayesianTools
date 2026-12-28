@@ -174,6 +174,9 @@ test_that("point-wise likelihood and WAIC() are the same for serial and parallel
   llExt <- function(x, sum = TRUE) t(apply(x, 1, ll, sum = sum))
   outE <- out; outE$setup <- createBayesianSetup(llExt, lower = c(-5, -3), upper = c(5, 3), parallel = "external")
   expect_error(WAIC(outE, numSamples = 200), "one column per parameter vector")
+  stopParallel(bsP)
+  expect_error(WAIC(outP), "Call stopParallel() only after", fixed = TRUE) # before: "invalid connection"
+  on.exit()
 })
 
 test_that("WAIC() for a single observation and for errors in a point-wise likelihood (#344)", {

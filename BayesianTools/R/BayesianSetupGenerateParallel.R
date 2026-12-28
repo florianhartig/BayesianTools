@@ -101,7 +101,8 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
     safeFun <- local(function(x, ...) tryCatch(fun(x, ...), error = function(e) e),
                      envir = list2env(list(fun = fun), parent = globalenv()))
     parallelFun <- function(parMat, ...){
-      res <- parallel::parLapply(cl = cl, lapply(seq_len(nrow(parMat)), function(i) parMat[i, ]), safeFun, ...)
+      res <- tryCatch(parallel::parLapply(cl = cl, lapply(seq_len(nrow(parMat)), function(i) parMat[i, ]), safeFun, ...), error = function(e)
+        stop("the cluster for the parallel likelihood is not available (", conditionMessage(e), "), e.g. after stopParallel() or in a new R session. Call stopParallel() only after the last function that evaluates the likelihood, or continue the run with runMCMC(), which creates a new cluster.", call. = FALSE))
       for (i in which(vapply(res, inherits, logical(1), what = "error"))){
         message("BayesianTools warning: error in the likelihood for parameters ", paste(parMat[i, ], collapse = " "),
                 ": ", conditionMessage(res[[i]]), "; set to -Inf")
