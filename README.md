@@ -4,7 +4,7 @@
 [![minimal R version](https://img.shields.io/badge/R%3E%3D-3.1.2-6666ff.svg)](https://cran.r-project.org/)
 [![CRAN downloads](https://cranlogs.r-pkg.org/badges/BayesianTools)](https://cran.r-project.org/package=BayesianTools)
 
-# BayesianTools
+# BayesianTools <img src="BayesianTools/man/figures/logo.svg" align="right" height="139" alt="BayesianTools logo" />
 
 R package for performing Bayesian inference, including various MCMC and SMC sampling algorithms! A google scholar list of studies citing BT is [here](https://scholar.google.com/scholar?oi=bibs&hl=en&cites=15191862660990668802,4910024394983334104&as_sdt=5).
 
