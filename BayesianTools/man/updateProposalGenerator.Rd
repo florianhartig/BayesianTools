@@ -19,7 +19,7 @@ updateProposalGenerator(
 
 \item{message}{whether to print an updating message}
 
-\item{eps}{value added to the diagonal of the covariance of the chain (more than one parameter), which is then made positive definite with Matrix::nearPD}
+\item{eps}{value added to the diagonal of the covariance of the chain (more than one parameter), which is then made positive definite with Matrix::nearPD; for one parameter, variance used if all values of the chain are equal}
 
 \item{manualScaleAdjustment}{multiplicative factor for the covariance of the chain}
 }

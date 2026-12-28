@@ -109,3 +109,15 @@ test_that("DR: proposal covariance that correlates a fixed with a free parameter
   out <- runMCMC(bs, "DR", list(iterations = 20000, optimize = FALSE, proposalGenerator = S, message = FALSE))
   expect_equal(sd(getSample(out)[, 1]), 1, tolerance = 0.1) # 1.5 with the full covariance in the acceptance ratio
 })
+
+test_that("AM and DRAM with one parameter recover if the chain has not moved before the adaptation", {
+  skip_on_cran()
+  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
+  for (s in c("AM", "DRAM")) {
+    set.seed(1)
+    out <- runMCMC(bs, s, list(iterations = 25000, startValue = 3, optimize = FALSE, proposalGenerator = createProposalGenerator(1e6), message = FALSE))
+    expect_equal(length(unique(out$chain[1:3000, 1])), 1, info = s)
+    x <- getSample(out)[, 1] # before: one value
+    expect_equal(c(mean(x), sd(x)), c(0, 1), tolerance = 0.15, info = s)
+  }
+})
