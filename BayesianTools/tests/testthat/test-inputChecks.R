@@ -240,6 +240,11 @@ test_that("runMCMC() shows only the first message about failed likelihood evalua
   expect_equal(sum(grepl("NA / nan", m)), 1)
   expect_match(m[4], "[0-9]+ error\\(s\\) in the likelihood and [0-9]+ value")
   expect_length(capture_messages(for (i in 1:3) bs$likelihood$density(c(1, 1))), 3) # outside runMCMC(): all
+  i <- 0 # always different errors: at most four are shown, and the first NA
+  many <- createBayesianSetup(function(x) { i <<- i + 1; if (i > 10 && i < 20) NA else if (i > 1 && i < 30) stop("no. ", i) else ll2(x) }, lower = c(-5, -5), upper = c(5, 5))
+  m <- capture_messages(runMCMC(many, "Metropolis", list(iterations = 100, optimize = FALSE, startValue = c(-1, -1), message = FALSE)))
+  expect_length(m, 6)
+  expect_equal(sum(grepl("NA / nan", m)), 1)
   external <- createBayesianSetup(function(x) ifelse(x[, 1] > 0, NA, -rowSums(x^2)), lower = c(-5, -5), upper = c(5, 5), parallel = "external")
   expect_length(capture_messages(runMCMC(external, "DEzs", list(iterations = 600, message = FALSE))), 2)
   skip_on_cran()

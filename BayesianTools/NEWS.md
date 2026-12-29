@@ -101,7 +101,7 @@ Input checks (#329)
 
 Console output (#331)
 
-- runMCMC(): if the likelihood gives an error, or NA, NaN or +Inf, for many parameter values, only the first message is shown (up to five if the error messages differ), and their number at the end of the run.
+- runMCMC(): if the likelihood gives an error, or NA, NaN or +Inf, for many parameter values, each different message is shown only once (at most five in total), and their number at the end of the run.
 - createBayesianSetup(parallel = n): the message now reads "parallel function execution created with n cores."
 - print() of mcmcSampler, mcmcSamplerList, smcSampler and smcSamplerList objects no longer prints the header line with [1] and quotes.
 - Metropolis with optimize = TRUE reports the new start values and the covariance with 4 significant digits, covariance rows separated by ";".

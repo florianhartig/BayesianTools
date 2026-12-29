@@ -10,7 +10,7 @@
 #' 
 #' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
 #' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum), parNames and parallel (the parallel setting; TRUE for a cluster).
-#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns no value or more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE). During a call of \code{\link{runMCMC}}, repeated messages are not shown (at most five messages with different errors); if there are more, their numbers are given at the end of the run.
+#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns no value or more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE). During a call of \code{\link{runMCMC}}, repeated messages are not shown (nor more than four different errors); if there are more, their numbers are given at the end of the run.
 #' @family BayesianSetup
 #' @example /inst/examples/createLikelihoodHelp.R
 #' @export
@@ -101,16 +101,17 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 
 
 
-# Messages about likelihood values that are set to -Inf: during a call of runMCMC(), a message with the same text (for NA,
-# NaN and +Inf: any) is shown once, at most five in total, and countLikelihoodMessages() gives their numbers at the end
+# Messages about likelihood values that are set to -Inf: during a call of runMCMC(), each error text (at most four) and the
+# first NA, NaN or +Inf are shown once, and countLikelihoodMessages() gives their numbers at the end
 likelihoodProblems <- new.env()
 
 likelihoodMessage <- function(type, n, ..., text = type){
   if(is.null(likelihoodProblems$n)) return(message(...))
   likelihoodProblems$n[type] <- likelihoodProblems$n[type] + n
-  if(text %in% likelihoodProblems$shown || length(likelihoodProblems$shown) >= 5) return(invisible())
+  text <- paste(text, collapse = " ")
+  if(text %in% likelihoodProblems$shown || (type == "error" && length(setdiff(likelihoodProblems$shown, "value")) >= 4)) return(invisible())
   likelihoodProblems$shown <- c(likelihoodProblems$shown, text)
-  message(..., "\n Repeated messages are not shown; if there are more, their number is given at the end of the run.")
+  message(..., if(length(likelihoodProblems$shown) == 1) "\n Repeated messages are not shown; if there are more, their number is given at the end of the run.")
 }
 
 countLikelihoodMessages <- function(){

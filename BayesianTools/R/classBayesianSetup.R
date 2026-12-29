@@ -137,6 +137,9 @@ createBayesianSetup <- function(likelihood,
   if (is.null(plotLower)) plotLower <- priorClass$lower
   if (is.null(plotUpper)) plotUpper <- priorClass$upper
   if (is.null(plotBest)) plotBest <- priorClass$best
+  if (length(plotLower) == 1) plotLower <- rep(plotLower, numPars)
+  if (length(plotUpper) == 1) plotUpper <- rep(plotUpper, numPars)
+  if (length(plotBest) == 1) plotBest <- rep(plotBest, numPars)
   
   if (is.null(plotLower) | is.null(plotUpper) | is.null(plotBest))
     message("Info is missing upper/lower/best. This can cause plotting and sensitivity analysis functions to fail. If you want to use those functions provide (plot)upper/lower/best either in createBayesianSetup or prior")

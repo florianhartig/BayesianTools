@@ -148,6 +148,11 @@ test_that("plotSensitivity() uses the plotting range and best values of the setu
   s <- plotSensitivity(createBayesianSetup(ll, lower = c(-50, -50), upper = c(50, 50), best = c(1, 2)))
   expect_equal(range(s[[1]]$par), c(-50, 50))
   expect_equal(s$reference, c(1, 2))
+  # one value for all parameters, also after fixParameters(); names of the parameters are kept
+  bs <- createBayesianSetup(function(x) ll(x[c("a", "b", "c")]), lower = c(a = -5, b = -5, c = -5), upper = rep(5, 3), best = c(a = 1, b = 2, c = 0), plotLower = -1, plotUpper = 2)
+  expect_equal(range(plotSensitivity(bs)[[3]]$par), c(-1, 2))
+  bs <- createBayesianSetup(ll, lower = rep(-5, 3), upper = rep(5, 3), plotLower = -1, plotUpper = 2, plotBest = 0)
+  expect_equal(range(plotSensitivity(fixParameters(bs, 1, 1))[[2]]$par), c(-1, 2))
 })
 
 test_that("likelihoodAR1() is the density of a stationary process, also for one observation", {
