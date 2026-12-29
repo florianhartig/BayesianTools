@@ -14,7 +14,7 @@ applySettingsDefault(settings = NULL, sampler = "DEzs", check = FALSE)
 \item{check}{logical, if TRUE, a message lists the settings that the sampler does not use}
 }
 \value{
-The settings list, with the default of every setting that was not given, and the element sampler. Stops with an error for an unknown sampler, or if burnin is not smaller than iterations.
+The settings list, with the default of every setting that was not given, and the element sampler. Stops with an error for an unknown sampler, or if burnin is negative or not smaller than iterations.
 }
 \description{
 Completes a settings list for \code{\link{runMCMC}} with the default values of the given sampler, and optionally reports settings that this sampler does not use. Called by runMCMC and the samplers; call it directly to see the defaults of a sampler.

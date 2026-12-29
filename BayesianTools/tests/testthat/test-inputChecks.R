@@ -209,3 +209,48 @@ test_that("continuing a run with settings that do not apply gives clear messages
   expect_message(runMCMC(out, settings = list(iterations = 100, startValue = c(1, 1), message = TRUE)), "startValue are ignored")
   expect_silent(runMCMC(out, settings = list(iterations = 100)))
 })
+
+test_that("misspelled names in blockUpdate are reported, and a negative burnin gives an error", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  run <- function(...) runMCMC(bs, "DEzs", list(iterations = 60, message = FALSE, ...))
+  expect_message(run(blockUpdate = list("random", k = 1, groupstart = 5)), "blockUpdate$groupstart", fixed = TRUE)
+  expect_silent(run(blockUpdate = list("user", groups = 1:2, pSel = 1, pGroup = c(1, 1), groupStart = 5, groupIntervall = 10)))
+  expect_error(run(burnin = -100), "burnin must be 0 or a positive number")
+})
+
+test_that("runs of a list with different settings continue with their own settings", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  run <- function(...) runMCMC(bs, settings = list(iterations = 300, message = FALSE, ...))
+  l <- createMcmcSamplerList(list(run(thin = 1), run(thin = 5)))
+  set.seed(1); l2 <- runMCMC(l)
+  set.seed(1); single <- lapply(l, runMCMC)
+  thin <- function(l) sapply(l, function(x) x$settings$thin)
+  expect_equal(thin(l2), c(1, 5))
+  for (i in 1:2) expect_equal(l2[[i]]$chain, single[[i]]$chain)
+  expect_equal(thin(runMCMC(l, settings = list(thin = 2))), c(2, 2)) # given settings hold for all runs
+})
+
+test_that("runMCMC() shows only the first message about failed likelihood evaluations", {
+  messages <- function(expr) {
+    m <- character()
+    withCallingHandlers(expr, message = function(cond) { m <<- c(m, conditionMessage(cond)); invokeRestart("muffleMessage") })
+    m
+  }
+  ll <- function(x) if (x[1] > 0) stop("boom") else if (x[2] > 0) NA else ll2(x)
+  bs <- createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5))
+  set.seed(1)
+  m <- messages(runMCMC(bs, "Metropolis", list(iterations = 300, nrChains = 2, optimize = FALSE, startValue = c(-1, -1), message = FALSE)))
+  expect_length(m, 3)
+  expect_equal(sum(grepl("boom", m)), 1)
+  expect_equal(sum(grepl("NA / nan", m)), 1)
+  expect_match(m[3], "[0-9]+ error\\(s\\) in the likelihood and [0-9]+ likelihood value")
+  expect_length(messages(for (i in 1:3) bs$likelihood$density(c(1, 1))), 3) # outside runMCMC(): all
+  external <- createBayesianSetup(function(x) ifelse(x[, 1] > 0, NA, -rowSums(x^2)), lower = c(-5, -5), upper = c(5, 5), parallel = "external")
+  expect_length(messages(runMCMC(external, "DEzs", list(iterations = 600, message = FALSE))), 2)
+  skip_on_cran()
+  cluster <- suppressMessages(createBayesianSetup(function(x) if (x[1] > 0) stop("boom") else -sum(x^2), lower = c(-5, -5), upper = c(5, 5), parallel = 1))
+  on.exit(stopParallel(cluster))
+  m <- messages(runMCMC(cluster, "DEzs", list(iterations = 600, message = FALSE)))
+  expect_length(m, 2)
+  expect_match(m[1], "boom")
+})

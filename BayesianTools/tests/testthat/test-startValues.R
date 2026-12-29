@@ -48,3 +48,16 @@ test_that("start values in a wrong format give clear errors", {
   expect_error(run("DE", blockUpdate = list("corelation", groupStart = 1)), "blockUpdate must be")
   for (s in c("DE", "DREAM", "Twalk")) expect_warning(run(s, startValue = X[rep(1, if (s == "Twalk") 2 else 6), ]), "cannot move")
 })
+
+test_that("one parameter: the start value is kept if the optimum is worse", {
+  # narrow peak on a constant background, which Brent's method does not find
+  ll <- function(x) if (abs(x - 3) < 0.5) dnorm(x, 3, 0.1, log = TRUE) else -1e4
+  bs <- createBayesianSetup(ll, lower = -100, upper = 100)
+  set.seed(1)
+  out <- runMCMC(bs, "Metropolis", list(iterations = 500, startValue = 3.2, message = FALSE))
+  expect_equal(out$chain[[1, 1]], 3.2)
+  expect_equal(mean(getSample(out)), 3, tolerance = 0.05)
+  # otherwise the optimum is used
+  out <- runMCMC(createBayesianSetup(function(x) dnorm(x, 3, log = TRUE), lower = -10, upper = 10), "Metropolis", list(iterations = 100, startValue = 5, message = FALSE))
+  expect_equal(out$chain[[1, 1]], 3, tolerance = 1e-3)
+})

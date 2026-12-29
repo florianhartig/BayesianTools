@@ -137,3 +137,26 @@ test_that("DIC() of a single row uses the parameter vector", {
   out <- runMCMC(bs, "Metropolis", list(iterations = 100, message = FALSE))
   expect_equal(DIC(out, start = 101)$Dhat, -2 * bs$likelihood$density(getSample(out, start = 101)[1, ]))
 })
+
+test_that("plotSensitivity() uses the plotting range and best values of the setup", {
+  ll <- function(x) sum(dnorm(x, log = TRUE))
+  pdf(NULL); on.exit(dev.off())
+  s <- plotSensitivity(createBayesianSetup(ll, lower = c(-50, -50), upper = c(50, 50), plotLower = c(-2, -1), plotUpper = c(2, 1), plotBest = c(0.5, 0)), selection = 2:1)
+  expect_equal(range(s[[1]]$par), c(-1, 1))
+  expect_equal(range(s[[2]]$par), c(-2, 2))
+  expect_equal(s$reference, c(0, 0.5))
+  s <- plotSensitivity(createBayesianSetup(ll, lower = c(-50, -50), upper = c(50, 50), best = c(1, 2)))
+  expect_equal(range(s[[1]]$par), c(-50, 50))
+  expect_equal(s$reference, c(1, 2))
+})
+
+test_that("likelihoodAR1() is the density of a stationary process, also for one observation", {
+  sd <- 0.7; a <- 0.6
+  exact <- function(r) { # multivariate normal with the stationary covariance
+    S <- sd^2 / (1 - a^2) * a^abs(outer(seq_along(r), seq_along(r), "-"))
+    -0.5 * (length(r) * log(2 * pi) + c(determinant(S)$modulus) + c(r %*% solve(S, r)))
+  }
+  r <- c(0.4, -0.3, 1.1, 0.2)
+  for (n in 1:4) expect_equal(likelihoodAR1(r[1:n], rep(0, n), sd, a), exact(r[1:n]))
+  expect_equal(likelihoodAR1(1, 1.2, sd, 0), dnorm(0.2, 0, sd, log = TRUE))
+})
