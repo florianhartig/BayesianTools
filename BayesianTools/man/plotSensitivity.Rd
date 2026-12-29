@@ -17,7 +17,7 @@ plotSensitivity(bayesianSetup, selection = NULL, equalScale = TRUE)
 A list with one data frame per selected parameter (named by the parameter names), with columns par (parameter values) and resp (log posterior), and an element reference with the best values of the selected parameters.
 }
 \description{
-Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (20 evenly spaced values between lower and upper) while the others are kept at their best values (argument best of the prior), and the log posterior is plotted (a vertical line marks the best value) and returned.
+Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its plotting range (20 evenly spaced values between plotLower and plotUpper of \code{\link{createBayesianSetup}}, by default the prior bounds) while the others are kept at their best values (plotBest, by default best of the prior), and the log posterior is plotted (a vertical line marks the best value) and returned.
 }
 \details{
 By default, the y axes of all panels have the same scale. If one parameter is far more sensitive than the others, its range then hides the response to the others:

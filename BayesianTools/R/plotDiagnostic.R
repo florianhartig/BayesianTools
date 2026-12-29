@@ -59,11 +59,10 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(plotPSRF){
     seq <- integer(0)
     PSRF <- NULL
-    free <- stats::setNames(!isFixed(getSetup(out)), getSetup(out)$names) # parameters fixed by lower == upper have no PSRF
-    if (!is.null(getWhichParameters(...))) free <- free[getWhichParameters(...)]
-    nFree <- sum(free)
+    free <- setdiff(seq_len(numPars), fixedColumns(out, ...)) # parameters fixed by lower == upper have no PSRF
+    nFree <- length(free)
     for(i in rows){
-      res <- try(coda::gelman.diag(asRows(getSample(out, start = start, parametersOnly = T, coda = T, end = i, ...), out)[, which(free), drop = FALSE]), silent = T)
+      res <- try(coda::gelman.diag(asRows(getSample(out, start = start, parametersOnly = T, coda = T, end = i, ...), out)[, free, drop = FALSE]), silent = T)
       if(!inherits(res, "try-error")){
         seq <- c(seq, i)
         PSRF <- rbind(PSRF, c(as.vector(res$psrf), if(nFree > 1) res$mpsrf))

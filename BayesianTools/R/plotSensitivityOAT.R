@@ -1,6 +1,6 @@
 #' Plot a one-factor-at-a-time sensitivity analysis of the posterior
 #' 
-#' @description Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its prior range (20 evenly spaced values between lower and upper) while the others are kept at their best values (argument best of the prior), and the log posterior is plotted (a vertical line marks the best value) and returned.
+#' @description Performs a one-factor-at-a-time sensitivity analysis of the log posterior of a BayesianSetup: each parameter is varied over its plotting range (20 evenly spaced values between plotLower and plotUpper of \code{\link{createBayesianSetup}}, by default the prior bounds) while the others are kept at their best values (plotBest, by default best of the prior), and the log posterior is plotted (a vertical line marks the best value) and returned.
 #' 
 #' @author Florian Hartig
 #' @param bayesianSetup An object of class BayesianSetup
@@ -26,11 +26,11 @@ plotSensitivity <- function(bayesianSetup, selection = NULL, equalScale = TRUE){
   n = length(selection)
   
   post = list()
-  lowS = bayesianSetup$prior$lower[selection]
-  upS = bayesianSetup$prior$upper[selection]
-  refPar = bayesianSetup$prior$best[selection]
+  lowS = bayesianSetup$info$plotLower[selection]
+  upS = bayesianSetup$info$plotUpper[selection]
+  refPar = bayesianSetup$info$plotBest[selection]
   names = bayesianSetup$names[selection]
-  fullRefPar <- bayesianSetup$prior$best
+  fullRefPar <- bayesianSetup$info$plotBest
   
   minR = Inf
   maxR = -Inf

@@ -149,3 +149,31 @@ test_that("DIC(): warning if the effective number of parameters is negative", {
   expect_warning(d <- DIC(out), "pD is negative")
   expect_lt(d$pD, 0)
 })
+
+test_that("summary() shows parameters of small and large scale", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, c(4e-4, 2.5e5), c(5e-5, 2e4), log = TRUE)), lower = c(0, 0), upper = c(0.01, 1e6))
+  set.seed(1)
+  out <- runMCMC(bs, "DEzs", list(iterations = 3000, message = FALSE))
+  txt <- capture.output(s <- summary(out))
+  shown <- function(i) as.numeric(tail(strsplit(grep(paste0("^par ", i, " "), txt, value = TRUE), " +")[[1]], 4))
+  expect_equal(shown(1), unname(signif(s$parameters[1, ], 3)))
+  expect_equal(shown(2), unname(round(s$parameters[2, ])))
+  expect_equal(trimws(formatParameters(c(0, -0.012345, 0.1, 1234.5678, NA, NaN))),
+               c("0.000", "-0.0123", "0.100", "1234.568", "NA", "NaN"))
+})
+
+test_that("the multivariate psrf leaves out parameters fixed by lower == upper", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x[c(1, 3)], log = TRUE)), prior = createPrior(lower = c(-5, 1, -5), upper = c(5, 1, 5)))
+  set.seed(1)
+  out <- runMCMC(bs, "DEzs", list(iterations = 1200, nrChains = 2, message = FALSE))
+  pdf(NULL); on.exit(dev.off())
+  g <- gelmanDiagnostics(out, plot = TRUE)
+  free <- gelmanDiagnostics(out, whichParameters = c(1, 3))
+  expect_true(is.finite(g$mpsrf))
+  expect_equal(g$mpsrf, free$mpsrf)
+  expect_equal(g$psrf[c(1, 3), ], free$psrf)
+  expect_true(all(is.nan(g$psrf[2, ])))
+  capture.output(s <- summary(out))
+  expect_equal(s$convergence, g$mpsrf)
+  expect_equal(gelmanDiagnostics(out, whichParameters = c("par 2", "par 3"))$mpsrf, NA) # one free parameter
+})
