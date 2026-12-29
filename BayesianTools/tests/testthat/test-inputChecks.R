@@ -27,10 +27,15 @@ test_that("gibbsProbabilities of wrong length give an error (#329)", {
   expect_error(runMCMC(bs, "Metropolis", settings = list(gibbsProbabilities = c(1, 1, 1), iterations = 30, message = FALSE)), "gibbsProbabilities must have one entry per parameter \\(2\\), but has 3")
 })
 
-test_that("a run stops if no sample has a finite posterior (#329)", {
+test_that("a warning if no recorded sample has a finite posterior (#329)", {
   bs <- createBayesianSetup(function(x) NaN, lower = c(-5, -5), upper = c(5, 5))
   for (s in c("Metropolis", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk")){
-    expect_error(suppressMessages(runMCMC(bs, s, settings = list(iterations = 60, optimize = FALSE, message = FALSE))), "not finite for any recorded sample", info = s)
+    warned <- capture_warnings(suppressMessages(out <- runMCMC(bs, s, settings = c(list(iterations = 60, nrChains = 2, message = FALSE), if (s == "Metropolis") list(optimize = FALSE)))))
+    expect_length(warned, 2) # one per chain
+    expect_match(warned, "not finite for any recorded sample", info = s)
+    expect_equal(ncol(getSample(out)), 2)
+    expect_error(capture.output(suppressWarnings(suppressMessages({ print(out); summary(out); MAP(out); gelmanDiagnostics(out) }))), NA, info = s)
+    expect_warning(suppressMessages(runMCMC(out[[1]])), "not finite for any recorded sample", info = s)
   }
   # start values with posterior -Inf are allowed: the chain can move to finite values
   bs2 <- createBayesianSetup(function(x) if (all(abs(x) < 0.05)) -Inf else ll2(x), lower = c(-5, -5), upper = c(5, 5))

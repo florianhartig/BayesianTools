@@ -13,12 +13,12 @@ chk("no prior and no lower / upper", createBayesianSetup(ll), expect = "error")
 chk("lower larger than upper", createBayesianSetup(ll, lower = c(10, -10), upper = c(-10, 10)), expect = "error")
 chk("lower and upper of different length (upper is recycled)", createBayesianSetup(ll, lower = c(-10, -10), upper = 10))
 chk("names of wrong length", runMCMC(createBayesianSetup(ll, lower = c(-10, -10), upper = c(10, 10), names = "a"), settings = st), expect = "error")
-# an error in the likelihood is caught and the value set to -Inf; a run in which this happens for all samples stops
-chk("likelihood with an error", runMCMC(createBayesianSetup(function(p) stop("model crashed"), lower = c(-10, -10), upper = c(10, 10)), settings = st), expect = "error")
+# an error in the likelihood is caught and the value set to -Inf; a run in which this happens for all samples gives a warning
+chk("likelihood with an error", runMCMC(createBayesianSetup(function(p) stop("model crashed"), lower = c(-10, -10), upper = c(10, 10)), settings = st))
 chk("likelihood returning a vector", runMCMC(createBayesianSetup(function(p) dnorm(y, p[1], log = TRUE), lower = c(-10, -10), upper = c(10, 10)), settings = st), expect = "error")
 chk("likelihood returning NA at some parameters",
     runMCMC(createBayesianSetup(function(p) if(p[1] > 2) NA else ll(p), lower = c(-10, -10), upper = c(10, 10)), settings = st))
-chk("likelihood returning NaN everywhere", runMCMC(createBayesianSetup(function(p) NaN, lower = c(-10, -10), upper = c(10, 10)), settings = st), expect = "error")
+chk("likelihood returning NaN everywhere", runMCMC(createBayesianSetup(function(p) NaN, lower = c(-10, -10), upper = c(10, 10)), settings = st))
 chk("likelihood returning a positive density (not log)", runMCMC(createBayesianSetup(function(p) exp(ll(p)), lower = c(-10, -10), upper = c(10, 10)), settings = st))
 
 # runMCMC arguments

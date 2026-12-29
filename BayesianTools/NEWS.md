@@ -95,7 +95,7 @@ Input checks (#329)
 - runMCMC() reports misspelled names in the setting blockUpdate, and a negative burnin gives an error.
 - runMCMC(): nrChains that is not a positive whole number gives an error; nrChains = 0 ran one chain.
 - runMCMC(): start values given in settings that lie outside the prior give an error instead of a warning; Metropolis then printed an error from Matrix::nearPD and returned a chain stuck at the start value.
-- runMCMC() with the MCMC samplers (not SMC): a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere) ends with an error instead of returning a chain of -Inf.
+- runMCMC() with the MCMC samplers (not SMC): a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere, or by chance in a very short run) gives a warning.
 - Metropolis: gibbsProbabilities with a length different from the number of parameters gives a clear error.
 - A likelihood that returns more than one value per parameter vector now gives the clear error also with parallel = TRUE, a number of cores or "external", instead of warnings or a wrong chain.
 
