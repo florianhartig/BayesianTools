@@ -32,7 +32,7 @@ test_that("a warning if no recorded sample has a finite posterior (#329)", {
   for (s in c("Metropolis", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk")){
     warned <- capture_warnings(suppressMessages(out <- runMCMC(bs, s, settings = c(list(iterations = 60, nrChains = 2, message = FALSE), if (s == "Metropolis") list(optimize = FALSE)))))
     expect_length(warned, 2) # one per chain
-    expect_match(warned, "not finite for any recorded sample", info = s)
+    expect_match(warned, "^Chain [12] of 2: .*not finite for any recorded sample", info = s)
     expect_equal(ncol(getSample(out)), 2)
     expect_error(capture.output(suppressWarnings(suppressMessages({ print(out); summary(out); MAP(out); gelmanDiagnostics(out) }))), NA, info = s)
     expect_warning(suppressMessages(runMCMC(out[[1]])), "not finite for any recorded sample", info = s)

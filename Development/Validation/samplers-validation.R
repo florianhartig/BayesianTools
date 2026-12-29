@@ -104,7 +104,8 @@ runTask <- function(tk) {
   if (tk$sampler != "SMC") st$iterations <- N(tk$iterations)
   t0 <- proc.time()[3]
   res <- tryCatch({
-    out <- suppressWarnings(suppressMessages(runMCMC(tg$setup, tk$sampler, st)))
+    out <- suppressWarnings(suppressMessages(withCallingHandlers(runMCMC(tg$setup, tk$sampler, st),
+      warning = function(w) if (grepl("not finite for any recorded sample", conditionMessage(w))) stop(conditionMessage(w))))) # counts as a failed run
     d <- extractDraws(out, tg$setup$numPars)
     s <- tg$stats(d)
     data.frame(case = tk$case, target = tk$target, rep = tk$rep, stat = names(s), value = unname(s),
