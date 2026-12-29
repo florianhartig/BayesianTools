@@ -157,9 +157,9 @@ test_that("summary() shows parameters of small and large scale", {
   txt <- capture.output(s <- summary(out))
   shown <- function(i) as.numeric(tail(strsplit(grep(paste0("^par ", i, " "), txt, value = TRUE), " +")[[1]], 4))
   expect_equal(shown(1), unname(signif(s$parameters[1, ], 3)))
-  expect_equal(shown(2), unname(round(s$parameters[2, ])))
-  expect_equal(trimws(formatParameters(c(0, -0.012345, 0.1, 1234.5678, NA, NaN))),
-               c("0.000", "-0.0123", "0.100", "1234.568", "NA", "NaN"))
+  expect_equal(shown(2), unname(round(s$parameters[2, ], 3)))
+  expect_equal(trimws(formatParameters(c(0, -0.012345, 0.1, 123456.7891, 1e200, NA, NaN))),
+               c("0.000", "-0.0123", "0.100", "123456.789", "1e+200", "NA", "NaN"))
 })
 
 test_that("the multivariate psrf leaves out parameters fixed by lower == upper", {

@@ -231,26 +231,21 @@ test_that("runs of a list with different settings continue with their own settin
 })
 
 test_that("runMCMC() shows only the first message about failed likelihood evaluations", {
-  messages <- function(expr) {
-    m <- character()
-    withCallingHandlers(expr, message = function(cond) { m <<- c(m, conditionMessage(cond)); invokeRestart("muffleMessage") })
-    m
-  }
-  ll <- function(x) if (x[1] > 0) stop("boom") else if (x[2] > 0) NA else ll2(x)
+  ll <- function(x) if (x[1] > 0.1) stop("boom") else if (x[1] > 0) stop("other") else if (x[2] > 0) NA else ll2(x)
   bs <- createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5))
   set.seed(1)
-  m <- messages(runMCMC(bs, "Metropolis", list(iterations = 300, nrChains = 2, optimize = FALSE, startValue = c(-1, -1), message = FALSE)))
-  expect_length(m, 3)
-  expect_equal(sum(grepl("boom", m)), 1)
+  m <- capture_messages(runMCMC(bs, "Metropolis", list(iterations = 300, nrChains = 2, optimize = FALSE, startValue = c(-1, -1), message = FALSE)))
+  expect_length(m, 4)
+  for (text in c("boom", "other")) expect_equal(sum(grepl(text, m)), 1)
   expect_equal(sum(grepl("NA / nan", m)), 1)
-  expect_match(m[3], "[0-9]+ error\\(s\\) in the likelihood and [0-9]+ likelihood value")
-  expect_length(messages(for (i in 1:3) bs$likelihood$density(c(1, 1))), 3) # outside runMCMC(): all
+  expect_match(m[4], "[0-9]+ error\\(s\\) in the likelihood and [0-9]+ value")
+  expect_length(capture_messages(for (i in 1:3) bs$likelihood$density(c(1, 1))), 3) # outside runMCMC(): all
   external <- createBayesianSetup(function(x) ifelse(x[, 1] > 0, NA, -rowSums(x^2)), lower = c(-5, -5), upper = c(5, 5), parallel = "external")
-  expect_length(messages(runMCMC(external, "DEzs", list(iterations = 600, message = FALSE))), 2)
+  expect_length(capture_messages(runMCMC(external, "DEzs", list(iterations = 600, message = FALSE))), 2)
   skip_on_cran()
   cluster <- suppressMessages(createBayesianSetup(function(x) if (x[1] > 0) stop("boom") else -sum(x^2), lower = c(-5, -5), upper = c(5, 5), parallel = 1))
   on.exit(stopParallel(cluster))
-  m <- messages(runMCMC(cluster, "DEzs", list(iterations = 600, message = FALSE)))
+  m <- capture_messages(runMCMC(cluster, "DEzs", list(iterations = 600, message = FALSE)))
   expect_length(m, 2)
   expect_match(m[1], "boom")
 })

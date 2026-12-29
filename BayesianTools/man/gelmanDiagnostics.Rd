@@ -11,12 +11,12 @@ gelmanDiagnostics(sampler, thin = "auto", plot = F, ...)
 
 \item{thin}{thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.}
 
-\item{plot}{should a Gelman plot be generated (not for a single parameter, and without parameters fixed by lower == upper)}
+\item{plot}{should a Gelman plot be generated (not for a single free parameter; parameters fixed by lower == upper are left out)}
 
 \item{...}{further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
 \value{
-The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter has no psrf (NaN); parameters fixed by lower == upper are left out of the mpsrf and the plot.
+The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single free parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter has no psrf (NaN); if it is fixed by lower == upper, it is left out of the mpsrf and the plot.
 }
 \description{
 Calculates the Gelman-Rubin convergence diagnostic (potential scale reduction factor, psrf; Gelman & Rubin, 1992) for each parameter and its multivariate version (mpsrf; Brooks & Gelman, 1998) from several MCMC chains, by comparing the variance within and between chains. Optionally plots how the psrf develops over the iterations.

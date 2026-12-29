@@ -256,7 +256,7 @@ Before running a sampler, evaluate the likelihood at plausible values, to check 
 setup$likelihood$density(c(100, -5, 25))
 ```
 
-We also recommend looking at how the posterior responds to each parameter. `plotSensitivity()` varies one parameter at a time over its prior range, keeps the others at their best values (by default the centre of the prior range, or the argument `best` of `createBayesianSetup()`), and plots the log posterior. Flat lines show parameters that the data hardly constrain around these values, and steps, spikes or `-Inf` values hint at problems of the model or the likelihood. The analysis is cheap compared to a sampler run (20 evaluations per parameter), but it looks only along lines through one point, so it shows neither correlations between the parameters nor the behaviour far from the best values.
+We also recommend looking at how the posterior responds to each parameter. `plotSensitivity()` varies one parameter at a time over its plotting range (by default the prior range), keeps the others at their best values (by default the centre of the prior range, or the argument `best` of `createBayesianSetup()`), and plots the log posterior. Flat lines show parameters that the data hardly constrain around these values, and steps, spikes or `-Inf` values hint at problems of the model or the likelihood. The analysis is cheap compared to a sampler run (20 evaluations per parameter), but it looks only along lines through one point, so it shows neither correlations between the parameters nor the behaviour far from the best values.
 
 ```{r, fig.width = 6, fig.height = 6, fig.cap = "One-factor-at-a-time sensitivity analysis of the regression example: the log posterior along each parameter, with the other parameters at the given best values (vertical lines). Each panel has its own y scale (equalScale = FALSE)."}
 setupBest <- createBayesianSetup(likelihood, lower = c(-50, -20, 0.1), upper = c(250, 20, 100),
@@ -585,7 +585,7 @@ With `ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0`, the SMC reac
 **Recommendations.**
 
 - Use the SMC for slow models whose likelihood can be evaluated in parallel, for multimodal posteriors, and to estimate the marginal likelihood.
-- Use more particles for more parameters or complex posteriors; with too few particles, the estimates have a large Monte Carlo error and the estimate of the log marginal likelihood is biased downwards. In hierarchical models, increase `resamplingSteps` rather than the number of particles (see `?smcSampler`).
+- Use more particles for more parameters or complex posteriors; with too few particles, the estimates have a large Monte Carlo error and the estimate of the log marginal likelihood is biased downwards. In hierarchical and other models with many parameters, increase `resamplingSteps` rather than the number of particles (see `?smcSampler`).
 - A larger `ess.limit` gives more, smaller steps, and more `resamplingSteps` move the particles further after each resampling; both make the result more reliable at the cost of more likelihood evaluations.
 - Repeat the run and compare the results to judge the Monte Carlo error.
 

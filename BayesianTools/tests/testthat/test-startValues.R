@@ -57,6 +57,11 @@ test_that("one parameter: the start value is kept if the optimum is worse", {
   out <- runMCMC(bs, "Metropolis", list(iterations = 500, startValue = 3.2, message = FALSE))
   expect_equal(out$chain[[1, 1]], 3.2)
   expect_equal(mean(getSample(out)), 3, tolerance = 0.05)
+  # a likelihood that draws random numbers: the comparison leaves the random numbers of the run unchanged
+  seed <- NULL
+  noisy <- createBayesianSetup(function(x) { seed <<- c(seed, runif(1)); dnorm(x, 3, log = TRUE) }, lower = -10, upper = 10)
+  set.seed(1); invisible(runMCMC(noisy, "Metropolis", list(iterations = 10, startValue = 5, message = FALSE)))
+  expect_equal(sum(duplicated(seed)), 1)
   # otherwise the optimum is used
   out <- runMCMC(createBayesianSetup(function(x) dnorm(x, 3, log = TRUE), lower = -10, upper = 10), "Metropolis", list(iterations = 100, startValue = 5, message = FALSE))
   expect_equal(out$chain[[1, 1]], 3, tolerance = 1e-3)

@@ -5,7 +5,7 @@
 #' @author Florian Hartig
 #' @param sampler an object of class mcmcSampler or mcmcSamplerList (SMC output is refused)
 #' @param thin thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.
-#' @param plot should a Gelman plot be generated (not for a single parameter, and without parameters fixed by lower == upper)
+#' @param plot should a Gelman plot be generated (not for a single free parameter; parameters fixed by lower == upper are left out)
 #' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' 
 #' @details The function calls [coda::gelman.diag] to calculate Gelman-Rubin diagnostics and [coda::gelman.plot] to produce the plots. 
@@ -34,7 +34,7 @@
 #'
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. & \enc{Bürkner}{Buerkner}, P.-C. (2021). Rank-normalization, folding, and localization: an improved Rhat for assessing convergence of MCMC (with discussion). Bayesian Analysis, 16, 667-718. \doi{10.1214/20-BA1221}
 #'
-#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter has no psrf (NaN); parameters fixed by lower == upper are left out of the mpsrf and the plot.
+#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single free parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter has no psrf (NaN); if it is fixed by lower == upper, it is left out of the mpsrf and the plot.
 #' @family diagnostics
 #' @seealso \code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
 #' @examples

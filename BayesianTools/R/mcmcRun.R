@@ -567,7 +567,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 
 
 #' Start value and proposal generator of the Metropolis sampler
-#' @description Creates the default proposal generator of \code{\link{Metropolis}} (a normal proposal with standard deviation 1/50 of the prior range per parameter, or 1 for parameters without two finite bounds, before the scaling factor of \code{\link{createProposalGenerator}}) and the start value (the centre of the prior range, if not given). With settings$optimize = TRUE (ignored for a proposal with otherDistribution), it sets the start value to the optimum of the posterior and the proposal covariance to the inverse of the negative Hessian there.
+#' @description Creates the default proposal generator of \code{\link{Metropolis}} (a normal proposal with standard deviation 1/50 of the prior range per parameter, or 1 for parameters without two finite bounds, before the scaling factor of \code{\link{createProposalGenerator}}) and the start value (the centre of the prior range, if not given). With settings$optimize = TRUE (ignored for a proposal with otherDistribution), it sets the start value to the optimum of the posterior (with one parameter only if it is not worse than the given start value) and the proposal covariance to the inverse of the negative Hessian there.
 #' @author Florian Hartig
 #' @param proposalGenerator proposal generator; if NULL, a new one is created
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
@@ -615,7 +615,12 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
         optresul <- optim(par=settings$startValue,fn=target, method=method, hessian=F, control=list("fnscale"=-1, "maxit" = 10000), lower = lower, upper = upper)
       }
       # Brent ignores the start value and can end at a worse point, e.g. in a region where the density is zero or constant
-      if(optresul$value == -1e20 || (bayesianSetup$numPars == 1 && optresul$value < target(settings$startValue))) optresul$par = settings$startValue
+      if(bayesianSetup$numPars == 1){
+        seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE) # a likelihood that draws random numbers must not change seeded runs
+        if(optresul$value < target(settings$startValue)) optresul$par = settings$startValue
+        if(!is.null(seed)) assign(".Random.seed", seed, envir = globalenv())
+      }
+      if(optresul$value == -1e20) optresul$par = settings$startValue
       settings$startValue = optresul$par
       outside = FALSE
       hessian = numDeriv::hessian(function(x) {out <- target(x); if (out == -1e20) outside <<- TRUE; out}, optresul$par)

@@ -375,13 +375,13 @@ summaryValues <- function(object, ...){
 }
 
 # parameter table of printSummary(): 3 decimals, but 3 significant digits for values below 0.1 (parameters of
-# small scale were shown as 0) and no decimals for values from 1e5 on
+# small scale were shown as 0); only extreme values in scientific notation
 formatParameters <- function(x){
   out <- formatC(x, digits = 3, format = "f")
   small <- which(x != 0 & abs(x) < 0.1)
-  large <- which(is.finite(x) & abs(x) >= 1e5)
+  large <- which(is.finite(x) & abs(x) >= 1e15)
   out[small] <- formatC(x[small], digits = 3, format = "g", flag = "#")
-  out[large] <- formatC(x[large], digits = 0, format = "f")
+  out[large] <- formatC(x[large], digits = 7, format = "g")
   out
 }
 

@@ -31,7 +31,7 @@ Turns a function of one parameter vector into a function that evaluates a matrix
 \details{
 With a cluster, the packages, objects and DLLs given in parallelOptions are loaded on the workers when the cluster is created; elements that are not given keep their default, and an element set to NULL loads nothing. By default, all attached packages and all objects of the global environment are copied, which can be slow for a large workspace. Instead, the packages and objects can be listed explicitly, or functions of packages can be called with their namespace in fun (e.g. BayesianTools::VSEM() instead of VSEM()).
 
-With a cluster, an error of fun for one parameter row gives -Inf for that row and a message in the main process.
+With a cluster, an error of fun for one parameter row gives -Inf for that row and a message in the main process (during \code{\link{runMCMC}}, repeated messages are not shown).
 }
 \note{
 Can be used to make functions compatible with the package sensitivity, which evaluates a matrix of parameter vectors.

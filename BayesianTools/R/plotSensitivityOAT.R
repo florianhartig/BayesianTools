@@ -26,11 +26,11 @@ plotSensitivity <- function(bayesianSetup, selection = NULL, equalScale = TRUE){
   n = length(selection)
   
   post = list()
-  lowS = bayesianSetup$info$plotLower[selection]
-  upS = bayesianSetup$info$plotUpper[selection]
-  refPar = bayesianSetup$info$plotBest[selection]
+  lowS = rep_len(bayesianSetup$info$plotLower, bayesianSetup$numPars)[selection]
+  upS = rep_len(bayesianSetup$info$plotUpper, bayesianSetup$numPars)[selection]
+  fullRefPar <- rep_len(bayesianSetup$info$plotBest, bayesianSetup$numPars)
+  refPar = fullRefPar[selection]
   names = bayesianSetup$names[selection]
-  fullRefPar <- bayesianSetup$info$plotBest
   
   minR = Inf
   maxR = -Inf
