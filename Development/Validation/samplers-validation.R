@@ -63,9 +63,26 @@ cases <- list(
   DREAMzs_discrete = list("DREAMzs", list(discrete = 2), "discrete4", 1.5e5),
   # added Dec 2026: a single difference pair, wrong jump direction before #352
   DREAM_pairs1    = list("DREAM", list(DEpairs = 1), "mvn3", 1.5e5),
-  DREAMzs_pairs1  = list("DREAMzs", list(DEpairs = 1), "mvn3", 1.5e5)
+  DREAMzs_pairs1  = list("DREAMzs", list(DEpairs = 1), "mvn3", 1.5e5),
+  # added Dec 2026: parameters fixed by lower == upper
+  DEzs_fixed      = list("DEzs", list(), "normal2fixed3", 1.5e5),
+  DEzs_fixedParallelExt = list("DEzs", list(), "normal2fixed3", 1.5e5, parallel = "external"),
+  DREAMzs_fixed   = list("DREAMzs", list(), "normal2fixed3", 1.5e5),
+  DREAM_fixed     = list("DREAM", list(), "normal2fixed3", 1.5e5),
+  Twalk_fixed     = list("Twalk", list(), "normal2fixed3", 2e5),
+  AM_fixed        = list("AM", list(), "normal2fixed3", 1e5),
+  DRAM_fixed      = list("DRAM", list(), "normal2fixed3", 1e5),
+  DE_eps_fixed    = list("DE", list(eps = 0.01), "normal2fixed3", 1.5e5),
+  # added Dec 2026: likelihood -Inf in half of the prior
+  Metropolis_half = list("Metropolis", list(), "half2", 1e5),
+  AM_half         = list("AM", list(), "half2", 1e5),
+  DR_half         = list("DR", list(), "half2", 1e5),
+  DRAM_half       = list("DRAM", list(), "half2", 1e5),
+  DE_half         = list("DE", list(), "half2", 1.5e5),
+  DREAM_half      = list("DREAM", list(), "half2", 1.5e5),
+  Twalk_half      = list("Twalk", list(), "half2", 2e5)
 )
-allTargets <- c(allT, "iid6", "conjugate2", "discrete4")
+allTargets <- c(allT, "iid6", "conjugate2", "discrete4", "normal2fixed3", "half2")
 
 tasks <- list()
 for (ci in seq_along(cases)) {

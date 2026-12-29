@@ -48,6 +48,7 @@
 calibrationTest <- function(posteriorList, priorDraws, ...){
   
   priorDraws = as.matrix(priorDraws)
+  if(is.null(colnames(priorDraws))) colnames(priorDraws) = paste("par", 1:ncol(priorDraws))
   nPar <- ncol(priorDraws)
   if(length(posteriorList) != nrow(priorDraws)) stop("posteriorList must contain one posterior for each row of priorDraws")
   
@@ -73,8 +74,10 @@ calibrationTest <- function(posteriorList, priorDraws, ...){
 
   for(i in 1:nPar){
     
-    hist(x[,i], breaks = 50, freq = F, col = "#99000020", main = colnames(priorDraws)[i])
-    hist(priorDraws[,i], breaks = 50, freq = F, col = "#00990020", add = T)
+    h = list(hist(x[,i], breaks = 50, plot = F), hist(priorDraws[,i], breaks = 50, plot = F))
+    plot(h[[1]], freq = F, col = "#99000020", main = colnames(priorDraws)[i], xlab = "Prior (green), posteriors (red)",
+         xlim = range(h[[1]]$breaks, h[[2]]$breaks), ylim = c(0, max(h[[1]]$density, h[[2]]$density)))
+    plot(h[[2]], freq = F, col = "#00990020", add = T)
     
     hist(ranks[,i], breaks = seq(0, 1, len = 21), freq = F, main = paste(colnames(priorDraws)[i], "ranks"), xlab = "Normalized rank")
     abline(h = 1, col = "red")

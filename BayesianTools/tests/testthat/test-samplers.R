@@ -75,3 +75,62 @@ test_that("delayed rejection with Gibbs updates stops with an error (#288 point 
   expect_error(runMCMC(setup, "DR", list(iterations = 200, gibbsProbabilities = c(1, 1), optimize = FALSE, message = FALSE)), "cannot be combined")
 })
 
+test_that("parameters fixed by lower == upper do not change the posterior of the others", {
+  skip_on_cran()
+  ll <- function(x) dnorm(x[1], log = TRUE)
+  bs <- createBayesianSetup(ll, prior = createPrior(lower = c(-10, rep(1, 5)), upper = c(10, rep(1, 5))))
+  # before: DEzs and DREAMzs 1.4 (snooker correction counted the fixed parameters), AM and DRAM stuck after the first adaptation
+  for (s in c("DEzs", "DREAMzs", "Twalk", "AM", "DRAM")) {
+    set.seed(1)
+    x <- getSample(suppressWarnings(runMCMC(bs, s, list(iterations = 15000, message = FALSE))), start = 1000) # AM, DRAM: the start covariance has zeros
+    expect_equal(sd(x[, 1]), 1, tolerance = 0.12, info = s)
+    expect_true(all(x[, -1] == 1), info = s)
+  }
+})
+
+test_that("bounds of length 1 in createPrior() hold for all parameters", {
+  set.seed(1)
+  p <- createPrior(function(x) sum(dnorm(x, log = TRUE)), sampler = function() rnorm(3), lower = -10, upper = 10)
+  bs <- createBayesianSetup(function(x) 0, p)
+  expect_equal(bs$prior[c("lower", "upper", "best")], list(lower = rep(-10, 3), upper = rep(10, 3), best = rep(0, 3)))
+  expect_equal(fixParameters(bs, 1, 0)$numPars, 2) # stopped with bounds of length 1
+  expect_equal(createPrior(sampler = function() runif(3, -10, 10), lower = -10, upper = 10)$density(rep(0, 3)), -3 * log(20))
+  bs$prior$lower <- -10; bs$prior$upper <- 10 # as in setups saved with 0.2.0
+  x <- getSample(runMCMC(bs, "Twalk", list(iterations = 6000, message = FALSE)))
+  expect_lt(max(abs(cor(x)[upper.tri(diag(3))])), 0.9) # moved as one parameter, the correlations are 1
+})
+
+test_that("fixed parameters are not moved by the noise of the DE and DREAM samplers", {
+  skip_on_cran()
+  bs <- createBayesianSetup(function(x) sum(dnorm(x[c(1, 3)], log = TRUE)), prior = createPrior(lower = c(-10, 1, -10), upper = c(10, 1, 10)))
+  for (s in c("DE", "DEzs", "DREAM", "DREAMzs")) for (parallel in if (s %in% c("DEzs", "DREAMzs")) c(FALSE, TRUE) else FALSE) {
+    set.seed(1)
+    noise <- if (s == "DEzs") list(eps.add = 0.01) else list(eps = 0.01)
+    bsRun <- if (!parallel) bs else createBayesianSetup(function(m) rowSums(dnorm(m[, c(1, 3), drop = FALSE], log = TRUE)), prior = bs$prior, parallel = "external")
+    x <- getSample(runMCMC(bsRun, s, c(list(iterations = 10000, message = FALSE), noise)))
+    expect_equal(sd(x[, 1]), 1, tolerance = 0.12, info = paste(s, parallel))
+    expect_gt(length(unique(x[, 1])), 1000, label = paste(s, parallel, "distinct values")) # before: about 500 or fewer
+  }
+})
+
+test_that("DR: proposal covariance that correlates a fixed with a free parameter", {
+  skip_on_cran()
+  bs <- createBayesianSetup(function(x) dnorm(x[1], log = TRUE), prior = createPrior(lower = c(-10, 1), upper = c(10, 1)))
+  set.seed(1)
+  S <- createProposalGenerator(matrix(c(4, 3.8, 3.8, 4), 2))
+  out <- runMCMC(bs, "DR", list(iterations = 20000, optimize = FALSE, proposalGenerator = S, message = FALSE))
+  expect_equal(sd(getSample(out)[, 1]), 1, tolerance = 0.1) # 1.5 with the full covariance in the acceptance ratio
+})
+
+test_that("AM and DRAM with one parameter recover if the chain has not moved before the adaptation", {
+  skip_on_cran()
+  expect_equal(updateProposalGenerator(createProposalGenerator(1), c(NA_real_, NA))$covariance[1], 1) # NA: not changed
+  bs <- createBayesianSetup(function(x) dnorm(x, log = TRUE), lower = -10, upper = 10)
+  for (s in c("AM", "DRAM")) {
+    set.seed(1)
+    out <- runMCMC(bs, s, list(iterations = 25000, startValue = 3, optimize = FALSE, proposalGenerator = createProposalGenerator(1e6), message = FALSE))
+    expect_equal(length(unique(out$chain[1:3000, 1])), 1, info = s)
+    x <- getSample(out)[, 1] # before: one value
+    expect_equal(c(mean(x), sd(x)), c(0, 1), tolerance = 0.15, info = s)
+  }
+})

@@ -5,9 +5,9 @@
 #' @author Florian Hartig
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
 #' @param settings a list of settings - possible options follow 
-#' @param startValue start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is obtained from the BayesianSetup
+#' @param startValue start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is drawn from the prior (again if the log posterior is -Inf, see \code{\link{runMCMC}})
 #' @param optimize logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)
-#' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}})
+#' @param proposalGenerator optional, proposal generator object (see \code{\link{createProposalGenerator}}). With optimize = TRUE (the default), its covariance is replaced by the one from the optimization; set optimize = FALSE to use it as given
 #' @param proposalScaling additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typically, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(0:(DRlevels - 1)), i.e. c(1, 0.5) for DRlevels = 2.
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start value is the first row of the chain.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
@@ -66,9 +66,6 @@ Metropolis <- function(bayesianSetup,
   
   settings = applySettingsDefault(settings, sampler = "Metropolis")
   
-  if(is.null(settings$startValue)){
-    settings$startValue = bayesianSetup$prior$sampler()
-  }
   if(is.function(settings$startValue)){
     settings$startValue = settings$startValue()
   }
@@ -87,6 +84,14 @@ Metropolis <- function(bayesianSetup,
   # Decreasing scaling for DRAM by default
   if (is.null(settings$proposalScaling)) settings$proposalScaling = 0.5^(- 0:(settings$DRlevels -1))
   
+  start = NULL
+  if(is.null(settings$startValue)){
+    settings$startValue = bayesianSetup$prior$sampler()
+    # before the optimization, which cannot leave a region with zero posterior density
+    start = redrawStart(matrix(settings$startValue, nrow = 1), rbind(setup$posterior$density(settings$startValue, returnAll = T)), setup)
+    settings$startValue[] = start$X
+  }
+
   tmp <- setupStartProposal(proposalGenerator = settings$proposalGenerator, bayesianSetup = bayesianSetup, settings = settings)
   settings = tmp$settings
   proposalGenerator = tmp$proposalGenerator
@@ -96,7 +101,8 @@ Metropolis <- function(bayesianSetup,
   chain = array(dim = c(1,bayesianSetup$numPars+3))
   chain[1,1:bayesianSetup$numPars] = settings$startValue
   colnames(chain) = c(1:bayesianSetup$numPars, "LP", "LL", "LPr")
-  chain[1, (bayesianSetup$numPars+1):(bayesianSetup$numPars+3)] = setup$posterior$density(settings$startValue, returnAll = T)
+  # the density of the drawn start value is reused if the optimization has not changed it
+  chain[1, (bayesianSetup$numPars+1):(bayesianSetup$numPars+3)] = if(identical(as.vector(settings$startValue), as.vector(start$X))) start$eval else setup$posterior$density(settings$startValue, returnAll = T)
   
   current = settings$startValue
   currentLP = as.numeric(chain[1, (bayesianSetup$numPars+1)])
@@ -141,6 +147,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   CounterAccept = CounterFunEvals*mcmcSampler$acceptanceRate
   
   if (mcmcSampler$settings$DRlevels > 2) stop("DRlevels > 2 currently not implemented")
+  if (length(mcmcSampler$settings$proposalScaling) < mcmcSampler$settings$DRlevels) stop("the setting proposalScaling needs one value for each of the ", mcmcSampler$settings$DRlevels, " DRlevels; if a run is continued with more DRlevels, give both, e.g. proposalScaling = c(1, 0.5)")
   
   # objects created before version 0.2.0 store neither the full current state nor the iterations done
   if(is.null(mcmcSampler$currentEval)) mcmcSampler$currentEval = mcmcSampler$setup$posterior$density(mcmcSampler$current, returnAll = T)
@@ -154,6 +161,14 @@ sampleMetropolis <- function(mcmcSampler, iterations){
   counter <- nrow(mcmcSampler$chain)
   mcmcSampler$chain = rbind(mcmcSampler$chain, array(dim = c(sum(record), mcmcSampler$setup$numPars+3)))
   
+  fixed <- isFixed(mcmcSampler$setup)
+  if (any(fixed) && is.null(mcmcSampler$proposalGenerator$otherDistribution)) { # delayed rejection needs a proposal density without correlations with fixed parameters
+    S <- mcmcSampler$proposalGenerator$covariance
+    S[fixed,] <- S[,fixed] <- 0
+    diag(S)[fixed] <- 1
+    mcmcSampler$proposalGenerator$covariance <- S
+    mcmcSampler$proposalGenerator <- updateProposalGenerator(mcmcSampler$proposalGenerator)
+  }
   alpha = rep(NA, mcmcSampler$settings$DRlevels)
   proposalEval = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = 3)
   proposal = matrix( nrow = mcmcSampler$settings$DRlevels, ncol = mcmcSampler$setup$numPars)
@@ -173,6 +188,7 @@ sampleMetropolis <- function(mcmcSampler, iterations){
     for (j in 1:mcmcSampler$settings$DRlevels){
       
       proposal[j,] = mcmcSampler$proposalGenerator$returnProposal(x = mcmcSampler$current, scale = mcmcSampler$settings$proposalScaling[j])
+      proposal[j,fixed] = mcmcSampler$current[fixed] # lower == upper; the adapted covariance has a small variance (eps) for them
       proposalEval[j,] <- mcmcSampler$setup$posterior$density(proposal[j,], returnAll = T)
       CounterFunEvals <- CounterFunEvals+1
       

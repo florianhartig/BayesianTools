@@ -74,6 +74,6 @@ if(!is.null(out)) near("DEzs with parallel = 'external': posterior mean (in post
 out = chk("DEzs with startValue matrix of 3 rows", runMCMC(setup, settings = list(startValue = matrix(c(0, 0, 1, 1, -1, -1), 3, byrow = TRUE), iterations = 3000, message = FALSE)))
 # with the default optimize = TRUE, the chain starts at the optimum found from startValue
 out = chk("Metropolis with startValue vector, optimize = FALSE", runMCMC(setup, sampler = "Metropolis", settings = list(startValue = c(1, 0.5), optimize = FALSE, iterations = 3000, message = FALSE)))
-if(!is.null(out)) chk("Metropolis chain starts at startValue", stopifnot(all(getSample(out)[1, ] == c(1, 0.5))))
+if(!is.null(out)) chk("Metropolis chain starts at startValue", stopifnot(all(getSample(out, start = 1)[1, ] == c(1, 0.5))))
 
 saveLog("02_priorsAndSetup")

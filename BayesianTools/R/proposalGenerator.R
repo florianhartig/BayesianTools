@@ -184,7 +184,7 @@ print.proposalGenerator <- function(x, ...){
 #' @param proposal an object of class proposalGenerator
 #' @param chain a chain to create the covariance matrix from (optional). With otherDistribution, the columns of the parameters modified by otherDistribution are not used.
 #' @param message whether to print an updating message
-#' @param eps value added to the diagonal of the covariance of the chain (more than one parameter), which is then made positive definite with Matrix::nearPD
+#' @param eps value added to the diagonal of the covariance of the chain (more than one parameter), which is then made positive definite with Matrix::nearPD; for one parameter, variance used if all values of the chain are equal
 #' @param manualScaleAdjustment multiplicative factor for the covariance of the chain
 #' @return A new object of class proposalGenerator (see \code{\link{createProposalGenerator}}). The covariance is not changed if the chain gives NA values.
 #' @seealso \code{\link{createProposalGenerator}} (with further examples)
@@ -204,6 +204,7 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
       covar = as.matrix(Matrix::nearPD(covar + diag(eps, npar))$mat)    
     }else{
       covar = as.matrix(var(as.vector(chain)) * manualScaleAdjustment) # a variance, not an sd (#288 point 3)
+      if(!is.na(covar) && length(unique(as.vector(chain))) == 1) covar[] = eps # a chain that has not moved could never move again
     }
     if(!any(is.na(covar))) proposal$covariance = covar
   }
@@ -220,7 +221,7 @@ updateProposalGenerator <- function(proposal,chain = NULL,  message = F, eps = 1
   )
   
   if(message == T){
-    cat("Proposalgenerator settings changed")
+    cat("Proposalgenerator settings changed\n")
     print(out)
   }
   return(out)

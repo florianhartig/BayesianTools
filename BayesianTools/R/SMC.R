@@ -44,7 +44,7 @@
 #'
 #' The initial particles are the particles of an SMC run, or 1000 equally spaced draws of an MCMC run; an MCMC run should be converged, with an effective sample size of at least about 1000. For runs with several chains, the draws of all chains are used. \code{info$logZ} estimates the log marginal likelihood of the new data given the old; \code{\link{marginalLikelihood}} of out2 refers to the setup of out2, whose prior is the unnormalized old posterior, and does not estimate this quantity.
 #'
-#' \strong{Checking a run} (rules of thumb): the acceptance rates (\code{info$acceptance}) should not be close to 0, otherwise the particles are hardly moved (increase \code{resamplingSteps} or reduce \code{proposalScale}). Few unique particles after resampling (\code{info$survivingParticles}) indicate too few particles. Repeat the run with another seed: if the posterior summaries or \code{logZ} differ noticeably, increase the number of particles or \code{resamplingSteps}.
+#' \strong{Checking a run} (rules of thumb): the acceptance rates (\code{info$acceptance}) should not be close to 0, otherwise the particles are hardly moved (increase \code{resamplingSteps} or reduce \code{proposalScale}). Few unique particles after resampling (\code{info$survivingParticles}) indicate too few particles. Repeat the run with another seed: if the posterior summaries or \code{logZ} differ noticeably, increase \code{resamplingSteps} or the number of particles. In hierarchical models (group effects with an estimated standard deviation), the default number of steps can be too small; the posterior is then too wide and \code{logZ} too low, and more particles do not solve this. Repeat the run with a larger \code{resamplingSteps} (e.g. 40) until the standard deviations and \code{logZ} no longer change, or use an MCMC sampler.
 #'
 #' \strong{Importance resampling} (sampling importance resampling, SIR): with a very small \code{ess.limit} (e.g. 1e-10), beta goes to 1 in one step, and with \code{resamplingSteps = 0} and \code{lastMutateSteps = 0}, the particles are not moved. This replaces the former settings \code{iterations = 1, resampling = FALSE}.
 #'
@@ -108,7 +108,7 @@ smcSampler <- function(bayesianSetup, initialParticles = 1000, ess.limit = 0.5, 
   particles <- initialParticles
   N <- nrow(particles)
   disc <- getDiscrete(discrete, setup$numPars, setup$names, particles)
-  fixed <- if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else setup$prior$lower == setup$prior$upper
+  fixed <- isFixed(setup)
   if(any(disc) && mutate.method != "DE") stop("smcSampler: the setting discrete is for mutate.method = \"DE\"; for \"Metropolis\" use a proposal with otherDistribution (see createProposalGenerator)")
   if(N < (if(mutate.method == "DE") 6 else 2)) stop("smcSampler: mutate.method = \"DE\" needs at least 6, \"Metropolis\" at least 2 particles")
   post <- smcPosterior(setup, particles)

@@ -131,9 +131,9 @@ Two kinds of chains appear in the output. `nrChains` sets the number of independ
 
 ### Trace plots and burn-in
 
-An MCMC starts at a random point of the prior and needs a number of iterations, the burn-in, before its samples represent the posterior. Trace plots show the samples of each chain against the iteration (the left panel of each row) and their density (right panel). In the plot below, all three chains move quickly from their start values to the same range.
+An MCMC starts at a random point of the prior and needs a number of iterations, the burn-in, before its samples represent the posterior. Trace plots show the samples of each chain against the iteration (the left panel of each row) and their density (right panel). In the plot below, all nine chains (three runs with three internal chains each) move quickly from their start values to the same range.
 
-```{r trace, fig.width = 6, fig.height = 6, fig.cap = "Trace plots (left) and marginal densities (right) of the three chains of the regression example. The dashed line marks the start of the samples used by default (start = 'autoburnin')."}
+```{r trace, fig.width = 6, fig.height = 6, fig.cap = "Trace plots (left) and marginal densities (right) of the nine chains (three runs with three internal chains each) of the regression example. The dashed line marks the start of the samples used by default (start = 'autoburnin')."}
 tracePlot(out) # identical to plot(out)
 ```
 
@@ -585,7 +585,7 @@ With `ess.limit = 1e-10, resamplingSteps = 0, lastMutateSteps = 0`, the SMC reac
 **Recommendations.**
 
 - Use the SMC for slow models whose likelihood can be evaluated in parallel, for multimodal posteriors, and to estimate the marginal likelihood.
-- Use more particles for more parameters or complex posteriors; with too few particles, the estimates have a large Monte Carlo error and the estimate of the log marginal likelihood is biased downwards.
+- Use more particles for more parameters or complex posteriors; with too few particles, the estimates have a large Monte Carlo error and the estimate of the log marginal likelihood is biased downwards. In hierarchical models, increase `resamplingSteps` rather than the number of particles (see `?smcSampler`).
 - A larger `ess.limit` gives more, smaller steps, and more `resamplingSteps` move the particles further after each resampling; both make the result more reliable at the cost of more likelihood evaluations.
 - Repeat the run and compare the results to judge the Monte Carlo error.
 

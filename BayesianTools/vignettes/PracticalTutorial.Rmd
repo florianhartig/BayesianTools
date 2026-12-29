@@ -111,7 +111,7 @@ randomEffect <- rnorm(11, sd = rsigma)
 
 x <- runif(55, min = -27, max = 27)
 y <- a * x + b + rnorm(55, 0, sd = sigma) + randomEffect[group]
-plot(x, y, col = group, pch = 3)
+plot(x, y, col = rainbow(11)[group], pch = 3)
 ```
 
 With lme4, the model would be fit as `lmer(y ~ x + (1|group))`. In the Bayesian model, the 11 random effects are parameters like the others, but they are not independent: they come from a common normal distribution with mean 0, whose standard deviation is estimated as well. This distribution acts as a prior of the random effects whose width is learned from the data, which is why such models are called hierarchical. In the likelihood below, `llRandom` is the log density of the random effects under this distribution, and it is added to the log likelihood of the observations.
@@ -234,7 +234,7 @@ marginalPlot(out, prior = TRUE)
 ```
 
 ::: {.result}
-**Correlated parameters.** In process models, several parameters often affect the outputs in a similar way, so that the data constrain only combinations of them. The correlation plot shows this as strong posterior correlations, here between LUE and GAMMA and between KEXT and LAR. Such correlations slow down sampling: DEzs adapts its proposals to them, but the chains still need more iterations than for uncorrelated parameters.
+**Correlated parameters.** In process models, several parameters often affect the outputs in a similar way, so that the data constrain only combinations of them. The correlation plot shows this as strong posterior correlations, here between LUE and GAMMA and between KEXT and LAR. Such correlations slow down sampling: DEzs adapts its proposals to them, but the chains still need more iterations than for uncorrelated parameters. The posterior mean can also lie outside the bulk of the posterior. The DIC is then not reliable, and `summary()` gives a warning, as above, if its effective number of parameters is negative (see `?DIC`).
 :::
 
 ```{r, fig.width = 7, fig.height = 7, fig.cap = "Correlation plot of the calibrated VSEM parameters."}

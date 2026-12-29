@@ -6,7 +6,7 @@
 #' @author Florian Hartig
 #' @param bayesianOutput an object of class bayesianOutput, i.e. an mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList. Its likelihood must implement a log likelihood density function that can return point-wise log likelihood values ("sum" argument).
 #' @param numSamples number of parameter vectors drawn (with replacement) from the sample to calculate the WAIC
-#' @param ... optional values passed on to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @param ... optional values passed on to \code{\link{getSample}}, except whichParameters, because the likelihood needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @note The function requires that the likelihood passed on to BayesianSetup contains the option sum = TRUE/FALSE, with default TRUE. With sum = FALSE, the likelihood for each data point must be returned. For a matrix of parameter vectors (one per row), the density of the likelihood object then returns a matrix with one row per observation and one column per parameter vector; a likelihood for parallel = "external" must return this orientation (see \code{\link{createLikelihood}}). 
 #' @details
 #'
@@ -39,6 +39,8 @@
 #' @family model comparison
 #' @export
 WAIC <- function(bayesianOutput, numSamples = 1000, ...){
+
+  if (!is.null(getWhichParameters(...))) stop("WAIC() needs all parameters, because it evaluates the likelihood; whichParameters cannot be used")
 
   x = getSample(bayesianOutput, parametersOnly = F,  ...)
   

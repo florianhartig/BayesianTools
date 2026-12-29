@@ -45,11 +45,12 @@ plotSensitivity <- function(bayesianSetup, selection = NULL, equalScale = TRUE){
       parS2[selection] = parS
       post[[j]]$resp[i] = bayesianSetup$posterior$density(parS2)
     }
-    minR = min(minR, post[[j]]$resp)
-    maxR = max(maxR, post[[j]]$resp)
+    minR = min(minR, post[[j]]$resp[is.finite(post[[j]]$resp)]) # -Inf outside the range where the density is positive
+    maxR = max(maxR, post[[j]]$resp[is.finite(post[[j]]$resp)])
   }
   
   oldPar = par(mfrow = getPanels(n))
+  on.exit(par(oldPar))
   
   
   for (i in 1:n){
@@ -62,7 +63,6 @@ plotSensitivity <- function(bayesianSetup, selection = NULL, equalScale = TRUE){
   names(post) = names
   post$reference = refPar
   
-  par(oldPar)
   return(post)
 }
 

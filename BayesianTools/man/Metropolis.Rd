@@ -18,11 +18,11 @@ Metropolis(
 
 \item{settings}{a list of settings - possible options follow}
 
-\item{startValue}{start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is obtained from the BayesianSetup}
+\item{startValue}{start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is drawn from the prior (again if the log posterior is -Inf, see \code{\link{runMCMC}})}
 
 \item{optimize}{logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)}
 
-\item{proposalGenerator}{optional, proposal generator object (see \code{\link{createProposalGenerator}})}
+\item{proposalGenerator}{optional, proposal generator object (see \code{\link{createProposalGenerator}}). With optimize = TRUE (the default), its covariance is replaced by the one from the optimization; set optimize = FALSE to use it as given}
 
 \item{proposalScaling}{additional scaling parameter for the proposals that controls the different scales of the proposals after delayed rejection (typically, after a rejection, one would want to try a smaller scale). Needs to be as long as DRlevels. Defaults to 0.5^(0:(DRlevels - 1)), i.e. c(1, 0.5) for DRlevels = 2.}
 

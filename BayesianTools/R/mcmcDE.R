@@ -3,7 +3,7 @@
 #' @author Francesco Minunno and Stefan Paul
 #' @param bayesianSetup a BayesianSetup with the posterior density function to be sampled from, or the output of a previous DE run to continue it
 #' @param settings list with the settings described below; settings that are not given take their defaults from \code{\link{applySettingsDefault}} (sampler = "DE")
-#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the population size, i.e. the number of internal chains of this one DE run (sampled from the prior), or a function that returns such a matrix. Default: 3 times the number of parameters. At least 3 internal chains are needed. As DE proposes only from differences between the current states of the internal chains, the sampler cannot leave the space spanned by the start population (at most N - 1 dimensions for N chains, as eps = 0 by default). N must therefore be larger than the number of parameters, and a few times the number of parameters is recommended; e.g. startValue = 3 runs for 3 parameters, but never explores one dimension. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
+#' @param startValue (optional) either a matrix with the start population (one row per internal chain), a number defining the population size, i.e. the number of internal chains of this one DE run (sampled from the prior), or a function that returns such a matrix. Default: 3 times the number of parameters. Start values drawn from the prior with a log posterior of -Inf are drawn again (see \code{\link{runMCMC}}). At least 3 internal chains are needed. As DE proposes only from differences between the current states of the internal chains, the sampler cannot leave the space spanned by the start population (at most N - 1 dimensions for N chains, as eps = 0 by default), and with N equal to the number of parameters + 1, the volume between the chains never changes, so that the population cannot adapt to the posterior. Without block updates, N must therefore be at least the number of parameters + 2 (otherwise a warning is given), and a few times the number of parameters is recommended. Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
 #' @param iterations number of posterior evaluations, summed over all internal chains; the number of generations (updates of the whole population) is iterations divided by the number of internal chains. It must be larger than the number of internal chains.
 #' @param burnin number of iterations treated as burn-in. These iterations are not recorded in the chain. Without burn-in, the start population is the first row of the chains.
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
@@ -124,7 +124,10 @@ DE <- function(bayesianSetup,
  # X = startValue
  if (!is.matrix(X)) stop("wrong starting values")
  if (nrow(X) < 3) stop("DE needs at least 3 internal chains, but startValue gives ", nrow(X),
-                       "; use a start population of at least 3 and larger than the number of parameters")
+                       "; use a start population of at least 3 and at least the number of parameters + 2")
+ fixed <- isFixed(setup)
+ nFree <- sum(!fixed)
+ if (!restart && nrow(X) < nFree + 2 && identical(settings$blockUpdate[[1]], "none") && !isTRUE(settings$currentChain > 1)) warning("DE: ", nrow(X), " internal chains are too few for ", nFree, " parameters (without fixed ones), the samples can be far from the posterior; use at least the number of these parameters + 2 (", nFree + 2, "), better 3 times the number of parameters (setting startValue)", call. = FALSE)
 
   FUN = setup$posterior$density
   
@@ -183,6 +186,11 @@ DE <- function(bayesianSetup,
   if (settings$f>0) F1 = F2 else F1 = 0.98
   
   logfitness_X <- FUN(X, returnAll = T)
+  if(!restart && !is.matrix(settings$startValue) && !is.function(settings$startValue)){ # drawn from the prior
+    start <- redrawStart(X, logfitness_X, setup)
+    X <- start$X
+    logfitness_X <- start$eval
+  }
   
   # Write first values in chain
   if(keepStart) pChain[1,,] <- t(cbind(X,logfitness_X))
@@ -218,6 +226,7 @@ DE <- function(bayesianSetup,
       rr <- sample(iseq[-i], 2, replace = FALSE)
       x_prop <- X[i,] + F_cur * (X[rr[1],]-X[rr[2],]) + eps * rnorm(Npar,0,1)
       x_prop <- roundDiscrete(x_prop, X[i,], which(disc))
+      x_prop[fixed] <- X[i,fixed] # lower == upper, moved by the noise
       
       if(BlockStart){
         # Get the current group and update the proposal accordingly
@@ -262,6 +271,9 @@ DE <- function(bayesianSetup,
   
   list(Draws = pChain, X = as.matrix(X[,1:Npar]), generationsDone = done + n.iter)
   }
+
+# parameters fixed by lower == upper in the prior, as a logical vector
+isFixed <- function(setup) if(is.null(setup$prior$lower) || is.null(setup$prior$upper)) rep(FALSE, setup$numPars) else rep_len(setup$prior$lower == setup$prior$upper, setup$numPars) # setups of older versions can have bounds of length 1
 
 # Discrete parameters in DE, DEzs, DREAM and DREAMzs (#339)
 

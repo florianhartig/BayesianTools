@@ -24,6 +24,8 @@ void forceSymbols(DllInfo *dll){
 // [[Rcpp::export]]
 NumericMatrix vsemC(NumericVector par, NumericVector PAR){
     
+  if (par.size() < 11) stop("vsemC needs 11 parameters, but par has %i", (int) par.size());
+
   int numObs = PAR.size();
 
   // Parameter definitions

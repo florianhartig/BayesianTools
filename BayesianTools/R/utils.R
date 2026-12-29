@@ -103,9 +103,10 @@ getPanels <- function(x){
 #' @author Tankred Ott
 #' @param x matrix or vector
 #' @param numSamples number of samples (rows) to be drawn
+#' @param nChains number of chains of equal length whose rows alternate in x. With several chains, the samples are taken from the chains in turn, so that the numbers per chain differ by at most one
 #' @return matrix (or vector) with numSamples equally spaced rows (elements) of x
 #' @keywords internal
-sampleEquallySpaced <- function(x, numSamples) {
+sampleEquallySpaced <- function(x, numSamples, nChains = 1) {
   # wrong input: x is neither vector nor matrix
   if (!is.matrix(x) && !is.vector(x)) {
     stop("Expected matrix or vector for x!")
@@ -137,6 +138,10 @@ sampleEquallySpaced <- function(x, numSamples) {
   }
   
   sel <- seq(1, len, len = numSamples) 
+  if (nChains > 1) { # equal spacing over all rows could leave out chains
+    s <- seq_along(sel) - 1
+    sel <- (s * (len / nChains)) %/% length(sel) * nChains + s %% nChains + 1
+  }
   if (is.matrix(x)) {
     out <- x[sel, , drop=F]
   } else {
@@ -157,6 +162,8 @@ sampleEquallySpaced <- function(x, numSamples) {
 correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
   if (identical(thin, "auto")){
     thin = max(floor(nAuto / 5000), 1)
+  } else if (is.character(thin)) {
+    stop("thin must be \"auto\" or a number")
   } else if (is.null(thin) || thin == F || thin < 1 || is.nan(thin)) {
     thin = 1
   } else {
@@ -175,6 +182,23 @@ correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
 checkFinitePosterior <- function(chain){
   lp <- if (is.matrix(chain)) chain[, "LP"] else unlist(lapply(chain, function(x) x[, "LP"]))
   if(length(lp) > 0 && !any(is.finite(lp))) stop("The posterior density was not finite for any recorded sample. Check that the likelihood returns finite values for parameters inside the prior, or choose other start values.", call. = FALSE)
+  if (is.list(chain)) {
+    stuck <- sum(vapply(chain, function(x) isTRUE(x[nrow(x), "LP"] == -Inf), TRUE))
+    if (stuck > 0) warning(stuck, " of ", length(chain), " internal chains ended at a point with zero posterior density (log posterior -Inf), usually their start value, so the sample is not from the posterior. Give start values with a finite posterior (setting startValue) or, except for Twalk, more internal chains; DEzs and DREAMzs are less sensitive to this than DE and DREAM.", call. = FALSE)
+  }
+}
+
+
+# Start values that a sampler has drawn from the prior itself: rows with log posterior -Inf or NA, which a chain may never leave,
+# are drawn again, at most 100 times. X: matrix with one row per start value; eval: their densities (returnAll = TRUE)
+redrawStart <- function(X, eval, setup){
+  for(i in 1:100){
+    bad <- which(is.na(eval[, 1]) | eval[, 1] == -Inf)
+    if(!length(bad)) break
+    X[bad, ] <- setup$prior$sampler(length(bad))
+    eval[bad, ] <- setup$posterior$density(X[bad, , drop = length(bad) == 1], returnAll = TRUE) # a single row as a vector, as in Metropolis
+  }
+  list(X = X, eval = eval)
 }
 
 

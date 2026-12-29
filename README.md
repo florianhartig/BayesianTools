@@ -38,7 +38,7 @@ If you want to install our development version from GitHub, use
 devtools::install_github(repo = "florianhartig/BayesianTools", subdir = "BayesianTools", dependencies = T, build_vignettes = T)
 ```
 
-New developments will be done in extra branches and will be tested before merging in the developtment branch, so the developmet version should usually be usable (consider it in a beta stage), while feature branches should be considered alpha. 
+New developments will be done in extra branches and will be tested before merging in the development branch, so the development version should usually be usable (consider it in a beta stage), while feature branches should be considered alpha. 
 
 
 Status master development branch 

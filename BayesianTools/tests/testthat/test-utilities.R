@@ -93,3 +93,47 @@ test_that("testDensityBanana() needs a vector of length 2", {
   expect_error(testDensityBanana(matrix(0, 2, 2)), "vector of 2 parameters")
   expect_true(is.finite(testDensityBanana(c(0, 1))))
 })
+
+test_that("convertCoda() output without likelihood works in plots and DIC, also for one parameter as a vector", {
+  set.seed(1)
+  chains <- function(d) coda::mcmc.list(lapply(1:2, function(i) coda::mcmc(if (d == 1) rnorm(100) else matrix(rnorm(100 * d), 100))))
+  pdf(NULL); on.exit(dev.off())
+  for (d in 1:2) {
+    out <- convertCoda(chains(d))
+    expect_equal(dim(getSample(out)), c(200, d))
+    expect_message(marginalPlot(out), "no sampler")
+    expect_message(plotDiagnostic(out, start = 50), "DIC is not available")
+    expect_true(is.na(DIC(out)$DIC))
+  }
+  expect_equal(dim(getSample(convertCoda(chains(1)[[1]]))), c(100, 1))
+})
+
+test_that("getSampleDistance(type = 'KL') warns about repeated rows", {
+  skip_if_not_installed("FNN")
+  set.seed(1)
+  x <- matrix(rnorm(200), 100); y <- matrix(rnorm(200), 100)
+  expect_warning(getSampleDistance(x, y[rep(1:5, each = 20), ], "KL"), "repeated rows")
+  expect_warning(getSampleDistance(x, y, "KL"), NA)
+})
+
+test_that("plotSensitivity() works if the posterior is -Inf at some values", {
+  bs <- createBayesianSetup(function(p) sum(dnorm(1:5, p[1], p[2], log = TRUE)), lower = c(-5, 0), upper = c(5, 10))
+  pdf(NULL); on.exit(dev.off())
+  expect_true(any(plotSensitivity(bs)[[2]]$resp == -Inf))
+})
+
+test_that("output functions work with a parameter fixed by lower == upper", {
+  bs <- createBayesianSetup(function(x) dnorm(x[1], log = TRUE) + dnorm(x[2], x[1], log = TRUE), prior = createPrior(lower = c(-10, -10, 1), upper = c(10, 10, 1)))
+  set.seed(1)
+  out <- runMCMC(bs, "DEzs", list(iterations = 6000, nrChains = 2, message = FALSE))
+  for (m in c("Chib", "Bridge")) expect_equal(marginalLikelihood(out, method = m)$ln.ML, log(1 / 400), tolerance = 0.2, scale = 1) # Chib: Inf, Bridge: error before
+  psrf <- gelmanDiagnostics(out)$psrf[, 1]
+  expect_true(all(psrf[1:2] < 1.2)) # all NA before
+  expect_false(is.finite(psrf[3]))
+})
+
+test_that("DIC() of a single row uses the parameter vector", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = rep(-10, 3), upper = rep(10, 3))
+  out <- runMCMC(bs, "Metropolis", list(iterations = 100, message = FALSE))
+  expect_equal(DIC(out, start = 101)$Dhat, -2 * bs$likelihood$density(getSample(out, start = 101)[1, ]))
+})

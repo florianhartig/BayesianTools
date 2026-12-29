@@ -91,7 +91,7 @@ test_that("getSample works for mcmc", {
     # create matrix of random length
     n_row = round(max(rnorm(n = 1, mean = 1000, sd = 1000), 10))
     vec <- rnorm(n_row * n_col, 10, 5)
-    dat <- coda::mcmc(matrix(vec, ncol = n_col))
+    dat <- coda::mcmc(matrix(vec, ncol = n_col, dimnames = list(NULL, paste0("var", 1:n_col)))) # as.matrix.mcmc() of coda adds these names if there are none
     
     len = n_row
     

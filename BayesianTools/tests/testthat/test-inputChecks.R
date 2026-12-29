@@ -127,3 +127,85 @@ test_that("continuing a list of chains keeps the setup of each chain", {
   l2 <- runMCMC(l, settings = list(iterations = 300, message = FALSE))
   expect_identical(l2[[2]]$setup$likelihood, b2$likelihood)
 })
+
+test_that("DE warns if there are too few internal chains", {
+  run <- function(d, N, ...) runMCMC(createBayesianSetup(ll2, lower = rep(-5, d), upper = rep(5, d)), "DE", list(startValue = N, iterations = 60, message = FALSE, ...))
+  expect_warning(run(2, 3), "too few for 2 parameters.*\\(4\\)")
+  expect_warning(run(5, 6), "too few for 5 parameters")
+  expect_warning(run(2, 4), NA)
+  expect_warning(run(1, 3), NA)
+  # parameters fixed by lower == upper do not count
+  bs <- createBayesianSetup(ll2, createPrior(lower = c(-5, -5, 1), upper = c(5, 5, 1)))
+  expect_warning(runMCMC(bs, "DE", list(startValue = 4, iterations = 60, message = FALSE)), NA)
+})
+
+test_that("VSEM needs 11 parameters", {
+  pars <- VSEMgetDefaults()$best
+  expect_error(VSEM(pars[1:8], 1:3), "needs 11 parameters")
+  expect_error(VSEM(pars[1:8], 1:3, C = FALSE), "needs 11 parameters")
+  expect_error(vsemC(pars[1:8], 1:3), "needs 11 parameters")
+  expect_equal(VSEM(c(pars, 1), 1:3), VSEM(pars, 1:3))
+})
+
+test_that("priors, setups and likelihoods: clear errors and warnings for wrong input", {
+  expect_error(createBetaPrior(2, 2, 0, Inf), "finite lower and upper")
+  expect_error(createPrior(function(x) dnorm(x, log = TRUE), lower = c(-1, -1), upper = c(1, 1))$density(c(0, 0)), "must return a single number")
+  expect_warning(createPrior(function(x) stop("ups"), lower = -1, upper = 1)$density(0), "set to -Inf: ups")
+  expect_error(createBayesianSetup(ll2, lower = 0), "both lower and upper are needed")
+  for (p in list("extern", "Auto", 0)) expect_error(createBayesianSetup(ll2, lower = 0, upper = 1, parallel = p), "parallel must be")
+  set.seed(1)
+  out <- runMCMC(createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5)), settings = list(iterations = 300, message = FALSE))
+  expect_warning(suppressMessages(createBayesianSetup(ll2, prior = out, lower = c(0, 0), upper = c(5, 5))), "are ignored if prior is the output")
+  expect_error(likelihoodIidNormal(1:21, 1:20, 1), "same length")
+  expect_equal(likelihoodIidNormal(1:3, 0, 1), sum(dnorm(1:3, log = TRUE))) # residuals
+  expect_error(likelihoodAR1(1:21, 1:20, 1, 0.5), "same length")
+})
+
+test_that("functions that need all parameters or other input give a clear error", {
+  ll <- function(p, sum = TRUE) { l <- dnorm(1:5, p[1], exp(p[2]), log = TRUE); if (sum) sum(l) else l }
+  bs <- createBayesianSetup(ll, lower = c(-5, -2), upper = c(10, 2))
+  set.seed(1)
+  out <- runMCMC(bs, settings = list(iterations = 900, message = FALSE))
+  expect_error(WAIC(out, whichParameters = 1), "needs all parameters")
+  expect_error(WAIC(out, which = 1), "needs all parameters")
+  expect_error(marginalLikelihood(out, whichParameters = 1), "needs all parameters")
+  expect_equal(DIC(out, whichParameters = 1), DIC(out))
+  pdf(NULL); on.exit(dev.off())
+  expect_error(suppressMessages(plotDiagnostic(out, start = 250, plotWAIC = TRUE, whichParameters = 1)), NA)
+  expect_error(mergeChains(out), "needs a list")
+  expect_error(getSampleDistance(out, out), "needs matrices")
+  expect_error(getSampleDistance(matrix(0, 3, 3), matrix(0, 3, 2)), "same number of columns")
+  expect_error(createMcmcSamplerList(list()), "at least one")
+  expect_error(getSample(out, thin = "x"), "thin must be")
+  expect_error(getCredibleIntervals(1:3), "must be a matrix")
+  expect_error(getPredictiveDistribution(out, identity), "must be a matrix")
+  expect_error(marginalPlot(out, xrange = 1:3), "xrange must be a vector")
+})
+
+test_that("likelihood without a return value, no feasible row, start value outside the support", {
+  q <- list(iterations = 300, message = FALSE)
+  bs <- createBayesianSetup(function(x) if (x[1] > 0.5) 0, lower = c(0, 0), upper = c(1, 1))
+  for (s in c("Metropolis", "DEzs")) expect_error(suppressWarnings(runMCMC(bs, s, c(q, optimize = FALSE))), "but returned nothing")
+  # "external", one parameter: the likelihood was called with a matrix of 0 rows
+  rows <- NULL
+  bs <- createBayesianSetup(function(m) { rows <<- c(rows, nrow(m)); -m[, 1]^2 }, lower = 0, upper = 5, parallel = "external")
+  expect_equal(bs$posterior$density(matrix(c(6, 7))), c(-Inf, -Inf))
+  expect_null(rows)
+  # one parameter: the optimizer ignored the start value and stopped in a region with zero density
+  bs <- createBayesianSetup(function(x) if (x > 5) -Inf else dnorm(x, 2, log = TRUE), lower = 0, upper = 100)
+  expect_lt(max(getSample(runMCMC(bs, "Metropolis", c(q, startValue = 1.5)))), 5)
+  # internal chains that stay at their start value with zero density
+  ll <- function(x) if (x[1] > 0) -Inf else sum(dnorm(x, log = TRUE))
+  bs <- createBayesianSetup(ll, lower = c(-1, -1), upper = c(1e4, 1))
+  X <- cbind(c(-0.5, -0.4, -0.3, -0.2, 5000), c(0, 0.1, 0.2, 0.3, 0.4))
+  expect_warning(runMCMC(bs, "DE", c(q, startValue = list(X))), "1 of 5 internal chains ended")
+})
+
+test_that("continuing a run with settings that do not apply gives clear messages", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-5, -5), upper = c(5, 5))
+  out <- runMCMC(bs, "Metropolis", list(iterations = 200, message = FALSE))
+  expect_error(runMCMC(out, settings = list(nrChains = 3)), "nrChains = 1")
+  expect_error(runMCMC(out, settings = list(DRlevels = 2)), "proposalScaling")
+  expect_message(runMCMC(out, settings = list(iterations = 100, startValue = c(1, 1), message = TRUE)), "startValue are ignored")
+  expect_silent(runMCMC(out, settings = list(iterations = 100)))
+})

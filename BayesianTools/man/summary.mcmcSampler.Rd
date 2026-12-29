@@ -32,9 +32,9 @@ For SMC output, the list has the elements sampler, chains (number of SMC runs), 
 Prints a summary of the output of an MCMC run (mcmcSampler or mcmcSamplerList): the number of chains and samples, rejection rate, effective sample size and runtime, a table with the MAP, median and 95\% credible interval of each parameter, the DIC and the Gelman-Rubin convergence diagnostic. For SMC output (smcSampler or smcSamplerList), it prints the number of runs and particles, the log marginal likelihood estimate, runtime, the parameter table and the DIC. The values are also returned invisibly.
 }
 \details{
-For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}. For SMC output, rejection rate, effective sample size and Gelman-Rubin diagnostics are not reported, because they require MCMC chains.
+For a single run of a population sampler (DE, DEzs, DREAM, DREAMzs, Twalk), Gelman-Rubin diagnostics are not reported, because the internal chains are not independent, see \code{\link{gelmanDiagnostics}}. For SMC output, rejection rate, effective sample size and Gelman-Rubin diagnostics are not reported, because they require MCMC chains. For runs with a burn-in (burnin > 0), the Gelman-Rubin diagnostics use the second half of the rows, all other values all rows, see \code{\link{gelmanDiagnostics}}.
 
-The rejection rate is the proportion of recorded steps in which the chain did not move, averaged over parameters and chains. It is not available if the chain was thinned during sampling (setting thin > 1) or before \code{\link{convertCoda}}, because the recorded chain then does not show the rejected steps between recorded samples.
+The rejection rate is the proportion of recorded steps in which the chain did not move, averaged over parameters and chains. It is not available if the chain was thinned during sampling (setting thin > 1, in a continued run also in an earlier part) or before \code{\link{convertCoda}}, because the recorded chain then does not show the rejected steps between recorded samples.
 }
 \examples{
 ll <- generateTestDensityMultiNormal(sigma = "no correlation")

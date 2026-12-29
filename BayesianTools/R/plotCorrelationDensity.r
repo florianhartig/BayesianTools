@@ -3,7 +3,7 @@
 #' @description Plots a matrix of pairwise plots of a posterior sample: the marginal histogram of each parameter on the diagonal, the pairwise sample densities below it and the correlation coefficients above it, to show correlations between parameters.
 #' @author Florian Hartig
 #' @param mat sampler output (bayesianOutput), or a matrix or data frame with samples as rows and parameters as columns
-#' @param density type of plot: "smooth" (default, smoothed pairwise densities), "corellipseCor" (correlation ellipses below the diagonal), "ellipse" (an ellipse plot of the correlation matrix only), or FALSE (correlation coefficients on both sides)
+#' @param density type of plot: "smooth" (default, smoothed pairwise densities), "corellipseCor" (below the diagonal, ellipses that would contain 95% of a normal distribution with the means, standard deviations and correlation of the sample), "ellipse" (an ellipse plot of the correlation matrix only), or FALSE (correlation coefficients on both sides)
 #' @param thin thinning of the matrix to make things faster. Default "auto" keeps about 5000 samples, see \code{\link{getSample}}
 #' @param method method for calculating correlations. Possible choices are "pearson" (default), "kendall" and "spearman"
 #' @param whichParameters indices of parameters that should be plotted
@@ -44,6 +44,10 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
     mat <- rbind(cbind(bounds, apply(mat[, extra, drop = FALSE], 2, range)), mat)
     k <- 2
   }
+  if (density == "corellipseCor" && k == 0) { # axis ranges in the same way, with room for the whole ellipses
+    mat <- rbind(apply(mat, 2, function(x) range(x, mean(x) + c(-1, 1) * sqrt(stats::qchisq(0.95, 2)) * sd(x))), mat)
+    k <- 2
+  }
   keep <- function(x) if (k) x[-seq_len(k)] else x
   
   numPars = ncol(mat)
@@ -79,11 +83,7 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
   
   plotEllipse <- function(x,y){ 
     x <- keep(x); y <- keep(y)
-    usr <- par("usr"); on.exit(par(usr = usr))
-    par(usr = c(usr[1:2], 0, 1.5) )
-    cor <- cor(x,y) 
-    el = ellipse::ellipse(cor) 
-    polygon(el[,1] + mean(x), el[,2] + mean(y), col = "red")
+    polygon(ellipse::ellipse(cor(x, y), scale = c(sd(x), sd(y)), centre = c(mean(x), mean(y))), col = "red")
   }
   
   
@@ -103,7 +103,7 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
     ord <- order(cor[1, ])
     xc <- cor[ord, ord]
     colors <- unlist(CustomPalette(100))
-    ellipse::plotcorr(xc, col=colors[xc * 50 + 50])
+    ellipse::plotcorr(xc, col=colors[pmax(1, xc * 50 + 50)])
   }
   
   if (density == "smooth"){ 
@@ -114,7 +114,7 @@ correlationPlot<- function(mat, density = "smooth", thin = "auto", method = "pea
     correlationEllipse(mat[seq_len(nrow(mat)) > k, , drop = FALSE])
   }else if (density == F){
     return(pairs(mat, lower.panel=panel.cor, diag.panel=panel.hist.dens, upper.panel=panel.cor))      
-  }else stop("wrong sensity argument")
+  }else stop('density must be "smooth", "corellipseCor", "ellipse" or FALSE')
   
 }
 

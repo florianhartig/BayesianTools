@@ -23,7 +23,7 @@ createPriorDensity(
 
 \item{method}{"multivariate" (default): a multivariate normal with the mean and covariance of the sample. "mixture": a mixture of multivariate normals, fitted by the EM algorithm, with the number of components chosen from \code{components} by BIC.}
 
-\item{eps}{a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample}
+\item{eps}{a small number that avoids a singular covariance matrix, e.g. for perfectly correlated parameters: each variance (the diagonal of the covariance matrix of the sample) is increased by eps times its value. Parameters that are constant in the sample (variance 0, apart from rounding error) get the variance eps}
 
 \item{lower}{vector with lower bounds of parameter for the new prior, independent of the input sample}
 

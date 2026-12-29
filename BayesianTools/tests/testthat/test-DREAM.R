@@ -29,8 +29,8 @@ test_that("pCR adaptation does not fail when no chain has moved (#235)", {
   stuck <- createBayesianSetup(function(x) if (all(abs(x) < 1e-3)) 0 else -Inf, lower = rep(-1, 2), upper = rep(1, 2))
   for (sampler in c("DREAM", "DREAMzs")) {
     set.seed(1)
-    expect_error(runMCMC(stuck, sampler, list(iterations = 600, pCRupdate = TRUE, message = FALSE,
-                                              startValue = matrix(0, if (sampler == "DREAM") 4 else 3, 2))), NA)
+    expect_error(suppressWarnings(runMCMC(stuck, sampler, list(iterations = 600, pCRupdate = TRUE, message = FALSE,
+                                              startValue = matrix(0, if (sampler == "DREAM") 4 else 3, 2)))), NA)
   }
 })
 

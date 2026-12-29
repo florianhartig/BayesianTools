@@ -121,3 +121,31 @@ test_that("MAP(), DIC() and summary() with whichParameters", {
   capture.output(s <- summary(out, whichParameters = c(1, 3)))
   expect_equal(rownames(s$parameters), c("par 1", "par 3"))
 })
+
+test_that("summary(): no rejection rate if an earlier part of the run was thinned", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
+  st <- function(thin) list(iterations = 1000, thin = thin, message = FALSE)
+  rate <- function(first, second) {
+    out <- runMCMC(runMCMC(bs, "Metropolis", st(first)), settings = st(second))
+    capture.output(s <- summary(out))
+    s$rejectionRate
+  }
+  expect_true(is.na(rate(10, 1)))
+  expect_true(is.na(rate(1, 10)))
+  expect_gt(rate(1, 1), 0.2)
+})
+
+test_that("chains of different length: the error names the lengths, and end cuts them", {
+  bs <- createBayesianSetup(function(x) sum(dnorm(x, log = TRUE)), lower = c(-10, -10), upper = c(10, 10))
+  out <- createMcmcSamplerList(lapply(c(300, 600), function(n) runMCMC(bs, "Metropolis", list(iterations = n, message = FALSE))))
+  expect_error(summary(out), "301, 601 rows; use end = 301")
+  capture.output(s <- summary(out, end = 301))
+  expect_equal(s$iterations, 151)
+})
+
+test_that("DIC(): warning if the effective number of parameters is negative", {
+  bs <- createBayesianSetup(function(x) log(dnorm(x, -5) + dnorm(x, 5)), lower = -10, upper = 10) # the mean lies between two modes
+  out <- convertCoda(coda::mcmc(c(-5, 5)), info = cbind(0, rep(dnorm(0, log = TRUE), 2), 0), likelihood = bs$likelihood$density)
+  expect_warning(d <- DIC(out), "pD is negative")
+  expect_lt(d$pD, 0)
+})

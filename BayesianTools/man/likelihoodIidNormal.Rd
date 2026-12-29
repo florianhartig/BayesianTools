@@ -9,7 +9,7 @@ likelihoodIidNormal(predicted, observed, sd)
 \arguments{
 \item{predicted}{vector of predicted values}
 
-\item{observed}{vector of observed values}
+\item{observed}{vector of observed values, of the same length as predicted, or a single value}
 
 \item{sd}{standard deviation of the i.i.d. normal likelihood}
 }

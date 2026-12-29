@@ -101,6 +101,7 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
     safeFun <- local(function(x, ...) tryCatch(fun(x, ...), error = function(e) e),
                      envir = list2env(list(fun = fun), parent = globalenv()))
     parallelFun <- function(parMat, ...){
+      if (!clusterValid(cl)) stop("the cluster for the parallel evaluation was stopped, e.g. by stopParallel(), or belongs to another R session. Create the BayesianSetup again, or continue an MCMC run with out <- runMCMC(out), which creates a new cluster, and use the new output.", call. = FALSE)
       res <- parallel::parLapply(cl = cl, lapply(seq_len(nrow(parMat)), function(i) parMat[i, ]), safeFun, ...)
       for (i in which(vapply(res, inherits, logical(1), what = "error"))){
         message("BayesianTools warning: error in the likelihood for parameters ", paste(parMat[i, ], collapse = " "),
@@ -125,6 +126,10 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
 }
 
 
+# FALSE if a cluster was stopped or belongs to another R session; a connection number may be reused, so its conn_id is compared as well
+clusterValid <- function(cl) tryCatch(all(vapply(cl, function(n) identical(attr(getConnection(as.integer(n$con)), "conn_id"), attr(n$con, "conn_id")), NA)), error = function(e) FALSE)
+
+
 # fixes #199: the cluster stored in a BayesianSetup is invalid in a new R session (or after stopParallel());
 # a continued run then creates a new cluster with the same number of cores and the same parallelOptions
 renewParallelSetup <- function(setup){
@@ -134,9 +139,7 @@ renewParallelSetup <- function(setup){
   }
   cl <- setup$likelihood$cl
   if(!inherits(cl, "cluster")) return(setup)
-  # a connection number may be reused in a new session, so its conn_id is compared as well
-  valid <- tryCatch(all(vapply(cl, function(n) identical(attr(getConnection(as.integer(n$con)), "conn_id"), attr(n$con, "conn_id")), NA)), error = function(e) FALSE)
-  if(valid) return(setup)
+  if(clusterValid(cl)) return(setup)
   env <- environment(setup$likelihood$density)
   if(!is.function(env$likelihood)) stop("the cluster of this likelihood can not be recreated (e.g. a likelihood taken from a setup of fixParameters()); create the BayesianSetup again", call. = FALSE)
   message("BayesianTools: the cluster for the parallel likelihood is no longer available (e.g. in a new R session); creating a new one.")

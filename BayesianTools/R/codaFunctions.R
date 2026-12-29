@@ -62,7 +62,7 @@ makeObjectClassCodaMCMC <- function (chain, start = 1, end = numeric(0), thin = 
 #' @param names a vector with parameter names (optional)
 #' @param info a matrix (or list with matrices for mcmc.list objects) with three columns containing log posterior, log likelihood and log prior of the sampler for each time step (optional; but see Details)
 #' @param likelihood likelihood function used for sampling (see Details)
-#' @details The parameter likelihood is optional for most functions but needed e.g. for \code{\link{DIC}}, which also needs the log likelihood column of info; without info, DIC returns NA.
+#' @details The parameter likelihood is optional for most functions but needed e.g. for \code{\link{DIC}}, which also needs the log likelihood column of info; without likelihood or info, DIC returns NA.
 #' The thinning interval of the coda object is stored in settings$thin; \code{\link{summary.mcmcSampler}} uses it to decide whether a rejection rate can be computed.
 #' Also, info is typically optional for most uses. However, for certain functions (e.g. \code{\link{MAP}}), the matrix or single columns (e.g. log posterior) are necessary for diagnostics.
 #' @return an object of class mcmcSampler (superclass bayesianOutput)
@@ -80,15 +80,16 @@ makeObjectClassCodaMCMC <- function (chain, start = 1, end = numeric(0), thin = 
 convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){
   
   likelihood <- list(density = likelihood)
+  prior <- list(noSampler = TRUE) # marginalPlot() then shows no prior
   
   if(inherits(sampler, "mcmc")){
     
     if(is.null(names)){
-      names <- paste("Par",1:ncol(sampler))
+      names <- paste("Par",1:coda::nvar(sampler))
     }
-    setup <- list(names = names, numPars = ncol(sampler), likelihood = likelihood)
+    setup <- list(names = names, numPars = coda::nvar(sampler), prior = prior, likelihood = likelihood)
     
-    if(is.null(info)) info <- matrix(NA, nrow = nrow(sampler), ncol = 3)
+    if(is.null(info)) info <- matrix(NA, nrow = coda::niter(sampler), ncol = 3)
     out <- list(chain = cbind(sampler,info), setup = setup, settings = list(thin = coda::thin(sampler)), # thin, for the rejection rate in summary()
                 info = list(recording = coda::mcpar(sampler))) # iteration labels for getSample(coda = TRUE) (#194)
     class(out) = c("mcmcSampler", "bayesianOutput")
@@ -97,13 +98,13 @@ convertCoda <- function(sampler, names = NULL, info = NULL, likelihood = NULL){
   }else{ if(inherits(sampler, "mcmc.list")){
     
     if(is.null(names)){
-      names <- paste("Par",1:ncol(sampler[[1]]))
+      names <- paste("Par",1:coda::nvar(sampler))
     }
-    setup <- list(names = names, numPars = ncol(sampler[[1]]), likelihood = likelihood)
+    setup <- list(names = names, numPars = coda::nvar(sampler), prior = prior, likelihood = likelihood)
     
     if(is.null(info)){
       info <- list()
-      for(i in 1:length(sampler)) info[[i]] <- matrix(NA, nrow = nrow(sampler[[1]]), ncol = 3)
+      for(i in 1:length(sampler)) info[[i]] <- matrix(NA, nrow = coda::niter(sampler), ncol = 3)
     } 
     
     chain <- list()

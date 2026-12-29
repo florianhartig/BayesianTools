@@ -291,3 +291,41 @@ test_that("createTruncatedNormalPrior(): best is finite with infinite bounds (#8
   expect_equal(createTruncatedNormalPrior(c(0, 1, 0), 1, c(-Inf, 2, -1), c(Inf, Inf, 3))$best, c(0, 2, 1))
   expect_equal(createTruncatedNormalPrior(1, 1, c(-Inf, -Inf), c(Inf, 0))$best, c(1, 0))
 })
+
+test_that("createPrior(): draws of a user sampler outside the bounds are drawn again", {
+  dens <- function(x) sum(dnorm(x, log = TRUE))
+  set.seed(1)
+  p <- createPrior(dens, sampler = function() rnorm(2), lower = c(0.5, -1), upper = c(10, 1))
+  x <- p$sampler(2000)
+  expect_true(all(x[, 1] >= 0.5 & abs(x[, 2]) <= 1))
+  expect_equal(mean(x[, 1]), dnorm(0.5) / pnorm(-0.5), tolerance = 0.03) # mean of the truncated normal
+  expect_true(all(replicate(50, p$sampler())[1, ] >= 0.5))
+  # draws inside the bounds stay unchanged
+  p <- createPrior(dens, sampler = function() rnorm(2), lower = c(-50, -50), upper = c(50, 50))
+  set.seed(1); x <- p$sampler(10)
+  set.seed(1); expect_identical(x, t(replicate(10, rnorm(2))))
+  # a bound on one side, one parameter
+  p <- createPrior(function(x) dnorm(x, log = TRUE), sampler = function() rnorm(1), lower = 0)
+  expect_true(all(p$sampler(200) >= 0))
+  p <- createPrior(dens, sampler = function() rnorm(1), lower = 50, upper = 60)
+  expect_error(p$sampler(3), "hardly any draw")
+  expect_error(p$sampler(), "hardly any draw")
+})
+
+test_that("createPriorDensity(): eps is relative to the variance (#88)", {
+  set.seed(1)
+  x <- cbind(rnorm(500, sd = 1e-8), 5, rnorm(500, sd = 1e3))
+  for (args in list(list(), list(shrink = TRUE), list(method = "mixture", components = 1:2))) {
+    y <- do.call(createPriorDensity, c(list(x), args))$sampler(5000)
+    expect_equal(apply(y, 2, sd)[-2] / apply(x, 2, sd)[-2], c(1, 1), tolerance = 0.05)
+    expect_equal(range(y[, 2]), c(5, 5), tolerance = 1e-4) # constant in the sample
+  }
+  p <- createPriorDensity(cbind(x[, 1], 2 * x[, 1])) # perfectly correlated
+  expect_true(is.finite(p$density(c(0, 0))))
+})
+
+test_that("createPriorDensity(): clear error if the mass between the bounds is numerically zero", {
+  set.seed(3)
+  x <- mvtnorm::rmvnorm(500, c(1, 3), matrix(c(1, .8, .8, 2), 2))
+  expect_error(createPriorDensity(x, lower = c(9, 0), upper = c(10, 1)), "less than 1e-6 of the fitted density")
+})

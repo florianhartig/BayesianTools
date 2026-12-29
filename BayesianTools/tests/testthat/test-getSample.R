@@ -113,3 +113,20 @@ test_that("mergeChains accepts a list with one chain (#203)", {
   expect_equal(nrow(mergeChains(list(out2, out2), start = 1, thin = 10)), 400)
   expect_equal(mergeChains(list(createMcmcSamplerList(list(out2)))), getSample(out2))
 })
+
+test_that("numSamples takes the same number of samples from each chain, equally spaced", {
+  for (n in list(c(2000, 2000), c(500, 500, 500))) {
+    l <- lapply(seq_along(n), function(i) cbind(chain = i, row = seq_len(n[i])))
+    for (k in c(1, 2, 7, 1000, sum(n) - 1, sum(n))) {
+      x <- getSample(l, numSamples = k)
+      perChain <- tabulate(x[, 1], length(n))
+      expect_equal(sum(perChain), k)
+      expect_lte(diff(range(perChain)), 1) # before: 1999 and 1 for 2 chains of 2000 rows and numSamples = 2000
+      for (i in which(perChain > 2)) expect_lte(diff(range(diff(x[x[, 1] == i, 2]))), 1)
+      expect_false(any(duplicated(x)))
+    }
+  }
+  expect_equal(getSample(l, numSamples = 1500), getSample(l))
+  # chains of different length: in proportion to the length
+  expect_equal(tabulate(getSample(list(cbind(1, 1:1000), cbind(2, 1:300)), numSamples = 130)[, 1]), c(100, 30))
+})

@@ -35,7 +35,7 @@ createBayesianSetup(
 
 \item{best}{vector with best prior values; used if prior is NULL, or a function without priorSampler}
 
-\item{names}{optional vector with parameter names; must have one entry per parameter, otherwise an error is given. Needed for a prior without sampler, bounds and best values, to know the number of parameters. If NULL, the names of a likelihood object (argument names of \code{\link{createLikelihood}}) are used, otherwise "par 1", "par 2", ...}
+\item{names}{optional vector with parameter names; must have one entry per parameter, otherwise an error is given. They are used in summaries and plots; the parameter vectors passed to likelihood and prior have no names, so use positions there (\code{p[1]}, not \code{p["a"]}). Needed for a prior without sampler, bounds and best values, to know the number of parameters. If NULL, the names of a likelihood object (argument names of \code{\link{createLikelihood}}) are used, otherwise "par 1", "par 2", ...}
 
 \item{parallelOptions}{list with the elements "packages", "variables" and "dlls", which determine what is loaded on the workers of the R cluster (parallel = TRUE, "auto" or a number of cores; see Details):
 \itemize{
@@ -61,7 +61,7 @@ An object of class BayesianSetup: a list with the elements prior, likelihood and
 Combines a prior and a likelihood into a BayesianSetup, the object that \code{\link{runMCMC}} and the other functions of the package sample from or evaluate. The setup contains the prior, the likelihood and the posterior (log prior plus log likelihood) as objects with density functions for a parameter vector or a matrix of parameter vectors, together with the parameter names, the plotting ranges and the parallelization setting. The prior can be given as a prior object, a density function or as lower and upper bounds; a likelihood function is turned into a likelihood object with error catching and optional parallel evaluation.
 }
 \details{
-\strong{Prior.} The prior can be given in five ways; the other prior arguments are ignored (with a warning for lower, upper, best or priorSampler together with a prior object, and for lower, upper or best together with a prior function and priorSampler):\tabular{lll}{
+\strong{Prior.} The prior can be given in five ways; the other prior arguments are ignored (with a warning for lower, upper, best or priorSampler together with a prior object, and for lower, upper or best together with a prior function and priorSampler or with the output of runMCMC()):\tabular{lll}{
    prior \tab Arguments used \tab The prior is created by \cr
    object of class prior \tab - \tab (used as it is, e.g. from \code{\link[=createPrior]{createPrior()}}) \cr
    output of \code{\link[=runMCMC]{runMCMC()}} \tab - \tab \code{createPriorDensity(prior)} \cr

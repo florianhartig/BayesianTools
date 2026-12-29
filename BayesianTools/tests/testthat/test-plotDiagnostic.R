@@ -43,3 +43,15 @@ testthat::test_that("plotDiagnostic() and gelmanDiagnostics() refuse SMC output"
   testthat::expect_error(plotDiagnostic(out), "SMC output")
   testthat::expect_error(gelmanDiagnostics(out), "SMC output")
 })
+
+testthat::test_that("plotDiagnostic() shows the PSRF of the free parameters if others are fixed", {
+  pdf(NULL); on.exit(dev.off())
+  bs <- createBayesianSetup(function(x) sum(dnorm(x[c(1, 3)], log = TRUE)), prior = createPrior(lower = c(-10, 1, -10), upper = c(10, 1, 10)))
+  out <- runMCMC(bs, "DEzs", list(iterations = 450, nrChains = 2, message = FALSE))
+  panels <- list()
+  testthat::local_mocked_bindings(matplot = function(y, main, ...) panels[[main]] <<- ncol(as.matrix(y)))
+  testthat::expect_no_message(plotDiagnostic(out, plotDIC = FALSE)) # before: "PSRF could not be calculated"
+  testthat::expect_equal(panels, list(mPSRF = 1, PSRF = 4)) # estimate and upper limit of two parameters
+  plotDiagnostic(out, plotDIC = FALSE, whichParameters = c("par 2", "par 3"))
+  testthat::expect_equal(panels$PSRF, 2)
+})

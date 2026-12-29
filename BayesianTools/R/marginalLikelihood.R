@@ -9,7 +9,7 @@
 #' @param sampler an MCMC or SMC sampler or list, or for method "Prior" also a BayesianSetup
 #' @param numSamples number of samples: for "Chib", posterior draws and proposals; for "Prior", prior draws; for "Bridge", posterior samples passed to bridge sampling; not used by "HM"
 #' @param method method to choose. Currently available are "Chib" (default), the harmonic mean "HM", sampling from the prior "Prior", and bridge sampling "Bridge". See section "Model comparison methods"
-#' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @param ... further arguments passed to \code{\link{getSample}}, except whichParameters, because the posterior density needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' @details The marginal likelihood is defined as \deqn{ML = \int L(\Theta) p(\Theta) d\Theta}
 #' 
 #' Given that MLs are calculated for each model, you can get posterior weights (for model selection and/or model averaging) on the model by 
@@ -24,7 +24,7 @@
 #' 
 #' Marginal likelihood calculations are prone to numerical problems; especially in high-dimensional parameter spaces, there is no guarantee that any of the methods (see section "Model comparison methods") converges reasonably fast. "Bridge" uses the R package bridgesampling; the iteration output of its bridge_sampler() is not printed.
 #'
-#' \strong{Normalised priors.} "Chib" and "Bridge" use the prior density as given, so they need a normalised prior density; otherwise they return the log ML plus the log of the integral of the prior density. "Prior" and "HM" use only prior draws or likelihood values; "Prior" needs a prior sampler that draws from the (truncated) prior density. Normalised are the priors of \code{\link{createUniformPrior}}, \code{\link{createBetaPrior}}, \code{\link{createTruncatedNormalPrior}} and \code{\link{createPriorDensity}}, and the uniform default on finite lower and upper (except for fixed parameters, lower equal to upper). Not normalised are a user density truncated with lower and upper in \code{\link{createPrior}}, and a density given only up to a constant.
+#' \strong{Normalised priors.} "Chib" and "Bridge" use the prior density as given, so they need a normalised prior density; otherwise they return the log ML plus the log of the integral of the prior density. "Prior" and "HM" use only prior draws or likelihood values; "Prior" needs a prior sampler that draws from the (truncated) prior density. Normalised are the priors of \code{\link{createUniformPrior}}, \code{\link{createBetaPrior}}, \code{\link{createTruncatedNormalPrior}} and \code{\link{createPriorDensity}}, and the uniform default on finite lower and upper (parameters fixed by lower == upper are left out). Not normalised are a user density truncated with lower and upper in \code{\link{createPrior}}, and a density given only up to a constant.
 #'
 #' @section Model comparison methods:
 #' The marginal likelihood (ML) is the probability of the data under a model, averaged over the prior. It gives Bayes factors and posterior model weights, but depends strongly on the prior, in particular on the width of uninformative priors, and "Chib" and "Bridge" need a normalised prior density (see the details of [marginalLikelihood()]). DIC and WAIC instead estimate how well the model predicts new data (lower is better; Gelman, Hwang & Vehtari, 2014) and depend much less on the prior. The options, with the number of posterior or likelihood evaluations they need in addition to the MCMC or SMC output:
@@ -57,6 +57,7 @@
 #' @export
 marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...){
   
+  if (!is.null(getWhichParameters(...))) stop("marginalLikelihood() needs all parameters, because it evaluates the posterior density; whichParameters cannot be used")
 
   if ((class(sampler)[1] %in% c("mcmcSamplerList", "smcSamplerList"))) {
     setup <- sampler[[1]]$setup
@@ -85,6 +86,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     #propGen = createProposalGenerator(covariance = cov(x))
     
     V <- cov(x)
+    free <- !isFixed(sampler$setup) # parameters with lower == upper have no variance
     
     # calculate reference parameter 
     
@@ -95,12 +97,13 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
     # get samples from posterior
     
     g <- sample.int(nrow(x), numSamples, replace=TRUE) # should replace really be true?
-    q.g <- mvtnorm::dmvnorm(x[g,,drop=F], mean = theta.star, sigma = V, log = FALSE)
+    q.g <- mvtnorm::dmvnorm(x[g,free,drop=F], mean = theta.star[free], sigma = V[free,free,drop=F], log = FALSE)
     # fixes #104 (acceptance uses the posterior ratio, not the likelihood ratio; Chib & Jeliazkov 2001)
     alpha.g <- pmin(1, exp(post.star - post[g]))
     
     # get samples from proposal; outside the prior the posterior is -Inf, so alpha.j = 0
-    theta.j <- mvtnorm::rmvnorm(numSamples, mean = theta.star, sigma = V)
+    theta.j <- theta.star[rep(1, numSamples),,drop=F]
+    theta.j[,free] <- mvtnorm::rmvnorm(numSamples, mean = theta.star[free], sigma = V[free,free,drop=F])
     alpha.j <- pmin(1, exp(apply(theta.j, 1, sampler$setup$posterior$density) - post.star))
     
     # Prior 
@@ -161,7 +164,7 @@ marginalLikelihood <- function(sampler, numSamples = 1000, method = "Chib", ...)
 #' @param chain matrix of posterior samples with samples as rows and the parameters in the first nParams columns; further columns (e.g. the log posterior) are ignored
 #' @param nParams number of parameters
 #' @param lower optional - lower bounds of the prior
-#' @param upper optional - upper bounds of the prior
+#' @param upper optional - upper bounds of the prior; parameters with lower == upper are left out
 #' @param posterior posterior density function
 #' @param ... arguments passed to \code{\link[bridgesampling]{bridge_sampler}}
 #' @return the output of bridgesampling::bridge_sampler (class bridge); the log marginal likelihood is in $logml
@@ -179,16 +182,18 @@ bridgesample <- function (chain, nParams, lower = NULL, upper = NULL, posterior,
   
   names(lower) <- names(upper) <- colnames(chain)[1:nParams]
   
+  free <- lower != upper # fixed parameters are left out
   log_posterior = function(x, data){
+    if (!all(free)) x <- replace(lower, free, x)
     return(posterior(x))
   }
   
   out <- bridgesampling::bridge_sampler(
-    samples = chain[, 1:nParams, drop = FALSE],
+    samples = chain[, which(free), drop = FALSE],
     log_posterior = log_posterior,
     data = chain,
-    lb = lower,
-    ub = upper,
+    lb = lower[free],
+    ub = upper[free],
     ...
   )
   

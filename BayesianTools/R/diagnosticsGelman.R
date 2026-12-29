@@ -34,7 +34,7 @@
 #'
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. & \enc{Bürkner}{Buerkner}, P.-C. (2021). Rank-normalization, folding, and localization: an improved Rhat for assessing convergence of MCMC (with discussion). Bayesian Analysis, 16, 667-718. \doi{10.1214/20-BA1221}
 #'
-#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter).
+#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter, e.g. fixed by lower == upper, has no psrf (NaN).
 #' @family diagnostics
 #' @seealso \code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
 #' @examples
@@ -51,8 +51,13 @@ gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   pars = ncol(sample[[1]])
   diag = NULL
   try({diag  = coda::gelman.diag(sample)}, silent = T)
+  if(is.null(diag)) try({ # the multivariate psrf fails for constant or collinear parameters
+    diag = coda::gelman.diag(sample, multivariate = FALSE)
+    diag$mpsrf = NA
+  }, silent = T)
+  if(!any(is.finite(diag$psrf))) diag = NULL
   if(is.null(diag)){
-    message("gelmanDiagnostics could not be calculated, possibly there is not enoug variance in your MCMC chains. Try running the sampler longer")
+    message("gelmanDiagnostics could not be calculated, possibly there is not enough variance in your MCMC chains. Try running the sampler longer")
     diag = list()
     diag$psrf = matrix(nrow = pars, ncol = 2)
     rownames(diag$psrf) = colnames(sample)

@@ -20,11 +20,7 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   
   posteriorMat <- getSample(x, parametersOnly = TRUE, ...)
   
-  # parameters selected for getSample; abbreviations such as which = partially match whichParameters there
-  args <- list(...)
-  wp <- as.character(names(args))
-  wp <- wp[nzchar(wp) & startsWith("whichParameters", wp)]
-  whichParameters <- if (length(wp)) args[[wp[1]]]
+  whichParameters <- getWhichParameters(...)
 
   # check prior
   if ('bayesianOutput' %in% class(x)) {
@@ -77,6 +73,7 @@ marginalPlot <- function(x, prior = NULL, xrange = NULL, type = 'd', singlePanel
   # check xrange
   if (!is.null(xrange)) {
     if (!is.numeric(xrange)) stop('xrange must be numeric or matrix, or NULL')
+    if (!is.matrix(xrange) && length(xrange) != 2) stop('xrange must be a vector c(min, max) or a matrix with two rows')
     if (!is.matrix(xrange)) xrange <- matrix(rep(xrange), nPar, nrow = 2) # integer vectors gave an error
     else {
       if (ncol(xrange) != ncol(posteriorMat)) stop('xrange must have as many columns as there are parameters')
@@ -158,7 +155,7 @@ marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, co
   
   
   if (singlePanel) {
-    op <- par(mfrow = c(nPar,1), mar = c(2, 5, 2, 2), oma = c(5, 4, 4, 0))
+    op <- par(mfrow = c(nPar,1), mar = c(2, 5, if (nPar > 11) 0.2 else 2, 2), oma = c(5, 4, 4, 0))
     on.exit(par(op))
     
     
@@ -187,7 +184,7 @@ marginalPlotDensity <- function(posteriorMat, priorMat = NULL, xrange = NULL, co
       
     }
     
-    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
+    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5, line = if (nPar > 11) 1 else 0)
 
   } else {
     mfrow <- if (is.null(panels)) getPanels(nPar) else panels
@@ -273,7 +270,7 @@ marginalPlotViolin <- function(posteriorMat, priorMat = NULL, xrange = NULL, col
   
   if (singlePanel) {
     nChar <- max(nchar(parNames))
-    op <- par(mfrow = c(nPar,1), mar = c(2, min(nChar, 20), 2, 2), oma = c(5, 0, 4, 0))
+    op <- par(mfrow = c(nPar,1), mar = c(2, min(nChar, 20), if (nPar > 11) 0.2 else 2, 2), oma = c(5, 0, 4, 0))
     on.exit(par(op))
     
     for (i in 1:length(posteriorDensities)) {
@@ -300,7 +297,7 @@ marginalPlotViolin <- function(posteriorMat, priorMat = NULL, xrange = NULL, col
       
     }
     
-    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5)
+    mtext('Marginal parameter uncertainty', outer = TRUE, cex = 1.5, line = if (nPar > 11) 1 else 0)
     
   } else {
     mfrow <- if (is.null(panels)) getPanels(nPar) else panels

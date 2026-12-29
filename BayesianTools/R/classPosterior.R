@@ -35,7 +35,7 @@ createPosterior <- function(prior, likelihood){
       
       priorResult = prior$density(x) # Checking first if outside the prior to save calculation time
       feasible <- (! priorResult == -Inf)
-      if (dim(x)[2] == 1) llResult <- logLik(matrix(x[feasible, ], ncol = 1))
+      if (dim(x)[2] == 1 && any(feasible)) llResult <- logLik(matrix(x[feasible, ], ncol = 1))
       else{
         if(TRUE %in% feasible) llResult <- logLik(x[feasible, , drop = FALSE]) # keep a matrix if only one row is feasible
         else llResult <- -Inf 

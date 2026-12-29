@@ -8,7 +8,7 @@
 #'
 #' @details The following distances are implemented:
 #'
-#' "KL": symmetric Kullback-Leibler distance, estimated with k-nearest neighbours by \code{FNN::KL.dist} (requires the package FNN). The value is the mean of the estimates for k = 1, ..., 10 neighbours.
+#' "KL": symmetric Kullback-Leibler distance, estimated with k-nearest neighbours by \code{FNN::KL.dist} (requires the package FNN). The value is the mean of the estimates for k = 1, ..., 10 neighbours. It is infinite (with a warning) if rows are repeated, as in MCMC output with rejected steps; remove them with unique(). For finite samples, large distances are underestimated.
 #'
 #' "BH": Bhattacharyya distance between multivariate normal approximations of both samples (the formula follows the function bhattacharyya.dist in the package fpc). "BHs" returns its two components separately: the part due to the difference of the means and the part due to the difference of the covariances.
 #'
@@ -29,13 +29,16 @@
 getSampleDistance <- function(sample1, sample2, type = c("D", "KL", "BH", "BHs")){
 
   type <- match.arg(type)
+  if(inherits(sample1, "bayesianOutput") || inherits(sample2, "bayesianOutput")) stop("getSampleDistance needs matrices; use getSample() to extract them from sampler output")
 
   sample1 <- as.matrix(sample1)
   sample2 <- as.matrix(sample2)
+  if(ncol(sample1) != ncol(sample2)) stop("getSampleDistance: sample1 and sample2 must have the same number of columns")
 
   if(type == "KL"){
     if(!requireNamespace("FNN", quietly = TRUE)) stop("getSampleDistance: type = 'KL' requires the package FNN")
     out <- mean(FNN::KL.dist(sample1, sample2, k = 10))
+    if(!is.finite(out)) warning("getSampleDistance: the KL distance is not finite because the samples contain repeated rows (within or between the samples), e.g. from rejected MCMC steps; use unique() on the samples")
 
   } else if(type %in% c("BH", "BHs")){
     Sigma1 <- stats::cov(sample1)

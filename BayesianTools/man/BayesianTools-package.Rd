@@ -18,6 +18,8 @@ The main functions by task (for all functions, see the index of the help pages):
    \strong{Setup} \tab  \cr
    \code{\link[=createBayesianSetup]{createBayesianSetup()}} \tab joins prior and likelihood \cr
    \code{\link[=createLikelihood]{createLikelihood()}}, \code{\link[=checkBayesianSetup]{checkBayesianSetup()}} \tab likelihood; check setup \cr
+   \code{\link[=fixParameters]{fixParameters()}} \tab fix some of the parameters \cr
+   \code{\link[=stopParallel]{stopParallel()}} \tab stop the cluster of a setup \cr
    \code{\link[=plotSensitivity]{plotSensitivity()}} \tab sensitivity analysis \cr
    \strong{Priors and likelihoods} \tab  \cr
    \code{\link[=createPrior]{createPrior()}}, \code{\link[=createUniformPrior]{createUniformPrior()}} \tab any prior; uniform prior \cr
@@ -36,14 +38,17 @@ The main functions by task (for all functions, see the index of the help pages):
    \link[=summary.mcmcSampler]{summary()}, \link[=plot.mcmcSampler]{plot()} \tab summary and plot of a run \cr
    \code{\link[=getSample]{getSample()}} \tab samples as matrix or coda \cr
    \code{\link[=tracePlot]{tracePlot()}}, \code{\link[=gelmanDiagnostics]{gelmanDiagnostics()}} \tab convergence \cr
+   \code{\link[=calibrationTest]{calibrationTest()}} \tab simulation-based calibration \cr
    \code{\link[=plotDiagnostic]{plotDiagnostic()}} \tab diagnostics over iterations \cr
    \code{\link[=marginalPlot]{marginalPlot()}}, \code{\link[=correlationPlot]{correlationPlot()}} \tab marginals and correlations \cr
    \code{\link[=MAP]{MAP()}}, \code{\link[=getCredibleIntervals]{getCredibleIntervals()}} \tab estimates and intervals \cr
    \code{\link[=createMcmcSamplerList]{createMcmcSamplerList()}} \tab combine MCMC runs \cr
    \code{\link[=createSmcSamplerList]{createSmcSamplerList()}} \tab combine SMC runs \cr
+   \code{\link[=convertCoda]{convertCoda()}} \tab use coda output of other software \cr
    \code{\link[=mergeChains]{mergeChains()}} \tab runs as one sample matrix \cr
    \strong{Model comparison} \tab  \cr
    \code{\link[=marginalLikelihood]{marginalLikelihood()}}, \code{\link[=DIC]{DIC()}}, \code{\link[=WAIC]{WAIC()}} \tab compare models \cr
+   \code{\link[=bridgesample]{bridgesample()}} \tab bridge sampling of any chain \cr
    \strong{Predictions and plots} \tab  \cr
    \code{\link[=getPredictiveIntervals]{getPredictiveIntervals()}} \tab intervals of predictions \cr
    \code{\link[=getPredictiveDistribution]{getPredictiveDistribution()}} \tab predictive distribution \cr
@@ -52,7 +57,7 @@ The main functions by task (for all functions, see the index of the help pages):
    \strong{Test densities and VSEM} \tab  \cr
    \code{\link[=testDensityNormal]{testDensityNormal()}}, \code{\link[=testDensityBanana]{testDensityBanana()}} \tab test posteriors \cr
    \code{\link[=testDensityMultiNormal]{testDensityMultiNormal()}} \tab test posterior \cr
-   \code{\link[=VSEM]{VSEM()}} \tab a simple vegetation model \cr
+   \code{\link[=VSEM]{VSEM()}}, \code{\link[=VSEMcreatePAR]{VSEMcreatePAR()}} \tab a simple vegetation model \cr
 }
 
 

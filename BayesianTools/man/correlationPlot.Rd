@@ -18,7 +18,7 @@ correlationPlot(
 \arguments{
 \item{mat}{sampler output (bayesianOutput), or a matrix or data frame with samples as rows and parameters as columns}
 
-\item{density}{type of plot: "smooth" (default, smoothed pairwise densities), "corellipseCor" (correlation ellipses below the diagonal), "ellipse" (an ellipse plot of the correlation matrix only), or FALSE (correlation coefficients on both sides)}
+\item{density}{type of plot: "smooth" (default, smoothed pairwise densities), "corellipseCor" (below the diagonal, ellipses that would contain 95\% of a normal distribution with the means, standard deviations and correlation of the sample), "ellipse" (an ellipse plot of the correlation matrix only), or FALSE (correlation coefficients on both sides)}
 
 \item{thin}{thinning of the matrix to make things faster. Default "auto" keeps about 5000 samples, see \code{\link{getSample}}}
 

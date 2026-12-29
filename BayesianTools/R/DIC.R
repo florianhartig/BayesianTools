@@ -36,6 +36,7 @@
 #' @author Florian Hartig
 #' @param sampler An object of class bayesianOutput (mcmcSampler, smcSampler, mcmcSamplerList or smcSamplerList) 
 #' @param ... further arguments passed to \code{\link{getSample}}; whichParameters is ignored, because the likelihood needs all parameters. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
+#' @details The DIC compares the mean deviance with the deviance at the posterior mean. If the posterior mean is not a typical value of the posterior, e.g. because only a combination of parameters is identified or the posterior has several modes, pD can be negative and the DIC far too low; a warning is given if pD is negative. Use \code{\link{WAIC}} or \code{\link{marginalLikelihood}} in this case.
 #' @references Spiegelhalter, D. J., Best, N. G., Carlin, B. P. & van der Linde, A. (2002). Bayesian measures of model complexity and fit. Journal of the Royal Statistical Society: Series B, 64, 583-639. \doi{10.1111/1467-9868.00353}
 #'
 #' Ando, T. (2007). Bayesian predictive information criterion for the evaluation of hierarchical Bayesian and empirical Bayes models. Biometrika, 94, 443-458. \doi{10.1093/biomet/asm017}
@@ -59,14 +60,15 @@ DIC <- function(sampler, ...){
   
   setup <- getSetup(sampler)
   
-  x = draw[,1:setup$numPars]
+  x = draw[,1:setup$numPars, drop = FALSE]
   lik = draw[,setup$numPars+2]
   lik.fun = setup$likelihood$density
   
   D.bar <- -2*mean(lik)
-  if(is.vector(x)) theta.bar = mean(x) else theta.bar <- apply(x,2,mean)
-  D.hat <- -2*lik.fun(theta.bar)
+  theta.bar <- apply(x,2,mean)
+  D.hat <- if(is.null(lik.fun)) NA else -2*lik.fun(theta.bar) # convertCoda() without likelihood
   pD <- D.bar - D.hat
+  if(isTRUE(pD < 0)) warning("DIC: the effective number of parameters pD is negative (", signif(pD, 3), "), so the DIC is not reliable: the posterior mean lies outside the bulk of the posterior, or the sample is too small; see ?DIC", call. = FALSE)
   pV <- var(-2*lik)/2
   list(DIC=pD+D.bar,IC=2*pD+D.bar,pD=pD,pV=pV,Dbar=D.bar,Dhat=D.hat)
 }

@@ -12,6 +12,7 @@
 #' @family predictions
 getCredibleIntervals <- function(sampleMatrix, quantiles = c(0.025, 0.975)){
 
+  if(is.null(dim(sampleMatrix))) stop("sampleMatrix must be a matrix, e.g. from getSample(out)")
   x = matrix (ncol = ncol(sampleMatrix), nrow = length(quantiles))
   rownames(x) = quantiles
     
@@ -62,6 +63,7 @@ getPredictiveDistribution<-function(parMatrix, model, numSamples = 1000){
 # Thins parMatrix to numSamples rows if it has more than 2 * numSamples rows
 # (see details of getPredictiveDistribution)
 thinParMatrix <- function(parMatrix, numSamples){
+  if (is.null(dim(parMatrix))) stop("parMatrix must be a matrix with one parameter vector per row, e.g. from getSample(out)")
   if (!is.null(numSamples) && !isFALSE(numSamples) && numSamples > 0 && nrow(parMatrix) > 2*numSamples){
     sel = round(seq(1,nrow(parMatrix), len = numSamples ))
     parMatrix = parMatrix[sel, , drop = FALSE]

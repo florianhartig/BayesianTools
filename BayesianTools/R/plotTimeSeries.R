@@ -26,7 +26,7 @@ plotTimeSeries <- function(observed = NULL, predicted = NULL, x = NULL, confiden
   
   len = length(x)
   
-  plot(x, y = rep(0, len), ylim = ylim, type = "n", xlab = xlab, ylab = ylab, ...)
+  do.call(plot, utils::modifyList(list(x = x, y = rep(0, len), ylim = ylim, type = "n", xlab = xlab, ylab = ylab), list(...))) # ylim can be given in ...
   
   if(!is.null(predictionBand)) polygon(c(x,rev(x)),c(predictionBand[1,],predictionBand[2,len:1]),col="moccasin",border=NA)
   if(!is.null(confidenceBand)) polygon(c(x,rev(x)),c(confidenceBand[1,],confidenceBand[2,len:1]),col="#99333380",border=NA)    
@@ -59,7 +59,7 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 #' @author Florian Hartig
 #' @param sampler either a) a matrix of parameter samples, b) MCMC output (mcmcSampler or mcmcSamplerList, or coda mcmc / mcmc.list), or c) SMC output
 #' @param model function that calculates model predictions for a given parameter vector
-#' @param observed observed values as vector
+#' @param observed observed values as vector; NA values have no residuals
 #' @param error function with signature f(mean, par) that generates observations with error (error = stochasticity according to what is assumed in the likelihood) from mean model predictions. Par is a vector from the matrix with the parameter samples (full length). f needs to know which of these parameters are parameters of the error function. See example in \code{\link{VSEM}}
 #' @param start first row of each chain used for the plot, see \code{\link{getSample}}. The default "autoburnin" discards the first half of runMCMC output that was run without burn-in, see section "Burn-in and iteration labels" there.
 #' @param plotResiduals logical determining whether residuals should be plotted; this needs error. Without error, the residual panels are left out, with a warning only if plotResiduals = TRUE is given explicitly
@@ -72,6 +72,7 @@ plotTimeSeriesResiduals <- function(residuals, x = NULL, main = "residuals"){
 #' @export
 plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotResiduals = TRUE, start = "autoburnin", prior = FALSE, ...){
   oldPar = par(no.readonly = TRUE)
+  on.exit(par(oldPar))
   
   if (plotResiduals == TRUE && is.null(error) && !missing(plotResiduals)) { # the default warned on every call without error
     warning("Can not plot residuals without an error function.")
@@ -130,14 +131,12 @@ plotTimeSeriesResults <- function(sampler, model, observed, error = NULL, plotRe
     
     # residuals vs fitted and vs time; fixes old plotResiduals(x, y) calls, DHARMa now expects the DHARMa object
     DHARMa::plotResiduals(dh, main = "Residual vs. predicted\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1, xlab = "Predicted value", ylab = "Standardized residual")
-    DHARMa::plotResiduals(dh, form = seq_along(observed), rank = FALSE, xlab = "Time", ylab = "Standardized residual", main = "Residual vs. time\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1)
+    DHARMa::plotResiduals(dh, form = which(!is.na(observed)), rank = FALSE, xlab = "Time", ylab = "Standardized residual", main = "Residual vs. time\n quantile lines should be\n horizontal lines at 0.25, 0.5, 0.75", cex.main = 1)
     
     message("plotTimeSeriesResults() called with posterior predictive (residual) diagnostics. Type vignette(\"DHARMa\", package=\"DHARMa\") for a guide on how to interpret these plots")
 
   }
   
-  
-  par(oldPar)
 }
 
 #' Creates a DHARMa object
@@ -166,9 +165,10 @@ getDharmaResiduals <- function(model, parMatrix, numSamples, observed, error, pl
   fittedPars = apply(parMatrix, 2, median)
   fittedPredictedResponse = model(fittedPars)
   
-  dh = DHARMa::createDHARMa(simulatedResponse = t(predDistr),
-                            observedResponse = observed,
-                            fittedPredictedResponse = fittedPredictedResponse)
+  obs = which(!is.na(observed)) # no residuals for missing observations
+  dh = DHARMa::createDHARMa(simulatedResponse = t(predDistr)[obs, , drop = FALSE],
+                            observedResponse = observed[obs],
+                            fittedPredictedResponse = fittedPredictedResponse[obs])
   if (plot == TRUE) {
     DHARMa::plotResiduals(dh)
   }

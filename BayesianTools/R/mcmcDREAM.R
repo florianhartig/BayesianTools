@@ -17,7 +17,7 @@
 #' @param thin thinning parameter. Determines the interval in which values are recorded.
 #' @param adaptation number of iterations, or if < 1 fraction of the iterations, at the start of the run during which the crossover probabilities are adapted and outlier chains are replaced (see the section on the adaptation phase)
 #' @param DEpairs number of pairs of chains whose differences are summed to generate the jump. All chains of the pairs are different, which needs 2 * DEpairs + 1 internal chains; with fewer chains (e.g. the default 4 chains for one or two parameters), fewer pairs are used, also in the formula for gamma (see f)
-#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function that returns such a matrix or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2; with fewer than 2 * DEpairs + 1 chains, fewer pairs are used, see DEpairs); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
+#' @param startValue either a matrix containing the start values (one row per internal chain, one column per parameter), an integer to define the number of internal chains of this one run (sampled from the prior), a function that returns such a matrix or NULL - in which case the values are sampled from the prior (default: the larger of 4 and 2 times the number of parameters). Start values drawn from the prior with a log posterior of -Inf are drawn again (see \code{\link{runMCMC}}). The number of chains must be at least DEpairs + 2 (4 for the default DEpairs = 2; with fewer than 2 * DEpairs + 1 chains, fewer pairs are used, see DEpairs); otherwise the sampler stops with the error "DEpairs too large for number of chains". Note that nrChains (see \code{\link{runMCMC}}) is something else: it sets the number of independent runs of the whole sampler, each with its own population.
 #' @param consoleUpdates interval (in generations) at which the progress bar is updated; the bar counts iterations, i.e. posterior evaluations summed over the internal chains. Default 100.
 #' @param message logical, determines whether the sampler's progress should be printed
 #' @return A list with the elements chains (an mcmc.list with one element per internal chain, with the parameters and the log posterior, log likelihood and log prior in the columns LP, LL and LPr), X (the last population), pCR (the crossover probabilities) and generationsDone. \code{\link{runMCMC}} with sampler = "DREAM" returns the result as an object of class mcmcSampler (superclass bayesianOutput).
@@ -122,6 +122,7 @@ DREAM <- function(bayesianSetup,   settings = list(
   Npar <- ncol(X)
   Npop <- nrow(X)
   disc <- getDiscrete(settings$discrete, Npar, setup$names, X)
+  fixed <- isFixed(setup)
   
   # Check for consistency of DEpairs
   checkPositiveWhole(settings, c("DEpairs", "nCR", "updateInterval"))
@@ -146,6 +147,11 @@ DREAM <- function(bayesianSetup,   settings = list(
   
   # Evaluate start values and write them in the chain
   logfitness_X <- FUN(X, returnAll = T)
+  if(!restart && !is.matrix(settings$startValue) && !is.function(settings$startValue)){ # drawn from the prior
+    start <- redrawStart(X, logfitness_X, setup)
+    X <- start$X
+    logfitness_X <- start$eval
+  }
   if(keepStart) pChain[1,,] <- t(cbind(X,logfitness_X))
   # log posterior of all generations, used to detect outlier chains (independent of burn-in and thinning, #193)
   lpHist <- matrix(NA, nrow = n.iter, ncol = Npop)
@@ -216,6 +222,7 @@ DREAM <- function(bayesianSetup,   settings = list(
       # Replace with new proposal for indX
       x_prop[indX] <- X[i,indX] + (1+runif(length(indX), -e, e))*gamma*(colSums(X[rr[1:DEpairs],indX,drop=FALSE]) - colSums(X[rr[-(1:DEpairs)],indX,drop=FALSE])) + eps*rnorm(length(indX),0,1)
       x_prop <- roundDiscrete(x_prop, X[i,], indX[disc[indX]])
+      x_prop[fixed] <- X[i,fixed] # lower == upper, moved by the noise
       
       
       

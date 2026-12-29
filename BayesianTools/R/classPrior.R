@@ -4,7 +4,7 @@
 #' 
 #' @author Florian Hartig
 #' @param density prior density (log). If NULL, a uniform density on lower / upper is used, normalised if the bounds are finite
-#' @param sampler Sampling function for density (optional). If NULL but finite lower and upper are given: uniform draws between lower and upper if no density is given; otherwise draws from the density between lower and upper by tempered SMC (see [smcSampler]), run once when the sampler is first used (a message is shown). This evaluates the density about 60 to 500 times for each of 1000 particles, i.e. seconds to minutes for a fast density, much longer for a slow one. Later draws are taken from these 1000 particles (with replacement if more are requested), so the cost does not grow with the number of draws, but estimates based on more than 1000 draws (e.g. marginalLikelihood with method "Prior") contain no more information than 1000. The SMC uses a fixed internal seed and does not change the random numbers of the session. Parameters with lower == upper are kept fixed. The draws are only approximately independent. SMC can miss modes of the density, also entirely, in particular modes of different width in more than a few (about 8) dimensions, and gives an error if the density is zero for all uniform start particles. Provide your own sampler for slow densities, multimodal densities, many parameters or when many independent draws are needed
+#' @param sampler Sampling function for density (optional). Draws outside lower and upper are drawn again, so that the draws follow the density between the bounds (an error if hardly any draw, less than about 0.1 %, is inside). If NULL but finite lower and upper are given: uniform draws between lower and upper if no density is given; otherwise draws from the density between lower and upper by tempered SMC (see [smcSampler]), run once when the sampler is first used (a message is shown). This evaluates the density about 60 to 500 times for each of 1000 particles, i.e. seconds to minutes for a fast density, much longer for a slow one. Later draws are taken from these 1000 particles (with replacement if more are requested), so the cost does not grow with the number of draws, but estimates based on more than 1000 draws (e.g. marginalLikelihood with method "Prior") contain no more information than 1000. The SMC uses a fixed internal seed and does not change the random numbers of the session. Parameters with lower == upper are kept fixed. The draws are only approximately independent. SMC can miss modes of the density, also entirely, in particular modes of different width in more than a few (about 8) dimensions, and gives an error if the density is zero for all uniform start particles. Provide your own sampler for slow densities, multimodal densities, many parameters or when many independent draws are needed
 #' @param lower vector with lower bounds of parameters
 #' @param upper vector with upper bounds of parameter
 #' @param best vector with "best" parameter values; if NULL and lower and upper are given, (lower + upper) / 2
@@ -28,7 +28,7 @@
 #'
 #' createPrior calls \code{\link{createPriorDensity}} if density is an object of class bayesianOutput. This facilitates the Bayesian cycle of a past posterior being a new prior.
 #'
-#' @note lower and upper truncate a user-provided density, but do not re-normalize it (so, if a pdf that integrated to one is truncated, the integral will in general be smaller than one). For MCMC sampling, this doesn't make a difference, but if absolute values of the prior density are a concern, one should provide a truncated density function for the prior; this is the case for the marginal likelihood methods "Chib" and "Bridge" (see the details of \code{\link{marginalLikelihood}}). Without density, the uniform prior on finite lower and upper is normalised. If the density returns NA or NaN, or gives an error, the prior is set to -Inf with a warning; +Inf gives an error. 
+#' @note lower and upper truncate a user-provided density, but do not re-normalize it (so, if a pdf that integrated to one is truncated, the integral will in general be smaller than one). For MCMC sampling, this doesn't make a difference, but if absolute values of the prior density are a concern, one should provide a truncated density function for the prior; this is the case for the marginal likelihood methods "Chib" and "Bridge" (see the details of \code{\link{marginalLikelihood}}). Without density, the uniform prior on finite lower and upper is normalised. If the density returns NA or NaN, or gives an error, the prior is set to -Inf with a warning; +Inf or more than one value gives an error. 
 #' @export
 #' @family priors
 #' @seealso \code{\link{createBayesianSetup}} to combine the prior with a likelihood \cr
@@ -78,11 +78,12 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       density(x)
     },
     error=function(cond) {
-      warning("Problem in the prior", cond)
+      warning("Problem in the prior density, set to -Inf: ", conditionMessage(cond), call. = FALSE)
       return(-Inf)
     }
     )
     # extra check
+    if (length(out) != 1) stop("the prior density must return a single number (the summed log density) per parameter vector, but returned ", length(out), " values", call. = FALSE)
     if (is.na(out)){ # NA or NaN, as in the likelihood wrapper
       warning("BayesianTools: NA or NaN returned by the prior density; set to -Inf")
       return(-Inf)
@@ -136,7 +137,7 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
   npar <- if(length(c(lower, upper, best))) max(length(lower), length(upper), length(best))
   if(!is.null(sampler)){
     npar <- if (fallbackSampler) length(lower) else length(sampler()) # the fallback is not called at creation
-    parallelSampler <- function(n=NULL){
+    drawSampler <- function(n=NULL){
       if(is.null(n)) out = sampler()
       else{
         if (smcFallback) out = smcDraw(n)
@@ -147,8 +148,28 @@ createPrior <- function(density = NULL, sampler = NULL, lower = NULL, upper = NU
       } 
       return(out)
     }
+    # draws outside lower / upper, where the density is zero, are drawn again
+    parallelSampler <- function(n = NULL){
+      out <- drawSampler(n)
+      x <- if(is.null(n)) as.matrix(as.vector(out)) else t(out) # one column per draw
+      drawn <- ncol(x)
+      while(length(bad <- which(colSums(rbind(x < lower, x > upper), na.rm = TRUE) > 0))){
+        if(drawn >= 10000 && (ncol(x) - length(bad)) / drawn < 0.001) stop("createPrior: hardly any draw of the sampler lies between lower and upper; check the bounds or the sampler", call. = FALSE)
+        x[, bad] <- if(is.null(n)) drawSampler() else t(drawSampler(length(bad)))
+        out[] <- if(is.null(n)) x else t(x)
+        drawn <- drawn + length(bad)
+      }
+      return(out)
+    }
   } else parallelSampler = function(n = NULL){
    stop("Attempt to call the sampling function of the prior, although this function has not been provided in the Bayesian setup. A likely cause of this error is that you use a function or sampling algorithm that tries to sample from the prior. Either change the settings of your function, or provide a sampling function in your BayesianSetup (see ?createBayesianSetup, and ?createPrior)") 
+  }
+  
+  if(!is.null(npar)){ # values of length 1 hold for all parameters
+    if(uniformDensity && length(lower) == 1 && length(upper) == 1) logDensity <- logDensity * npar
+    if(length(lower) == 1) lower <- rep(lower, npar)
+    if(length(upper) == 1) upper <- rep(upper, npar)
+    if(length(best) == 1) best <- rep(best, npar)
   }
   
   checkPrior <- function(x = NULL, z = FALSE){
@@ -252,8 +273,8 @@ createTruncatedNormalPrior<- function(mean, sd, lower, upper){
 #' @author Florian Hartig
 #' @param a shape1 of the beta distribution 
 #' @param b shape2 of the beta distribution 
-#' @param upper upper values for the parameters
-#' @param lower lower values for the parameters
+#' @param upper upper values for the parameters, must be finite
+#' @param lower lower values for the parameters, must be finite
 #' @description Creates a prior object with independent beta distributions for all parameters, rescaled from the interval 0 to 1 to the interval between lower and upper, including a sampler.
 #' @return An object of class prior, see \code{\link{createPrior}}. Its best values are (lower + upper) / 2.
 #' @note for details see \code{\link{createPrior}}
@@ -270,6 +291,7 @@ createBetaPrior<- function(a, b, lower=0, upper=1){
   upper = rep(upper, length.out = len)
   if(any(!(a > 0 & b > 0 & is.finite(a) & is.finite(b)))) stop("createBetaPrior: the shape parameters a and b must be positive and finite")
   if(!isTRUE(all(lower < upper))) stop("createBetaPrior: lower must be smaller than upper for all parameters")
+  if(any(!is.finite(c(lower, upper)))) stop("createBetaPrior requires finite lower and upper bounds")
   range = upper - lower
   logRange = sum(log(range)) # Jacobian of the rescaling to [0, 1], normalises the density on [lower, upper] (#293)
   density <- function(x){
@@ -324,7 +346,7 @@ defaultBest <- function(lower, upper, mean){
 #' @export
 #' @param sampler an object of class bayesianOutput or a matrix
 #' @param method "multivariate" (default): a multivariate normal with the mean and covariance of the sample. "mixture": a mixture of multivariate normals, fitted by the EM algorithm, with the number of components chosen from \code{components} by BIC.
-#' @param eps a small number that is added to the variances (the diagonal of the covariance matrix of the sample), multiplied by the variance if it is larger than 1, to avoid a singular covariance matrix, e.g. for parameters that are identical in the sample
+#' @param eps a small number that avoids a singular covariance matrix, e.g. for perfectly correlated parameters: each variance (the diagonal of the covariance matrix of the sample) is increased by eps times its value. Parameters that are constant in the sample (variance 0, apart from rounding error) get the variance eps
 #' @param lower vector with lower bounds of parameter for the new prior, independent of the input sample
 #' @param upper vector with upper bounds of parameter for the new prior, independent of the input sample
 #' @param best vector with "best" values of parameter for the new prior; if NULL, (lower + upper) / 2, or the mean of the sample (within the bounds) where this is not finite
@@ -404,8 +426,8 @@ fitSampleDensity <- function(x, method, eps, scaling, shrink, components, lower,
   normalFit <- function(){
     covar = cov(x) * scaling^2
     if(shrink && nPars > 1) covar = shrinkCovariance(x, covar)
-    covar = covar + diag(eps * pmax(diag(covar), 1), nPars) # on the diagonal only and relative to large variances, so that a singular covariance becomes positive definite
-    list(w = 1, mean = list(apply(x, 2, mean)), sigma = list(covar))
+    center = apply(x, 2, mean)
+    list(w = 1, mean = list(center), sigma = list(addEps(covar, eps, center)))
   }
   fit = normalFit()
   if(method == "mixture"){
@@ -419,9 +441,9 @@ fitSampleDensity <- function(x, method, eps, scaling, shrink, components, lower,
     }
   }
   fit$dec = lapply(fit$sigma, chol)
-  logZ = log(sum(fit$w * mapply(normalBoxMass, fit$mean, fit$sigma, MoreArgs = list(lower = lower, upper = upper))))
+  logZ = log(max(0, sum(fit$w * mapply(normalBoxMass, fit$mean, fit$sigma, MoreArgs = list(lower = lower, upper = upper))))) # a tiny mass can be slightly negative
   alpha = exp(logZ)
-  if(!(alpha >= 1e-6)) stop("createPriorDensity: less than 1e-6 of the fitted density lies between lower and upper, too little for the rejection sampler; check the bounds, or use transform = TRUE")
+  if(!isTRUE(alpha >= 1e-6)) stop("createPriorDensity: less than 1e-6 of the fitted density lies between lower and upper, too little for the rejection sampler; check the bounds, or use transform = TRUE")
 
   density = function(par){
     if(any(!is.finite(par)) || any(par < lower | par > upper)) return(-Inf)
@@ -433,11 +455,11 @@ fitSampleDensity <- function(x, method, eps, scaling, shrink, components, lower,
     Y = matrix(NA, n, nPars); numAccepted = 0
     while(numAccepted < n){
       nproposals = blockSize * min(n - numAccepted, max(1, 1e6 %/% (blockSize * nPars))) # at most about 1e6 values at once
-      if(length(fit$w) == 1) X = mvtnorm::rmvnorm(nproposals, mean = fit$mean[[1]], sigma = fit$sigma[[1]])
+      if(length(fit$w) == 1) X = rmvnormScaled(nproposals, fit$mean[[1]], fit$sigma[[1]])
       else {
         k = sample.int(length(fit$w), nproposals, replace = TRUE, prob = fit$w)
         X = matrix(NA, nproposals, nPars)
-        for(j in unique(k)) X[k == j, ] = mvtnorm::rmvnorm(sum(k == j), mean = fit$mean[[j]], sigma = fit$sigma[[j]])
+        for(j in unique(k)) X[k == j, ] = rmvnormScaled(sum(k == j), fit$mean[[j]], fit$sigma[[j]])
       }
       ind = which(rowSums(X < rep(lower, each = nproposals) | X > rep(upper, each = nproposals)) == 0)
       ind = ind[!duplicated((ind - 1) %/% blockSize)]
@@ -448,6 +470,21 @@ fitSampleDensity <- function(x, method, eps, scaling, shrink, components, lower,
     return(Y)
   }
   list(density = density, sampler = sampler)
+}
+
+# mvtnorm::rmvnorm(), but if the sds differ by more than 10^5, drawn on the correlation scale: the rounding error of the
+# eigenvalues is relative to the largest variance and would dominate the smallest one
+rmvnormScaled <- function(n, mean, sigma){
+  s = sqrt(diag(sigma))
+  if(max(s) < 1e5 * min(s)) return(mvtnorm::rmvnorm(n, mean = mean, sigma = sigma))
+  rep(mean, each = n) + mvtnorm::rmvnorm(n, sigma = sigma / tcrossprod(s)) * rep(s, each = n)
+}
+
+# Adds eps times the variance to the diagonal, so that a singular covariance becomes positive definite at any scale of the parameters;
+# parameters that are constant in the sample (variance 0 or only rounding error of the mean) get the variance eps
+addEps <- function(covar, eps, mean){
+  v = diag(covar)
+  covar + diag(eps * ifelse(v <= (1e-13 * abs(mean))^2, 1, v), length(v))
 }
 
 # log density of a normal mixture (fit with w, mean, sigma, dec = chol(sigma)) for the rows of X; for one component as in mvtnorm::dmvnorm
@@ -478,7 +515,7 @@ fitNormalMixture <- function(x, K, eps, maxit = 200){
                mean = lapply(1:K, function(k) colSums(x * R[, k]) / nk[k]),
                sigma = lapply(1:K, function(k) crossprod(sweep(x, 2, colSums(x * R[, k]) / nk[k]) * sqrt(R[, k])) / nk[k]))
     if(any(sapply(fit$sigma, function(S) any(diag(S) < 1e-8 * v)))) return(NULL) # a component collapsed onto (nearly) one value of a parameter, e.g. a discrete one
-    fit$sigma = lapply(fit$sigma, function(S) S + diag(eps * pmax(diag(S), 1), nPars))
+    fit$sigma = lapply(1:K, function(k) addEps(fit$sigma[[k]], eps, fit$mean[[k]]))
     fit$dec = lapply(fit$sigma, chol)
     L = sapply(1:K, function(k) log(fit$w[k]) + logMixture(x, list(w = 1, mean = fit$mean[k], dec = fit$dec[k])))
     ll = apply(L, 1, max) + log(rowSums(exp(L - apply(L, 1, max))))

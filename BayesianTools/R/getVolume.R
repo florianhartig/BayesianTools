@@ -23,6 +23,11 @@ getVolume <- function(sampler, prior = F, method = "MVN", ...){
       
     if(prior == T){
       x = getSetup(sampler)$prior$sampler(5000)
+      whichParameters = getWhichParameters(...)
+      if(!is.null(whichParameters)){ # prior volume of the same parameters
+        colnames(x) = getSetup(sampler)$names
+        x = x[, whichParameters, drop = FALSE]
+      }
       
       if(method == "MVN"){
         nPars = ncol(x)

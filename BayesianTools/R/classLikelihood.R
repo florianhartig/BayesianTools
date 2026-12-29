@@ -10,13 +10,15 @@
 #' 
 #' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
 #' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum), parNames and parallel (the parallel setting; TRUE for a cluster).
-#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
+#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns no value or more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
 #' @family BayesianSetup
 #' @example /inst/examples/createLikelihoodHelp.R
 #' @export
 createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplicates=T, 
                              sampler = NULL, parallelOptions = NULL){
   
+  if (is.character(parallel) && !(parallel %in% c("auto", "external")) || is.numeric(parallel) && !isTRUE(parallel >= 1)) stop("parallel must be TRUE, FALSE, \"auto\", \"external\" or a number of cores")
+
   # check if point-wise likelihood available
   pwLikelihood = if ("sum" %in% names(as.list(args(likelihood)))) TRUE else FALSE
   
@@ -47,6 +49,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       return(-Inf)
     }
         )
+    if (length(out) == 0) multiValueError("nothing (NULL or a vector of length 0)")
     if (length(out) > 1 && !isFALSE(list(...)$sum)) multiValueError(paste(length(out), "values"))
     return(out)
   }
@@ -105,7 +108,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #' @description Calculates the log likelihood of observed values given predicted values under independent normal errors with a common standard deviation, i.e. the sum of the normal log densities of the residuals. Missing observations are left out. A helper for writing likelihood functions, e.g. for createBayesianSetup().
 #' @author Florian Hartig
 #' @param predicted vector of predicted values
-#' @param observed vector of observed values
+#' @param observed vector of observed values, of the same length as predicted, or a single value
 #' @param sd standard deviation of the i.i.d. normal likelihood
 #' @return the log likelihood (a single value); -Inf if sd <= 0
 #' @family BayesianSetup
@@ -115,6 +118,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
 #' likelihoodIidNormal(predicted, observed, sd = 0.5)
 #' @export
 likelihoodIidNormal <- function(predicted, observed, sd){
+  if (length(predicted) != length(observed) && length(observed) != 1) stop("likelihoodIidNormal: predicted and observed must have the same length")
   notNAvalues = !is.na(observed)
   if (sd <= 0) return (-Inf)
   else return(sum(dnorm(predicted[notNAvalues], mean = observed[notNAvalues], sd = sd, log = T)))
@@ -125,7 +129,7 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' Log likelihood for first-order autoregressive (AR1) errors
 #' @description Calculates the exact log likelihood of observed values given predicted values when the residuals follow a stationary first-order autoregressive (AR1) process with normal innovations. A helper for writing likelihood functions for time series with autocorrelated errors.
 #' @author Florian Hartig
-#' @param predicted vector of predicted values
+#' @param predicted vector of predicted values, of the same length as observed, or a single value
 #' @param observed vector of observed values
 #' @param sd standard deviation of the innovations (the iid normal white noise E), not of the residuals themselves. The marginal (stationary) standard deviation of the residuals is sd / sqrt(1 - a^2).
 #' @param a temporal correlation in the AR1 model
@@ -139,6 +143,7 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' likelihoodAR1(predicted, observed, sd = 0.5, a = 0.3)
 #' @export
 likelihoodAR1 <- function(predicted, observed, sd, a){
+  if (length(predicted) != length(observed) && (length(predicted) != 1 || length(observed) == 0)) stop("likelihoodAR1: predicted and observed must have the same length")
   if (any(is.na(observed))) stop("AR1 likelihood cannot work with NAs included, split up the likelihood")
   if (sd <= 0) return (-Inf)
   if (abs(a) >= 1) return (-Inf)

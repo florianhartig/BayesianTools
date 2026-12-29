@@ -6,12 +6,14 @@
 #' @param numSamples for calculating WAIC, default = 100 because of high computational costs
 #' @param window part of the x-axis to show, as fractions of the calculated values: c(from, to), or only from (to the end); the default 0.2 hides the first 20 percent
 #' @param plotWAIC logical, whether to calculate WAIC or not, default = F. WAIC needs a likelihood that can return point-wise values (see \code{\link{WAIC}}); otherwise set to FALSE with a message.
-#' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain.
-#' @param plotDIC logical, whether to calculate and plot DIC or not, default = T 
+#' @param plotPSRF logical, whether to calculate and plot mPSRF/PSRF or not, default = T. Set to FALSE with a message if the sample has only one chain. Parameters fixed by lower == upper are left out.
+#' @param plotDIC logical, whether to calculate and plot DIC or not, default = T. Set to FALSE with a message if the DIC is not available (output of \code{\link{convertCoda}} without likelihood or info).
 #' @param plotTrace logical, whether to plot cumulative quantiles (\code{\link[coda]{cumuplot}}) of each parameter and chain, default = T
 #' @param graphicParameters list of graphic parameters passed to \code{\link[graphics]{matplot}}
-#' @param ... parameters to give to getSample
-#' @details The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
+#' @param ... parameters to give to getSample; whichParameters selects the parameters of the PSRF and quantile plots, DIC and WAIC always use all parameters
+#' @details All values are calculated for every end row, so the run time grows faster than the number of samples: long runs can take minutes. A larger start, plotDIC = FALSE or plotPSRF = FALSE reduce it.
+#'
+#' The x-axes show the iteration of the end row, as given by the coda time attributes of \code{\link{getSample}} (generations for the DE family, see section "Burn-in and iteration labels" there). The cumulative quantile plots (\code{\link[coda]{cumuplot}}) are shown for each chain, including the internal chains of population samplers such as DEzs.
 #' @return No return value, called for side effects.
 #' @family diagnostics
 #' @example /inst/examples/plotDiagnosticHelp.R
@@ -25,7 +27,7 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(inherits(out, c("smcSampler", "smcSamplerList"))) stop("plotDiagnostic() diagnoses MCMC chains and cannot be applied to SMC output.")
   
   # WAIC needs a point-wise likelihood
-  calcWAIC <- plotWAIC && getSetup(out)$pwLikelihood
+  calcWAIC <- plotWAIC && isTRUE(getSetup(out)$pwLikelihood)
   if (plotWAIC && !calcWAIC) message("plotDiagnostic: WAIC needs a likelihood that can return point-wise values, plotWAIC is set to FALSE.")
   
   # rows of each chain and their iteration labels, for the x-axes (fixes #330)
@@ -37,10 +39,15 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   Wseq <- seq(start + 1, by = 10, to = len)
   numPars <- coda::nvar(getSample(out, start = start, end = start + 1, coda = TRUE, parametersOnly = TRUE, ...)) # of whichParameters
   
+  waic1 <- function(whichParameters, ...) WAIC(...)$WAIC1 # WAIC needs all parameters
   # DIC and WAIC for each sampler of an mcmcSamplerList (rows = end rows, columns = samplers, #297)
   samplers <- if (inherits(out, "mcmcSamplerList")) out else list(out)
-  if(plotDIC) DICResult <- matrix(sapply(samplers, function(s) sapply(rows, function(e) DIC(s, start = start, end = e, ...)$DIC)), ncol = length(samplers))
-  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) WAIC(s, start = start, end = e, numSamples = numSamples, ...)$WAIC1)), ncol = length(samplers))
+  if (plotDIC && is.na(suppressWarnings(DIC(out, start = start, ...))$DIC)) {
+    message("plotDiagnostic: the DIC is not available for this object, plotDIC is set to FALSE.")
+    plotDIC <- FALSE
+  }
+  if(plotDIC) DICResult <- matrix(sapply(samplers, function(s) sapply(rows, function(e) suppressWarnings(DIC(s, start = start, end = e, ...))$DIC)), ncol = length(samplers))
+  if(calcWAIC) WAICResult <- matrix(sapply(samplers, function(s) sapply(Wseq, function(e) waic1(bayesianOutput = s, start = start, end = e, numSamples = numSamples, ...))), ncol = length(samplers))
   
   # fixes #297 (PSRF needs at least two chains)
   if (plotPSRF && length(chains$chains) < 2) {
@@ -52,11 +59,14 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(plotPSRF){
     seq <- integer(0)
     PSRF <- NULL
+    free <- stats::setNames(!isFixed(getSetup(out)), getSetup(out)$names) # parameters fixed by lower == upper have no PSRF
+    if (!is.null(getWhichParameters(...))) free <- free[getWhichParameters(...)]
+    nFree <- sum(free)
     for(i in rows){
-      res <- try(coda::gelman.diag(asRows(getSample(out, start = start, parametersOnly = T, coda = T, end = i, ...), out)), silent = T)
+      res <- try(coda::gelman.diag(asRows(getSample(out, start = start, parametersOnly = T, coda = T, end = i, ...), out)[, which(free), drop = FALSE]), silent = T)
       if(!inherits(res, "try-error")){
         seq <- c(seq, i)
-        PSRF <- rbind(PSRF, c(as.vector(res$psrf), if(numPars > 1) res$mpsrf))
+        PSRF <- rbind(PSRF, c(as.vector(res$psrf), if(nFree > 1) res$mpsrf))
       }
     }
     if (!length(seq)) {
@@ -89,8 +99,8 @@ plotDiagnostic <- function(out, start = 50, numSamples = 100, window = 0.2, plot
   if(plotDIC) panel(DICResult, rows, "DIC")
   if(calcWAIC) panel(WAICResult, Wseq, "WAIC")
   if(plotPSRF){
-    if(numPars > 1) panel(PSRF[, ncol(PSRF)], seq, "mPSRF")
-    panel(PSRF[, 1:(2 * numPars), drop = FALSE], seq, "PSRF", lty = rep(1:2, each = numPars), col = rep(seq_len(numPars), 2))
+    if(nFree > 1) panel(PSRF[, ncol(PSRF)], seq, "mPSRF")
+    panel(PSRF[, 1:(2 * nFree), drop = FALSE], seq, "PSRF", lty = rep(1:2, each = nFree), col = rep(seq_len(nFree), 2))
   }
   
   # cumulative quantiles of each chain; the panel titles name the chain (fixes #330)
