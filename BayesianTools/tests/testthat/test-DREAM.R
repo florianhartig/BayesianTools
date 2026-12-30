@@ -93,3 +93,25 @@ test_that("settings that must be positive are checked", {
   expect_error(runMCMC(setup, "DEzs", list(iterations = 60, zUpdateFrequency = 0, message = FALSE)), "zUpdateFrequency must be a positive number")
   for(sampler in c("DEzs", "Metropolis", "Twalk")) expect_error(runMCMC(setup, sampler, list(iterations = 60, thin = 0, message = FALSE)), "thin must be a positive number")
 })
+
+test_that("replacing outlier chains does not give all chains the same value of a parameter", {
+  half <- createBayesianSetup(function(x) if(x[1] < 0) -Inf else sum(dnorm(x, log = TRUE)), lower = rep(-10, 2), upper = rep(10, 2))
+  for(seed in c(5, 34, 78)){ # without the check, all chains stayed at one value until the end
+    set.seed(seed)
+    out <- suppressWarnings(runMCMC(half, "DREAM", list(iterations = 800, adaptation = 0.4, updateInterval = 1, message = FALSE)))
+    end <- do.call(rbind, lapply(out$chain, function(ch) tail(as.matrix(ch)[, 1:2], 20)))
+    expect_true(all(apply(end, 2, function(x) length(unique(x))) > 1))
+  }
+})
+
+test_that("outlier chains are replaced", {
+  X <- cbind(1:4, 5:8)
+  out <- BayesianTools:::replaceOutlierChains(X, cbind(4:1, 0, 0), cbind(rep(-1, 20), -1.1, -1.2, -30), 20)
+  expect_equal(out$X, X[c(1:3, 1), ])
+  expect_equal(out$lpHist[, 4], rep(-1, 20))
+  # not if a parameter in check would keep fewer than 3 different values; a parameter that is constant anyway does not matter
+  replaced <- function(x, check) BayesianTools:::replaceOutlierChains(cbind(x, 5:8), cbind(4:1, 0, 0), cbind(rep(-1, 20), -1.1, -1.2, -30), 20, check)$X[4, 2] == 5
+  expect_false(replaced(c(1, 2, 2, 3), c(TRUE, TRUE)))
+  expect_true(replaced(c(1, 2, 2, 3), c(FALSE, TRUE)))
+  expect_true(replaced(rep(7, 4), c(TRUE, TRUE)))
+})

@@ -72,21 +72,30 @@ updateDelta <- function(delta, xOld, X, CR, nCR){
 #' @param logfitness_X posterior values of the current states (chains x 3)
 #' @param lpHist log posterior of each chain in every generation so far (generations x chains)
 #' @param iter current generation
+#' @param check logical vector, parameters whose number of different values must not fall below 3 (default: none)
 #' @details A chain is an outlier if the mean log posterior over the last 50% of its generations is below
 #' Q1 - 2 * IQR of these means over all chains (Vrugt et al. 2009). The current state, posterior values and
 #' log posterior history of an outlier chain are replaced by those of the chain with the highest current posterior.
+#' Nothing is replaced if this would reduce the number of different values of a parameter in check to fewer than 3.
 #' @return list with X, logfitness_X and lpHist
 #' @keywords internal
-replaceOutlierChains <- function(X, logfitness_X, lpHist, iter){
+replaceOutlierChains <- function(X, logfitness_X, lpHist, iter, check = rep(FALSE, ncol(X))){
   omega <- colMeans(lpHist[ceiling(iter/2):iter, , drop = FALSE])
   if(!anyNA(omega)){
     IQR <- quantile(omega, probs = c(0.25, 0.75))
     outlierChain <- which(omega < IQR[1] - 2*(IQR[2]-IQR[1]))
     if(length(outlierChain) > 0){
       best <- which.max(logfitness_X[,1])
-      X[outlierChain,] <- rep(X[best,], each = length(outlierChain))
-      logfitness_X[outlierChain,] <- rep(logfitness_X[best,], each = length(outlierChain))
-      lpHist[, outlierChain] <- lpHist[, best]
+      Xnew <- X
+      Xnew[outlierChain,] <- rep(X[best,], each = length(outlierChain))
+      # DREAM jumps along differences of the current states: with fewer than 3 different values
+      # of a parameter, the chains can get stuck in this parameter
+      nValues <- function(M) apply(M[, check, drop = FALSE], 2, function(x) length(unique(x)))
+      if(all(nValues(Xnew) >= pmin(nValues(X), 3))){
+        X <- Xnew
+        logfitness_X[outlierChain,] <- rep(logfitness_X[best,], each = length(outlierChain))
+        lpHist[, outlierChain] <- lpHist[, best]
+      }
     }
   }
   list(X = X, logfitness_X = logfitness_X, lpHist = lpHist)

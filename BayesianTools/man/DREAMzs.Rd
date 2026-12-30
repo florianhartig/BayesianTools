@@ -66,7 +66,7 @@ In each generation, every internal chain i selects the parameters to change with
 
 Parallel evaluation of the proposals works as in \code{\link{DEzs}}.
 
-Instead of a BayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAMzs; without a new adaptation phase). By default (pCRupdate = FALSE), the adaptation phase of DREAMzs only replaces outlier chains.
+Instead of a BayesianSetup, the function can take the output of a previous run to continue the sampler from the last iteration (only the output of DREAMzs; without a new adaptation phase). By default (pCRupdate = FALSE), the adaptation phase of DREAMzs only replaces outlier chains; this needs at least four internal chains (default: 3).
 }
 \section{Settings of DE, DEzs, DREAM and DREAMzs}{
 
@@ -101,7 +101,8 @@ First, if pCRupdate = TRUE, the distribution of crossover values is tuned to fav
 The crossover probabilities determine how many parameters are updated simultaneously.
 Second, outlier chains are replaced as they can largely deteriorate the sampler's performance:
 every updateInterval generations, a chain whose mean log posterior over the last half of the generations is below
-Q1 - 2 * IQR of these means over all chains is moved to the current state of the best chain (Vrugt et al. 2009).
+Q1 - 2 * IQR of these means over all chains is moved to the current state of the best chain (Vrugt et al. 2009),
+unless this would reduce the number of different values of a continuous parameter to fewer than three; then no chain is moved (only in DREAM, which jumps along differences between the current states and could otherwise get stuck in this parameter).
 However, these steps destroy the detailed balance of the chain. Consequently these parts of the chain
 should be discarded when summarizing posterior moments. This can be done automatically during the
 sampling process (i.e. burn-in > adaptation) or subsequently by the user. We chose to distinguish between
@@ -113,7 +114,8 @@ the burn-in and adaptation phase to allow the user more flexibility in the sampl
 The algorithm implemented here does not have an automatic stopping criterion. Hence, it will
 always run the number of iterations specified by the user. Also, convergence is not
 monitored and left to the user, e.g. with \code{\link{gelmanDiagnostics}}.
-Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here.
+Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here,
+and DREAM leaves out some replacements of outlier chains (see the section on the adaptation phase).
 }
 
 \examples{
