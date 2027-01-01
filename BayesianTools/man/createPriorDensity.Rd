@@ -21,7 +21,7 @@ createPriorDensity(
 \arguments{
 \item{sampler}{an object of class bayesianOutput or a matrix}
 
-\item{method}{"multivariate" (default): a multivariate normal with the mean and covariance of the sample. "mixture": a mixture of multivariate normals, fitted by the EM algorithm, with the number of components chosen from \code{components} by BIC.}
+\item{method}{"multivariate" (default): a multivariate normal with the mean and covariance of the sample. "mixture": a mixture of multivariate normals, fitted by the EM algorithm, with the number of components chosen from \code{components} by BIC. "flexible": as "mixture", but each parameter is first transformed to normal scores by its own mixture of 1 to 5 normals; parameters with finite bounds are always transformed as with \code{transform = TRUE} (see Details).}
 
 \item{eps}{a small number that avoids a singular covariance matrix, e.g. for perfectly correlated parameters: each variance (the diagonal of the covariance matrix of the sample) is increased by eps times its value. Parameters that are constant in the sample (variance 0, apart from rounding error) get the variance eps}
 
@@ -31,13 +31,13 @@ createPriorDensity(
 
 \item{best}{vector with "best" values of parameter for the new prior; if NULL, (lower + upper) / 2, or the mean of the sample (within the bounds) where this is not finite}
 
-\item{scaling}{optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior. For "mixture", the sample is stretched around its mean by this factor before fitting. With transform = TRUE, scaling applies on the transformed scale.}
+\item{scaling}{optional scaling factor for the covariance. If scaling > 1 will create a prior wider than the posterior, < 1 a prior more narrow than the posterior. Scaling is linear to the posterior width, i.e. scaling = 2 will create a prior with 2x the sd of the original posterior. For "mixture", the sample is stretched around its mean by this factor before fitting. With transform = TRUE or "flexible", scaling applies on the transformed scale, so the sd of the parameters is not multiplied exactly by this factor and can increase much more.}
 
 \item{shrink}{if FALSE (default), the sample covariance is used as it is; TRUE shrinks the correlations of the sample towards zero by an amount estimated from the sample, recommended if there are only few draws per parameter and no strong correlations (about 0.9 or more; see Details)}
 
-\item{transform}{if TRUE, parameters with finite bounds are transformed to an unbounded scale (logit for two finite bounds, log for one) before fitting, and the density includes the Jacobian of the transformation. Recommended if the posterior is skewed or has much mass near a bound. All sample values must then lie strictly inside the bounds.}
+\item{transform}{if TRUE, parameters with finite bounds are transformed to an unbounded scale (logit for two finite bounds, log for one) before fitting, and the density includes the Jacobian of the transformation. Recommended if the posterior is skewed or has much mass near a bound. All sample values must then lie strictly inside the bounds. Always the case for "flexible".}
 
-\item{components}{for method = "mixture", the numbers of components to compare by BIC; only numbers K with at least 10 draws per component and parameter (nrow(sample) / K >= 10 * ncol(sample)) are used}
+\item{components}{for method = "mixture" and "flexible", the numbers of components to compare by BIC; only numbers K with at least 10 draws per component and parameter (nrow(sample) / K >= 10 * ncol(sample)) are used. Does not affect the mixtures of the single parameters in "flexible"}
 
 \item{...}{parameters to pass on to the getSample function. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.}
 }
@@ -52,9 +52,15 @@ This function fits a density estimator to a multivariate (typically a posterior)
 
 \strong{Estimators.} The default multivariate normal loses information if the posterior is not approximately multivariate normal. \code{transform = TRUE} captures skewness from bounds, e.g. for positive parameters close to zero, at no extra cost and in any dimension. \code{method = "mixture"} can represent multimodal or curved posteriors in low dimensions (up to about 20 parameters with 10^4 draws); in more dimensions, BIC usually selects one component, i.e. the multivariate normal. Fitting a mixture to 10^4 draws takes seconds to a few minutes. No density estimator reliably represents non-normal dependence between many parameters (about 50 or more) with the sample sizes of typical MCMC runs; simulations comparing estimators for 5 to 1000 parameters are summarised at \url{https://github.com/florianhartig/BayesianTools/blob/master/Development/Issues/88.md}.
 
-\strong{Shrinkage.} With shrink = TRUE, the covariances (not the variances) are multiplied by 1 - lambda, where lambda is estimated from the sample as in Schaefer & Strimmer (2005). For samples much larger than the number of parameters, lambda is small for correlated parameters, but the density can still change noticeably; for independent parameters, lambda is large (close to 1 for ten or more parameters). When the sample is not much larger than the number of parameters, the sample covariance is nearly singular and the shrunk covariance gives a much better density. If parameters are strongly correlated (about 0.9 or more), however, shrinkage distorts the density, and shrink = FALSE is better already from a few draws per parameter; for very strong correlations (e.g. 0.99), it is much better, also with many draws. For "mixture", shrinkage applies only to the one-component fit.
+\code{method = "flexible"} describes the shape of each parameter separately, which needs fewer draws than describing all parameters jointly. Each parameter is transformed so that it is standard normal (normal scores), and the normal mixture of "mixture" is fitted to the transformed sample to describe the dependence between the parameters. It is meant for skewed, heavy-tailed or multimodal parameters.
 
-\strong{Normalisation and sampler.} The density is normalised on the box between lower and upper. For normal components, the normalising constant is calculated once when the prior is created (with \code{\link[mvtnorm]{pmvnorm}}, which takes seconds for some tens of bounded parameters and allows at most 1000 parameters with finite bounds near the sample; bounds far from the sample, where the normal has less than 10^-12 mass outside, need no calculation). With transform = TRUE, no truncation is needed. The sampler draws from the normal or mixture and rejects draws outside the bounds; createPriorDensity() warns if less than 1\% of the fitted density lies between the bounds, and stops if less than 10^-6 does. Lower must be smaller than upper for all parameters. The mixture is not suited for discrete parameters: fits in which a component collapses onto single values are discarded.
+In our simulations of updates with new data (1000 draws each), "flexible" was on average the most accurate option for 11 posteriors from publications: compared with "flexible", the errors of the updated medians were 2.3 times as large with the default and 1.5 times as large with \code{transform = TRUE, method = "mixture"}. For 13 posteriors of the database posteriordb, these factors were 1.4 and 1.0.
+
+The other options can be better in these cases: (1) three or more non-normal parameters have a strong linear relation (e.g. a nearly fixed sum): the default and "mixture" preserve it, but not "flexible" or \code{transform = TRUE}; (2) there are only a few parameters and many draws, or a standard deviation controls the spread of other parameters, as in some hierarchical models: use \code{transform = TRUE, method = "mixture"}; (3) the posterior is nearly normal: the default is as good and much faster. Fitting "flexible" takes about 0.5 to 1 second per parameter in addition to the mixture, and an evaluation of the density about a millisecond, at least 10 times as long as with the default.
+
+\strong{Shrinkage.} With shrink = TRUE, the covariances (not the variances) are multiplied by 1 - lambda, where lambda is estimated from the sample as in Schaefer & Strimmer (2005). For samples much larger than the number of parameters, lambda is small for correlated parameters, but the density can still change noticeably; for independent parameters, lambda is large (close to 1 for ten or more parameters). When the sample is not much larger than the number of parameters, the sample covariance is nearly singular and the shrunk covariance gives a much better density. If parameters are strongly correlated (about 0.9 or more), however, shrinkage distorts the density, and shrink = FALSE is better already from a few draws per parameter; for very strong correlations (e.g. 0.99), it is much better, also with many draws. For "mixture" and "flexible", shrinkage applies only to the one-component fit.
+
+\strong{Normalisation and sampler.} The density is normalised on the box between lower and upper. For normal components, the normalising constant is calculated once when the prior is created (with \code{\link[mvtnorm]{pmvnorm}}, which takes seconds for some tens of bounded parameters and allows at most 1000 parameters with finite bounds near the sample; bounds far from the sample, where the normal has less than 10^-12 mass outside, need no calculation). With transform = TRUE or "flexible", no truncation is needed. The sampler draws from the normal or mixture and rejects draws outside the bounds; createPriorDensity() warns if less than 1\% of the fitted density lies between the bounds, and stops if less than 10^-6 does. Lower must be smaller than upper for all parameters. The mixture is not suited for discrete parameters: fits in which a component collapses onto single values are discarded.
 
 \strong{Recursive updating.} Reliable density estimates in high-dimensional parameter spaces are difficult to obtain with any method. For updating a posterior with new data, consider these alternatives, which need no density estimate of the old posterior:
 \enumerate{
@@ -78,6 +84,12 @@ newPriorT <- createPriorDensity(out1, lower = c(-10, 0.01), upper = c(10, 10),
                                 transform = TRUE)
 newPriorT$density(c(1, 0.5))
 newPriorT$sampler(3)
+
+# Shape of each parameter described separately, for skewed or heavy-tailed
+# parameters (slower)
+newPriorF <- createPriorDensity(out1, lower = c(-10, 0.01), upper = c(10, 10),
+                                method = "flexible")
+newPriorF$density(c(1, 0.5))
 
 # New data, analysed with the old posterior as prior
 ll2 <- function(x) sum(dnorm(c(1.0, 1.3) - x[1], sd = x[2], log = TRUE))

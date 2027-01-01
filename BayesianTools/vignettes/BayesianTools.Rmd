@@ -814,7 +814,7 @@ out2 <- runMCMC(setup2, settings = list(iterations = 6000, message = FALSE))
 ```
 
 ::: {.limitation}
-**Approximation of the posterior.** By default, `createPriorDensity()` approximates the posterior by a multivariate normal distribution, truncated at the limits. `transform = TRUE` captures skewness near a limit, and `method = "mixture"` multimodal or curved posteriors with up to about 20 parameters (see `?createPriorDensity`). Otherwise information is lost, and over several updates these errors add up. With many parameters (about 50 or more), no density estimator reliably captures non-normal dependence from the sample sizes of typical MCMC runs.
+**Approximation of the posterior.** By default, `createPriorDensity()` approximates the posterior by a multivariate normal distribution, truncated at the limits. `transform = TRUE` captures skewness near a limit, `method = "mixture"` multimodal or curved posteriors with up to about 20 parameters, and `method = "flexible"` skewness, heavy tails and several modes of single parameters (see `?createPriorDensity`). Otherwise information is lost, and over several updates these errors add up. With many parameters (about 50 or more), no density estimator reliably captures non-normal dependence from the sample sizes of typical MCMC runs.
 :::
 
 ## Updating with SMC
