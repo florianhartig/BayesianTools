@@ -48,11 +48,11 @@ Elements that are not given keep their default, and an element set to NULL loads
 
 \item{catchDuplicates}{logical; if TRUE, identical parameter vectors (rows) in a matrix of parameters are evaluated only once, and the value is copied to the duplicates. This applies whenever the likelihood is evaluated for a matrix, in serial or in parallel, except for point-wise values (sum = FALSE, see \code{\link{WAIC}}).}
 
-\item{plotLower}{vector with lower limits for plotting; default: the lower limits of the prior}
+\item{plotLower}{vector with lower limits for plotting, or one value for all parameters; default: the lower limits of the prior}
 
-\item{plotUpper}{vector with upper limits for plotting; default: the upper limits of the prior}
+\item{plotUpper}{vector with upper limits for plotting, or one value for all parameters; default: the upper limits of the prior}
 
-\item{plotBest}{vector with best values for plotting; default: the best values of the prior}
+\item{plotBest}{vector with best values for plotting, or one value for all parameters; default: the best values of the prior}
 }
 \value{
 An object of class BayesianSetup: a list with the elements prior, likelihood and posterior (objects of class prior, likelihood and posterior, each with a function density for a parameter vector or matrix; see \code{\link{createPrior}}, \code{\link{createLikelihood}}, \code{\link{createPosterior}}), names (parameter names), numPars (number of parameters), parallel (the parallelization setting; "auto" is stored as TRUE), pwLikelihood (TRUE if the likelihood has an argument sum for point-wise values), info (prior and plotting limits, best values and names) and model (currently not used, NULL). Implemented S3 generics include \code{\link{print.BayesianSetup}}.

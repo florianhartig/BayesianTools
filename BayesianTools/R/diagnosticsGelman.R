@@ -5,7 +5,7 @@
 #' @author Florian Hartig
 #' @param sampler an object of class mcmcSampler or mcmcSamplerList (SMC output is refused)
 #' @param thin thinning interval, passed to \code{\link{getSample}}. Either an integer or "auto" (default), which keeps about 5000 samples per chain.
-#' @param plot should a Gelman plot be generated (not for a single parameter)
+#' @param plot should a Gelman plot be generated (not for a single free parameter; parameters fixed by lower == upper are left out)
 #' @param ... further arguments passed to \code{\link{getSample}}. By default, the burn-in of runMCMC output without burnin setting is discarded (start = "autoburnin"), see section "Burn-in and iteration labels" in \code{\link{getSample}}.
 #' 
 #' @details The function calls [coda::gelman.diag] to calculate Gelman-Rubin diagnostics and [coda::gelman.plot] to produce the plots. 
@@ -34,7 +34,7 @@
 #'
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. & \enc{Bürkner}{Buerkner}, P.-C. (2021). Rank-normalization, folding, and localization: an improved Rhat for assessing convergence of MCMC (with discussion). Bayesian Analysis, 16, 667-718. \doi{10.1214/20-BA1221}
 #'
-#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter, e.g. fixed by lower == upper, has no psrf (NaN).
+#' @return The output of \code{\link[coda]{gelman.diag}}: a list with psrf (point estimates and upper confidence limits per parameter) and mpsrf (NA for a single free parameter, or if it cannot be calculated because parameters are constant or collinear). A constant parameter has no psrf (NaN); if it is fixed by lower == upper, it is left out of the mpsrf and the plot.
 #' @family diagnostics
 #' @seealso \code{\link{runMCMC}} (nrChains), \code{\link{summary.mcmcSampler}}, \code{\link{getSample}}
 #' @examples
@@ -48,7 +48,10 @@ gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   if(inherits(sampler, c("smcSampler", "smcSamplerList"))) stop("gelmanDiagnostics() compares MCMC chains and cannot be applied to SMC output.")
   sample = asRows(getSample(sampler, coda = T, thin = thin, ...), sampler) # autoburnin on rows, as before 0.2.1 (#328)
   if(! ("mcmc.list" == class(sample))) stop("Trying to apply gelmanDiagnostics to an object that doesn't return an mcmc.list. Make sure you have a sampler that runs several chains, or an mcmcSamplerList")
-  pars = ncol(sample[[1]])
+  # parameters fixed by lower == upper have no psrf, so they are left out
+  free = setdiff(seq_len(ncol(sample[[1]])), fixedColumns(sampler, ...))
+  names = colnames(sample[[1]])
+  sample = sample[, free, drop = FALSE]
   diag = NULL
   try({diag  = coda::gelman.diag(sample)}, silent = T)
   if(is.null(diag)) try({ # the multivariate psrf fails for constant or collinear parameters
@@ -59,11 +62,13 @@ gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   if(is.null(diag)){
     message("gelmanDiagnostics could not be calculated, possibly there is not enough variance in your MCMC chains. Try running the sampler longer")
     diag = list()
-    diag$psrf = matrix(nrow = pars, ncol = 2)
-    rownames(diag$psrf) = colnames(sample)
+    diag$psrf = matrix(nrow = length(free), ncol = 2)
     diag$mpsrf = NA  
   } 
-  if(pars == 1) diag$mpsrf = NA  # fixes #221
+  if(length(free) == 1) diag$mpsrf = NA  # fixes #221
+  psrf = matrix(NaN, length(names), 2, dimnames = list(names, colnames(diag$psrf)))
+  psrf[free, ] = diag$psrf
+  diag$psrf = psrf
   if(plot == T & ! is.na(diag$mpsrf)){
     # Wrapper around the gelman.plot to filter out getSample arguments from ...
     gP <- function(...,start, end, parametersOnly, coda, numSamples, whichParameters, reportDiagnostics) coda::gelman.plot(sample, ...)
@@ -72,3 +77,11 @@ gelmanDiagnostics <- function(sampler, thin = "auto", plot = F, ...){
   return(diag)
 }
 
+# columns of getSample(sampler, ...) with parameters fixed by lower == upper, which have no psrf
+fixedColumns <- function(sampler, ...){
+  if(!inherits(sampler, "bayesianOutput")) return(integer(0))
+  setup <- getSetup(sampler)
+  fixed <- stats::setNames(isFixed(setup), setup$names)
+  selected <- getWhichParameters(...)
+  which(if(is.null(selected)) fixed else fixed[selected])
+}

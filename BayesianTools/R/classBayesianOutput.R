@@ -374,6 +374,17 @@ summaryValues <- function(object, ...){
   out
 }
 
+# parameter table of printSummary(): 3 decimals, but 3 significant digits for values below 0.1 (parameters of
+# small scale were shown as 0); only extreme values in scientific notation
+formatParameters <- function(x){
+  out <- formatC(x, digits = 3, format = "f")
+  small <- which(x != 0 & abs(x) < 0.1)
+  large <- which(is.finite(x) & abs(x) >= 1e15)
+  out[small] <- formatC(x[small], digits = 3, format = "g", flag = "#")
+  out[large] <- formatC(x[large], digits = 7, format = "g")
+  out
+}
+
 # Prints the values from summaryValues(), returns them invisibly without the print notes
 printSummary <- function(out, printCorrelation = FALSE){
   notes <- attr(out, "notes")
@@ -398,7 +409,7 @@ printSummary <- function(out, printCorrelation = FALSE){
   }
   if(!is.null(out$runtime)) cat("# Runtime: ", out$runtime, " sec.","\n", "\n")
   cat("# Parameters\n")
-  print(r(out$parameters))
+  print(formatParameters(out$parameters), quote = FALSE, right = TRUE)
   cat("\n")
   if(!is.na(out$DIC)) cat("## DIC: ", r(out$DIC), "\n")
   if(!smc) cat("## Convergence" ,"\n", "Gelman Rubin multivariate psrf: ", if(is.null(notes$convergence)) r(out$convergence) else notes$convergence, "\n","\n")

@@ -34,7 +34,8 @@
 #' The crossover probabilities determine how many parameters are updated simultaneously.
 #' Second, outlier chains are replaced as they can largely deteriorate the sampler's performance:
 #' every updateInterval generations, a chain whose mean log posterior over the last half of the generations is below
-#' Q1 - 2 * IQR of these means over all chains is moved to the current state of the best chain (Vrugt et al. 2009).
+#' Q1 - 2 * IQR of these means over all chains is moved to the current state of the best chain (Vrugt et al. 2009),
+#' unless this would reduce the number of different values of a continuous parameter to fewer than three; then no chain is moved (only in DREAM, which jumps along differences between the current states and could otherwise get stuck in this parameter).
 #' However, these steps destroy the detailed balance of the chain. Consequently these parts of the chain
 #' should be discarded when summarizing posterior moments. This can be done automatically during the
 #' sampling process (i.e. burn-in > adaptation) or subsequently by the user. We chose to distinguish between
@@ -43,7 +44,8 @@
 #' The algorithm implemented here does not have an automatic stopping criterion. Hence, it will
 #' always run the number of iterations specified by the user. Also, convergence is not
 #' monitored and left to the user, e.g. with \code{\link{gelmanDiagnostics}}.
-#' Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here.
+#' Furthermore, the delayed rejection step proposed in Vrugt et al. (2009) is not implemented here,
+#' and DREAM leaves out some replacements of outlier chains (see the section on the adaptation phase).
 #' @example /inst/examples/DREAMHelp.R
 #' @family samplers
 #' @seealso \code{\link{DREAMzs}}, which samples from past states and needs fewer internal chains, \code{\link{DE}}, \code{\link{runMCMC}}
@@ -262,7 +264,7 @@ DREAM <- function(bayesianSetup,   settings = list(
         }
         
         ## remove outliers: replace the state of outlier chains, not the recorded sample (fixes #193)
-        tmp <- replaceOutlierChains(X, logfitness_X, lpHist, iter)
+        tmp <- replaceOutlierChains(X, logfitness_X, lpHist, iter, check = !disc & !fixed)
         X <- tmp$X
         logfitness_X <- tmp$logfitness_X
         lpHist <- tmp$lpHist

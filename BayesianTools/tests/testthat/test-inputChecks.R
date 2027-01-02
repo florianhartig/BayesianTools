@@ -27,10 +27,15 @@ test_that("gibbsProbabilities of wrong length give an error (#329)", {
   expect_error(runMCMC(bs, "Metropolis", settings = list(gibbsProbabilities = c(1, 1, 1), iterations = 30, message = FALSE)), "gibbsProbabilities must have one entry per parameter \\(2\\), but has 3")
 })
 
-test_that("a run stops if no sample has a finite posterior (#329)", {
+test_that("a warning if no recorded sample has a finite posterior (#329)", {
   bs <- createBayesianSetup(function(x) NaN, lower = c(-5, -5), upper = c(5, 5))
   for (s in c("Metropolis", "DE", "DEzs", "DREAM", "DREAMzs", "Twalk")){
-    expect_error(suppressMessages(runMCMC(bs, s, settings = list(iterations = 60, optimize = FALSE, message = FALSE))), "not finite for any recorded sample", info = s)
+    warned <- capture_warnings(suppressMessages(out <- runMCMC(bs, s, settings = c(list(iterations = 60, nrChains = 2, message = FALSE), if (s == "Metropolis") list(optimize = FALSE)))))
+    expect_length(warned, 2) # one per chain
+    expect_match(warned, "^Chain [12] of 2: .*not finite for any recorded sample", info = s)
+    expect_equal(ncol(getSample(out)), 2)
+    expect_error(capture.output(suppressWarnings(suppressMessages({ print(out); summary(out); MAP(out); gelmanDiagnostics(out) }))), NA, info = s)
+    expect_warning(suppressMessages(runMCMC(out[[1]])), "not finite for any recorded sample", info = s)
   }
   # start values with posterior -Inf are allowed: the chain can move to finite values
   bs2 <- createBayesianSetup(function(x) if (all(abs(x) < 0.05)) -Inf else ll2(x), lower = c(-5, -5), upper = c(5, 5))
@@ -208,4 +213,49 @@ test_that("continuing a run with settings that do not apply gives clear messages
   expect_error(runMCMC(out, settings = list(DRlevels = 2)), "proposalScaling")
   expect_message(runMCMC(out, settings = list(iterations = 100, startValue = c(1, 1), message = TRUE)), "startValue are ignored")
   expect_silent(runMCMC(out, settings = list(iterations = 100)))
+})
+
+test_that("misspelled names in blockUpdate are reported, and a negative burnin gives an error", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  run <- function(...) runMCMC(bs, "DEzs", list(iterations = 60, message = FALSE, ...))
+  expect_message(run(blockUpdate = list("random", k = 1, groupstart = 5)), "blockUpdate$groupstart", fixed = TRUE)
+  expect_silent(run(blockUpdate = list("user", groups = 1:2, pSel = 1, pGroup = c(1, 1), groupStart = 5, groupIntervall = 10)))
+  expect_error(run(burnin = -100), "burnin must be 0 or a positive number")
+})
+
+test_that("runs of a list with different settings continue with their own settings", {
+  bs <- createBayesianSetup(ll2, lower = c(-5, -5), upper = c(5, 5))
+  run <- function(...) runMCMC(bs, settings = list(iterations = 300, message = FALSE, ...))
+  l <- createMcmcSamplerList(list(run(thin = 1), run(thin = 5)))
+  set.seed(1); l2 <- runMCMC(l)
+  set.seed(1); single <- lapply(l, runMCMC)
+  thin <- function(l) sapply(l, function(x) x$settings$thin)
+  expect_equal(thin(l2), c(1, 5))
+  for (i in 1:2) expect_equal(l2[[i]]$chain, single[[i]]$chain)
+  expect_equal(thin(runMCMC(l, settings = list(thin = 2))), c(2, 2)) # given settings hold for all runs
+})
+
+test_that("runMCMC() shows only the first message about failed likelihood evaluations", {
+  ll <- function(x) if (x[1] > 0.1) stop("boom") else if (x[1] > 0) stop("other") else if (x[2] > 0) NA else ll2(x)
+  bs <- createBayesianSetup(ll, lower = c(-5, -5), upper = c(5, 5))
+  set.seed(1)
+  m <- capture_messages(runMCMC(bs, "Metropolis", list(iterations = 300, nrChains = 2, optimize = FALSE, startValue = c(-1, -1), message = FALSE)))
+  expect_length(m, 4)
+  for (text in c("boom", "other")) expect_equal(sum(grepl(text, m)), 1)
+  expect_equal(sum(grepl("NA / nan", m)), 1)
+  expect_match(m[4], "[0-9]+ error\\(s\\) in the likelihood and [0-9]+ value")
+  expect_length(capture_messages(for (i in 1:3) bs$likelihood$density(c(1, 1))), 3) # outside runMCMC(): all
+  i <- 0 # always different errors: at most four are shown, and the first NA
+  many <- createBayesianSetup(function(x) { i <<- i + 1; if (i > 10 && i < 20) NA else if (i > 1 && i < 30) stop("no. ", i) else ll2(x) }, lower = c(-5, -5), upper = c(5, 5))
+  m <- capture_messages(runMCMC(many, "Metropolis", list(iterations = 100, optimize = FALSE, startValue = c(-1, -1), message = FALSE)))
+  expect_length(m, 6)
+  expect_equal(sum(grepl("NA / nan", m)), 1)
+  external <- createBayesianSetup(function(x) ifelse(x[, 1] > 0, NA, -rowSums(x^2)), lower = c(-5, -5), upper = c(5, 5), parallel = "external")
+  expect_length(capture_messages(runMCMC(external, "DEzs", list(iterations = 600, message = FALSE))), 2)
+  skip_on_cran()
+  cluster <- suppressMessages(createBayesianSetup(function(x) if (x[1] > 0) stop("boom") else -sum(x^2), lower = c(-5, -5), upper = c(5, 5), parallel = 1))
+  on.exit(stopParallel(cluster))
+  m <- capture_messages(runMCMC(cluster, "DEzs", list(iterations = 600, message = FALSE)))
+  expect_length(m, 2)
+  expect_match(m[1], "boom")
 })

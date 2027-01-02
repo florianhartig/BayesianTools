@@ -4,7 +4,13 @@
 \alias{replaceOutlierChains}
 \title{Replaces outlier chains in DREAM and DREAMzs}
 \usage{
-replaceOutlierChains(X, logfitness_X, lpHist, iter)
+replaceOutlierChains(
+  X,
+  logfitness_X,
+  lpHist,
+  iter,
+  check = rep(FALSE, ncol(X))
+)
 }
 \arguments{
 \item{X}{current states (chains x parameters)}
@@ -14,6 +20,8 @@ replaceOutlierChains(X, logfitness_X, lpHist, iter)
 \item{lpHist}{log posterior of each chain in every generation so far (generations x chains)}
 
 \item{iter}{current generation}
+
+\item{check}{logical vector, parameters whose number of different values must not fall below 3 (default: none)}
 }
 \value{
 list with X, logfitness_X and lpHist
@@ -25,5 +33,6 @@ Replaces outlier chains in DREAM and DREAMzs
 A chain is an outlier if the mean log posterior over the last 50\% of its generations is below
 Q1 - 2 * IQR of these means over all chains (Vrugt et al. 2009). The current state, posterior values and
 log posterior history of an outlier chain are replaced by those of the chain with the highest current posterior.
+Nothing is replaced if this would reduce the number of different values of a parameter in check to fewer than 3.
 }
 \keyword{internal}

@@ -10,7 +10,7 @@
 #' 
 #' @param sampler optional function that simulates data from the likelihood (stored in the object, not used by the samplers)
 #' @return An object of class likelihood: a list with the function density (log likelihood for a parameter vector or matrix), sampler, cl (the cluster, if parallel), pwLikelihood (TRUE if the likelihood has an argument sum), parNames and parallel (the parallel setting; TRUE for a cluster).
-#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns no value or more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE).
+#' @details Without parallel evaluation (and for a single parameter vector), the likelihood is evaluated within error catching: if it gives an error, or returns NA, NaN or +Inf, the value is set to -Inf and a message is shown, and a likelihood that returns no value or more than one value gives an error, except for point-wise values requested with sum = FALSE (see [WAIC]). With parallel = TRUE or a number of cores, an error on a worker also gives -Inf with a message. For a parameter matrix evaluated in parallel (TRUE, a number of cores or "external"), NA, NaN and +Inf are set to -Inf; with "external", errors in the likelihood are not caught. A single parameter vector is passed to a likelihood for "external" as a matrix with one row; if this gives an error, the likelihood is called again with the vector. A likelihood returning more than one value per parameter vector also gives an error with parallel evaluation (except for sum = FALSE). During a call of \code{\link{runMCMC}}, repeated messages are not shown (nor more than four different errors); if there are more, their numbers are given at the end of the run.
 #' @family BayesianSetup
 #' @example /inst/examples/createLikelihoodHelp.R
 #' @export
@@ -39,13 +39,13 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
     {
       y = likelihoodVector(x, ...)
       if (any(y == Inf | is.nan(y) | is.na(y) | !is.numeric(y))){
-        message("BayesianTools warning: positive Inf or NA / nan values, or non-numeric values occurred in the likelihood. Setting likelihood to -Inf.\n Original value was ", paste(y, collapse = ", "), " for parameters ", paste(x, collapse = ", "))
+        likelihoodMessage("value", 1, "BayesianTools warning: positive Inf or NA / nan values, or non-numeric values occurred in the likelihood. Setting likelihood to -Inf.\n Original value was ", paste(y, collapse = ", "), " for parameters ", paste(x, collapse = ", "))
         y[is.infinite(y) | is.nan(y) | is.na(y) | !is.numeric(y)] = -Inf
       }
       y 
     },
     error=function(cond){
-      message("Problem encountered in the calculation of the likelihood with parameters ", paste(x, collapse = ", "), ".\n Error message was: ", conditionMessage(cond), "\n Setting result of the parameter evaluation to -Inf.")
+      likelihoodMessage("error", 1, "Problem encountered in the calculation of the likelihood with parameters ", paste(x, collapse = ", "), ".\n Error message was: ", conditionMessage(cond), "\n Setting result of the parameter evaluation to -Inf.", text = conditionMessage(cond))
       return(-Inf)
     }
         )
@@ -87,7 +87,7 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
       # fixes #313: NA, NaN and +Inf from matrix evaluation are set to -Inf, as for a single parameter vector
       bad <- is.na(out) | out == Inf
       if (any(bad)){
-        message("BayesianTools warning: positive Inf or NA / nan values occurred in the likelihood for ", sum(bad), " value(s). Setting likelihood to -Inf.")
+        likelihoodMessage("value", sum(bad), "BayesianTools warning: positive Inf or NA / nan values occurred in the likelihood for ", sum(bad), " value(s). Setting likelihood to -Inf.")
         out[bad] <- -Inf
       }
       return(out)
@@ -99,6 +99,27 @@ createLikelihood <- function(likelihood, names = NULL, parallel = F, catchDuplic
   return(out)
 }
 
+
+
+# Messages about likelihood values that are set to -Inf: during a call of runMCMC(), each error text (at most four) and the
+# first NA, NaN or +Inf are shown once, and countLikelihoodMessages() gives their numbers at the end
+likelihoodProblems <- new.env()
+
+likelihoodMessage <- function(type, n, ..., text = type){
+  if(is.null(likelihoodProblems$n)) return(message(...))
+  likelihoodProblems$n[type] <- likelihoodProblems$n[type] + n
+  text <- paste(text, collapse = " ")
+  if(text %in% likelihoodProblems$shown || (type == "error" && length(setdiff(likelihoodProblems$shown, "value")) >= 4)) return(invisible())
+  likelihoodProblems$shown <- c(likelihoodProblems$shown, text)
+  message(..., if(length(likelihoodProblems$shown) == 1) "\n Repeated messages are not shown; if there are more, their number is given at the end of the run.")
+}
+
+countLikelihoodMessages <- function(){
+  n <- likelihoodProblems$n
+  likelihoodProblems$n <- likelihoodProblems$shown <- NULL
+  what <- c("error(s) in the likelihood", "value(s) of the likelihood that were NA, NaN, +Inf or not numeric")
+  if(any(n > 1)) message("runMCMC: ", paste(n[n > 0], what[n > 0], collapse = " and "), "; the likelihood was set to -Inf for these parameters")
+}
 
 
 #library(mvtnorm)
@@ -134,7 +155,7 @@ likelihoodIidNormal <- function(predicted, observed, sd){
 #' @param sd standard deviation of the innovations (the iid normal white noise E), not of the residuals themselves. The marginal (stationary) standard deviation of the residuals is sd / sqrt(1 - a^2).
 #' @param a temporal correlation in the AR1 model
 #' @return the log likelihood (a single value); -Inf if sd <= 0 or |a| >= 1
-#' @note The AR1 model considers the residuals r = predicted - observed as the process: \cr r(t) = a r(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr At the moment, no NAs are allowed in the time series.
+#' @note The AR1 model considers the residuals r = predicted - observed as the process: \cr r(t) = a r(t-1) + E \cr E = i.i.d. N(0,sd) \cr |a| < 1 \cr A single observation has the stationary density N(0, sd / sqrt(1 - a^2)). At the moment, no NAs are allowed in the time series.
 #' @family BayesianSetup
 #' @seealso \code{\link{likelihoodIidNormal}} for independent errors, which gives the same value as a = 0
 #' @examples
@@ -158,7 +179,7 @@ likelihoodAR1 <- function(predicted, observed, sd, a){
                  - n * log(sd^2) 
                  + log( 1- a^2 )
                  - (1- a^2) / sd^2 * res[1]^2
-                 - 1 / sd^2 * sum( (res[2:n] - a * res[1:(n-1)])^2)
+                 - 1 / sd^2 * sum( (res[-1] - a * res[-n])^2) # empty for n = 1
                 )
   return(ll)
 }

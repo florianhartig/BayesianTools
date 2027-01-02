@@ -20,7 +20,7 @@ Metropolis(
 
 \item{startValue}{start value for the MCMC and the optimization (if optimize = TRUE): a vector, or a function returning one. If not provided, it is drawn from the prior (again if the log posterior is -Inf, see \code{\link{runMCMC}})}
 
-\item{optimize}{logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution)}
+\item{optimize}{logical, determines whether an optimization for start values and proposal function should be run before starting the sampling (skipped for a proposalGenerator with otherDistribution). With one parameter, the start value is kept if the optimizer ends at a lower posterior density}
 
 \item{proposalGenerator}{optional, proposal generator object (see \code{\link{createProposalGenerator}}). With optimize = TRUE (the default), its covariance is replaced by the one from the optimization; set optimize = FALSE to use it as given}
 

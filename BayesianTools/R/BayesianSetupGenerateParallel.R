@@ -12,7 +12,7 @@
 #' 
 #' @details With a cluster, the packages, objects and DLLs given in parallelOptions are loaded on the workers when the cluster is created; elements that are not given keep their default, and an element set to NULL loads nothing. By default, all attached packages and all objects of the global environment are copied, which can be slow for a large workspace. Instead, the packages and objects can be listed explicitly, or functions of packages can be called with their namespace in fun (e.g. BayesianTools::VSEM() instead of VSEM()).
 #' 
-#' With a cluster, an error of fun for one parameter row gives -Inf for that row and a message in the main process.
+#' With a cluster, an error of fun for one parameter row gives -Inf for that row and a message in the main process (during \code{\link{runMCMC}}, repeated messages are not shown).
 #' 
 #' @return A list with the elements parallelFun, a function(parMat, ...) that evaluates fun for each row of the matrix parMat (further arguments are passed to fun) and returns a vector with one value per row, or a matrix with one row per parameter vector if fun returns several values; and cl, the cluster (an object of class cluster; a character string without cluster). Stop the cluster with parallel::stopCluster(cl), or with \code{\link{stopParallel}} for a BayesianSetup.
 #' 
@@ -104,8 +104,8 @@ generateParallelExecuter <- function(fun, parallel = F, parallelOptions = list(v
       if (!clusterValid(cl)) stop("the cluster for the parallel evaluation was stopped, e.g. by stopParallel(), or belongs to another R session. Create the BayesianSetup again, or continue an MCMC run with out <- runMCMC(out), which creates a new cluster, and use the new output.", call. = FALSE)
       res <- parallel::parLapply(cl = cl, lapply(seq_len(nrow(parMat)), function(i) parMat[i, ]), safeFun, ...)
       for (i in which(vapply(res, inherits, logical(1), what = "error"))){
-        message("BayesianTools warning: error in the likelihood for parameters ", paste(parMat[i, ], collapse = " "),
-                ": ", conditionMessage(res[[i]]), "; set to -Inf")
+        likelihoodMessage("error", 1, "BayesianTools warning: error in the likelihood for parameters ", paste(parMat[i, ], collapse = " "),
+                ": ", conditionMessage(res[[i]]), "; set to -Inf", text = conditionMessage(res[[i]]))
         res[[i]] <- -Inf
       }
       if (all(lengths(res) == 1)) return(unlist(res))

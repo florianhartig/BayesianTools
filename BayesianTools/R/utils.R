@@ -178,11 +178,11 @@ correctThin <- function(nTotalSamples, thin, nAuto = nTotalSamples) {
 }
 
 # fixes #329: a run in which no recorded sample has a finite posterior (e.g. a likelihood that returns NaN everywhere)
-# returned a chain of -Inf; chain: matrix (Metropolis) or list of matrices with column "LP"
+# returned a chain of -Inf without a warning. No error, because it can happen by chance in short runs; chain: matrix (Metropolis) or list of matrices with column "LP"
 checkFinitePosterior <- function(chain){
   lp <- if (is.matrix(chain)) chain[, "LP"] else unlist(lapply(chain, function(x) x[, "LP"]))
-  if(length(lp) > 0 && !any(is.finite(lp))) stop("The posterior density was not finite for any recorded sample. Check that the likelihood returns finite values for parameters inside the prior, or choose other start values.", call. = FALSE)
-  if (is.list(chain)) {
+  if(length(lp) > 0 && !any(is.finite(lp))) warning(if (!is.null(progressChain$chain)) paste0("Chain ", progressChain$chain[1], " of ", progressChain$chain[2], ": "), "The posterior density was not finite for any recorded sample, so the sample is not from the posterior. Run more iterations, check that the likelihood returns finite values for parameters inside the prior, or choose other start values.", call. = FALSE)
+  else if (is.list(chain)) {
     stuck <- sum(vapply(chain, function(x) isTRUE(x[nrow(x), "LP"] == -Inf), TRUE))
     if (stuck > 0) warning(stuck, " of ", length(chain), " internal chains ended at a point with zero posterior density (log posterior -Inf), usually their start value, so the sample is not from the posterior. Give start values with a finite posterior (setting startValue) or, except for Twalk, more internal chains; DEzs and DREAMzs are less sensitive to this than DE and DREAM.", call. = FALSE)
   }

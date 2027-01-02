@@ -48,9 +48,9 @@
 #' ```
 #'
 #' The further settings of each sampler and their defaults are described in its help (linked above); \code{\link{applySettingsDefault}} returns them, and runMCMC reports settings that the sampler does not use in a message. Details on the common settings:
-#' * startValue: for the DE family samplers, a matrix with one row per internal chain, a number giving the population size (sampled from the prior), or a function that returns such a matrix. Without startValue, the population has 3 times as many internal chains as parameters for DE, the larger of 4 and twice the number of parameters for DREAM, and 3 internal chains for DEzs and DREAMzs; the zs variants also sample their Z matrix (setting Z). Twalk needs a matrix with two rows, one per walker, or a function (see \code{\link{Twalk}}); a function given as startValue or Z is called once for each run of nrChains, and its value is checked, used and stored in the settings of the output (for the Metropolis samplers with optimize = TRUE, the optimised value); give the function again if you reuse these settings for new runs; for SMC, use the setting initialParticles. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A start value that Metropolis, AM, DR, DRAM, DE, DREAM or Twalk has drawn from the prior itself (no startValue; for DE and DREAM also a number of internal chains) and that has a log posterior of -Inf is drawn again, at most 100 times (not counted in iterations); given start values are not changed. A run in which no recorded sample has a finite posterior stops with an error. To give different start values to the runs of nrChains > 1, provide a list with one element per run.
+#' * startValue: for the DE family samplers, a matrix with one row per internal chain, a number giving the population size (sampled from the prior), or a function that returns such a matrix. Without startValue, the population has 3 times as many internal chains as parameters for DE, the larger of 4 and twice the number of parameters for DREAM, and 3 internal chains for DEzs and DREAMzs; the zs variants also sample their Z matrix (setting Z). Twalk needs a matrix with two rows, one per walker, or a function (see \code{\link{Twalk}}); a function given as startValue or Z is called once for each run of nrChains, and its value is checked, used and stored in the settings of the output (for the Metropolis samplers with optimize = TRUE, the optimised value); give the function again if you reuse these settings for new runs; for SMC, use the setting initialParticles. Start values given in settings that lie outside the prior give an error (start values drawn from the prior sampler give a warning). A start value that Metropolis, AM, DR, DRAM, DE, DREAM or Twalk has drawn from the prior itself (no startValue; for DE and DREAM also a number of internal chains) and that has a log posterior of -Inf is drawn again, at most 100 times (not counted in iterations); given start values are not changed. A run in which no recorded sample has a finite posterior gives a warning. To give different start values to the runs of nrChains > 1, provide a list with one element per run.
 #' * iterations: for the DE and DREAM samplers, the number of posterior evaluations summed over all internal chains; for Twalk, summed over both walkers (see the help of the samplers).
-#' * burnin: must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings.
+#' * burnin: must not be negative and must be smaller than iterations. When a run is continued, the burn-in is not applied again unless burnin is given in settings.
 #' * consoleUpdates: in iterations (generations for DE and DREAM samplers, steps per walker for Twalk). The progress bar counts in the unit of the setting iterations: for the DE and DREAM samplers, generations x internal chains (the total is iterations rounded up to whole generations), for Twalk, steps x 2 (the total is iterations rounded down to an even number). In an interactive R session the bar is redrawn in place; otherwise (e.g. Rscript, knitr) a line is printed at most every 10 % from 10 seconds on, and at the end of each chain. logp is the current log posterior (the median over the internal chains of population samplers).
 #' * nrChains: a positive whole number. It does not control the internal chains of the population samplers: nrChains = 3 with a DEzs startValue of 4 rows runs 3 independent DEzs runs with 4 internal chains each. The Metropolis samplers with optimize = TRUE (the default) start all runs at nearly the same optimum, so use optimize = FALSE for overdispersed start values, e.g. for the Gelman-Rubin diagnostic.
 #'
@@ -81,6 +81,10 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
   }
   if(!inherits(bayesianSetup, c("BayesianSetup", "bayesianOutput"))) stop("runMCMC requires a class of type BayesianOutput or BayesianSetup")
   if(!is.null(checkpoint)) return(runCheckpointed(bayesianSetup, sampler, settings, checkpoint))
+  if(is.null(likelihoodProblems$n)){ # not in the recursive call for several chains
+    likelihoodProblems$n <- c(error = 0, value = 0)
+    on.exit(countLikelihoodMessages(), add = TRUE)
+  }
  
   ######## RESTART ########## 
   
@@ -89,6 +93,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     # TODO - the next statements should have assertions in case someone overwrites the existing setting or similar
     
     previousMcmcSampler <- bayesianSetup
+    given <- settings
     burninGiven <- !is.null(settings$burnin)
     # burn-in of the first run, for getSample(start = "autoburnin") (#328); objects of older versions only have the settings
     firstBurnin <- if(is.null(bayesianSetup$info$burnin)) bayesianSetup$settings$burnin else bayesianSetup$info$burnin
@@ -182,7 +187,7 @@ runMCMC <- function(bayesianSetup , sampler = "DEzs", settings = NULL, checkpoin
     for(i in setdiff(seq_len(settings$nrChains), seq_along(out))){
       progressChain$chain <- c(i, settings$nrChains) # "chain i/n" in the progress bar (#324)
       
-      settingsTemp <- settings
+      settingsTemp <- if(restart) given else settings # each run of a list continues with its own settings, apart from the given ones
       settingsTemp$nrChains <- 1 # avoid infinite loop
       settingsTemp$currentChain <- i
       
@@ -381,7 +386,7 @@ callStart <- function(f, n = NULL) if(!is.null(n) && length(formals(args(f)))) f
 #' @param sampler one of the samplers in \code{\link{runMCMC}} (see \code{\link{getPossibleSamplerTypes}})
 #' @param check logical, if TRUE, a message lists the settings that the sampler does not use
 #' @details The defaults common to all MCMCs (startValue, iterations, burnin, thin, consoleUpdates, parallel, message and nrChains) are described in \code{\link{runMCMC}}; the sampler-specific settings in the help of the samplers (\code{\link{Metropolis}}, \code{\link{DE}}, \code{\link{DEzs}}, \code{\link{DREAM}}, \code{\link{DREAMzs}}, \code{\link{Twalk}}, \code{\link{smcSampler}}). For "SMC", the defaults are those of the arguments of smcSampler.
-#' @return The settings list, with the default of every setting that was not given, and the element sampler. Stops with an error for an unknown sampler, or if burnin is not smaller than iterations.
+#' @return The settings list, with the default of every setting that was not given, and the element sampler. Stops with an error for an unknown sampler, or if burnin is negative or not smaller than iterations.
 #' @example inst/examples/applySettingsDefaultHelp.R
 #' @seealso \code{\link{runMCMC}}, which uses the settings; \code{\link{getPossibleSamplerTypes}} for the names of the samplers
 #' @family samplers
@@ -526,9 +531,13 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
     ind <- which((names(settings) %in% nam == FALSE))
     
     nam_n <- names(settings)[ind]
-    for(i in 1:length(nam_n)) nam_n[i] <- paste(nam_n[i], " ")
+    if(!is.null(defaultSettings$blockUpdate)){ # misspelled elements, the first one is the type of blocking
+      block <- setdiff(names(settings$blockUpdate)[-1], c(names(defaultSettings$blockUpdate), "groups"))
+      if(length(block)) nam_n <- c(nam_n, paste0("blockUpdate$", block))
+    }
+    for(i in seq_along(nam_n)) nam_n[i] <- paste(nam_n[i], " ")
     
-    if(length(ind) > 0){
+    if(length(nam_n) > 0){
       message("Parameter(s) ", nam_n , " not used in ", settings$sampler, "\n")
     }
   }
@@ -548,6 +557,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 
   
   if (! is.null(settings$burnin) && ! is.null(settings$iterations)){ # SMC has no iterations
+    if (!isTRUE(settings$burnin >= 0)) stop("setting burnin must be 0 or a positive number")
     if (settings$burnin >= settings$iterations) stop("BayesianTools::applySettingsDefault - setting burnin must be smaller than setting iterations, otherwise no samples are recorded")
   }
   if(settings$sampler != "SMC" && !isFALSE(settings$message) && !isTRUE(settings$consoleUpdates > 0)) stop("consoleUpdates must be a positive number")
@@ -557,7 +567,7 @@ applySettingsDefault<-function(settings=NULL, sampler = "DEzs", check = FALSE){
 
 
 #' Start value and proposal generator of the Metropolis sampler
-#' @description Creates the default proposal generator of \code{\link{Metropolis}} (a normal proposal with standard deviation 1/50 of the prior range per parameter, or 1 for parameters without two finite bounds, before the scaling factor of \code{\link{createProposalGenerator}}) and the start value (the centre of the prior range, if not given). With settings$optimize = TRUE (ignored for a proposal with otherDistribution), it sets the start value to the optimum of the posterior and the proposal covariance to the inverse of the negative Hessian there.
+#' @description Creates the default proposal generator of \code{\link{Metropolis}} (a normal proposal with standard deviation 1/50 of the prior range per parameter, or 1 for parameters without two finite bounds, before the scaling factor of \code{\link{createProposalGenerator}}) and the start value (the centre of the prior range, if not given). With settings$optimize = TRUE (ignored for a proposal with otherDistribution), it sets the start value to the optimum of the posterior (with one parameter only if it is not worse than the given start value) and the proposal covariance to the inverse of the negative Hessian there.
 #' @author Florian Hartig
 #' @param proposalGenerator proposal generator; if NULL, a new one is created
 #' @param bayesianSetup an object of class BayesianSetup created by \code{\link{createBayesianSetup}}
@@ -604,7 +614,13 @@ setupStartProposal <- function(proposalGenerator = NULL, bayesianSetup, settings
         method = if (all(is.finite(c(lower, upper)))) "Brent" else "L-BFGS-B" # Brent needs finite bounds (#349)
         optresul <- optim(par=settings$startValue,fn=target, method=method, hessian=F, control=list("fnscale"=-1, "maxit" = 10000), lower = lower, upper = upper)
       }
-      if(optresul$value == -1e20) optresul$par = settings$startValue # Brent ignores the start value and can end in a region with zero density
+      # Brent ignores the start value and can end at a worse point, e.g. in a region where the density is zero or constant
+      if(bayesianSetup$numPars == 1){
+        seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE) # a likelihood that draws random numbers must not change seeded runs
+        if(optresul$value < target(settings$startValue)) optresul$par = settings$startValue
+        if(!is.null(seed)) assign(".Random.seed", seed, envir = globalenv())
+      }
+      if(optresul$value == -1e20) optresul$par = settings$startValue
       settings$startValue = optresul$par
       outside = FALSE
       hessian = numDeriv::hessian(function(x) {out <- target(x); if (out == -1e20) outside <<- TRUE; out}, optresul$par)
