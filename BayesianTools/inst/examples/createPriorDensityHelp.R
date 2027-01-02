@@ -13,6 +13,12 @@ newPriorT <- createPriorDensity(out1, lower = c(-10, 0.01), upper = c(10, 10),
 newPriorT$density(c(1, 0.5))
 newPriorT$sampler(3)
 
+# Shape of each parameter described separately, for skewed or heavy-tailed
+# parameters (slower)
+newPriorF <- createPriorDensity(out1, lower = c(-10, 0.01), upper = c(10, 10),
+                                method = "flexible")
+newPriorF$density(c(1, 0.5))
+
 # New data, analysed with the old posterior as prior
 ll2 <- function(x) sum(dnorm(c(1.0, 1.3) - x[1], sd = x[2], log = TRUE))
 setup2 <- createBayesianSetup(ll2, prior = newPriorT)

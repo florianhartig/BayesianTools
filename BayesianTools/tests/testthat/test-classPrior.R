@@ -232,6 +232,41 @@ test_that("createPriorDensity(method = \"mixture\") selects the number of compon
   expect_gt(mean(createPriorDensity(xb, method = "mixture")$density(test)) - mean(createPriorDensity(xb)$density(test)), 0.3)
 })
 
+test_that("createPriorDensity(method = \"flexible\") is normalised, matches its sampler and describes non-normal margins", {
+  set.seed(1)
+  r <- function(n){ z <- rnorm(n); cbind(exp(0.8 * z), ifelse(runif(n) < 0.5, -2, 2) + 0.5 * z + 0.3 * rnorm(n)) } # skewed and bimodal, dependent
+  x <- r(2000); test <- r(1000)
+  p <- createPriorDensity(x, method = "flexible", lower = c(0, -Inf), upper = c(Inf, Inf))
+  s <- p$sampler(5000)
+  expect_true(all(s[, 1] > 0))
+  for(j in 1:2) expect_gt(suppressWarnings(ks.test(s[, j], r(5000)[, j])$p.value), 1e-4)
+  expect_lt(abs(cor(s, method = "spearman")[1, 2] - cor(test, method = "spearman")[1, 2]), 0.1)
+  z <- log(test[, 1]) / 0.8 # true density: log normal, then normal around -2 or 2
+  truth <- dnorm(z, log = TRUE) - log(0.8 * test[, 1]) + log(0.5 * dnorm(test[, 2], 0.5 * z - 2, 0.3) + 0.5 * dnorm(test[, 2], 0.5 * z + 2, 0.3))
+  expect_lt(mean(truth - p$density(test)), 0.2) # Kullback-Leibler divergence; above 1 for the multivariate normal
+  g <- expand.grid(logx = seq(-5, 5, 0.2), y = seq(-5, 5, 0.2)) # integral of the density on a grid
+  expect_equal(sum(exp(p$density(cbind(exp(g$logx), g$y)) + g$logx)) * 0.2^2, 1, tolerance = 0.01)
+  expect_equal(p$density(c(0, 1)), -Inf)
+  expect_equal(p$density(c(1, Inf)), -Inf)
+  expect_length(p$sampler(), 2)
+  set.seed(5)
+  expect_identical(createPriorDensity(x, method = "flexible", lower = c(0, -Inf), upper = c(Inf, Inf))$density(c(1, 1)), p$density(c(1, 1))) # deterministic
+})
+
+test_that("createPriorDensity(method = \"flexible\"): normal, constant, discrete and single parameters", {
+  set.seed(1)
+  xg <- matrix(rnorm(3000), ncol = 3)
+  expect_equal(createPriorDensity(xg, method = "flexible", components = 1)$density(c(1, 0, 0)), createPriorDensity(xg)$density(c(1, 0, 0)), tolerance = 0.05)
+  expect_equal(apply(createPriorDensity(xg, method = "flexible", components = 1, scaling = 2)$sampler(5000), 2, sd), rep(2, 3), tolerance = 0.1)
+  pc <- createPriorDensity(cbind(xg[, 1], 3), method = "flexible")
+  expect_equal(pc$density(c(0, 3)), createPriorDensity(cbind(xg[, 1], 3))$density(c(0, 3)), tolerance = 0.05)
+  expect_equal(pc$sampler(10)[, 2], rep(3, 10), tolerance = 1e-3)
+  expect_true(is.finite(createPriorDensity(matrix(sample(c(0, 1), 2000, TRUE)), method = "flexible")$density(0.5)))
+  expect_error(createPriorDensity(xg, method = "flexible", lower = rep(0, 3)), "strictly inside")
+  set.seed(103)
+  expect_silent(createPriorDensity(matrix(rlnorm(100), 50), method = "flexible")) # separated components: scores flat up to rounding error
+})
+
 test_that("createPriorDensity(): shrinkage keeps the density finite for samples not larger than the number of parameters", {
   set.seed(1)
   x <- matrix(rnorm(40 * 50), ncol = 50)
